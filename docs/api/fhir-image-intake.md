@@ -1,6 +1,6 @@
 # Recepção FHIR e fila de análise do Heal+
 
-> **Legado.** Este contrato FastAPI está sendo substituído por `POST /fhir/Task/$submit-image-analysis` no gateway Java (`services/interop`), que mantém as mesmas regras de envio (consentimento por envio, idempotência, até 8 JPEGs). A decisão está em [ADR 0001](../architecture/adr-0001-java-hapi-fhir-jpa.md).
+> **Migração em andamento.** A plataforma de interoperabilidade em `services/interop` (HAPI FHIR JPA e gateway Java) oferece este mesmo contrato em `POST /fhir/Task/$submit-image-analysis`, com as mesmas regras de envio (consentimento por envio, idempotência, até 8 JPEGs). Este documento descreve o fluxo FastAPI, mantido durante a migração. Veja [ADR 0001](../architecture/adr-0001-java-hapi-fhir-jpa.md).
 
 A API FastAPI recebe imagens, completa o contexto do paciente, valida o FHIR
 R4 e a qualidade técnica, persiste os originais e coloca o lote na fila local
@@ -22,6 +22,41 @@ Essas rotas pertencem a `apps.quality_api.main:app`, porta 8000 por padrão.
 Os endpoints Flask existentes e `/api/v1/quality/assess` mantêm seu contrato.
 A nova fila e seu armazenamento são separados do histórico da API antiga.
 O Swagger fica em `/docs`; o contrato gerado está em `/openapi.json`.
+O [gateway Java](../architecture/gateway-java-e-lm-studio.md) disponibiliza
+esse contrato por uma entrada HTTP com validações de admissão.
+
+## Mapeamento FHIR em Java
+
+O módulo `apps/heal_plus/fhir_intake_java` porta a validação estrutural e o
+mapeamento de `Media`, `Bundle collection` e `Task` para Java 21 com Spring Boot
+e HAPI FHIR R4. O build inclui o mesmo schema HL7 R4 versionado usado pelo
+Python. O Java valida e normaliza referências, paciente, atendimento e imagens,
+e confere se o resultado cabe no modelo R4 do HAPI. Os bytes da imagem seguem
+para o avaliador Python.
+
+Ative o porte com `HEAL_FHIR_JAVA_PORT` e `HEAL_FHIR_JAVA_TOKEN` no ambiente dos
+dois processos. Use um token interno aleatório de 32–128 caracteres
+alfanuméricos, hífen ou sublinhado. O Java escuta em `127.0.0.1` e o FastAPI
+só o chama depois de conferir a sessão, o papel clínico e o consentimento.
+O FastAPI recebe do Java um identificador de paciente, verifica o acesso com o
+JWT original e insere os dados cadastrais autorizados. A chave e o hash de
+idempotência, a avaliação de qualidade, a transação e o worker seguem o contrato
+existente. A chamada ao Java usa apenas a credencial interna.
+
+```text
+mvn -f apps/heal_plus/fhir_intake_java/pom.xml package
+java -jar apps/heal_plus/fhir_intake_java/target/healplus-fhir-intake-1.0.0.jar
+```
+
+Com o Java ativo, inicie o FastAPI e o worker como descrito abaixo. Quando as
+duas variáveis são omitidas, o FastAPI usa o mapeador Python. Com o Java
+configurado, uma falha de conexão ou autenticação interna produz `503` e
+permite repetir o pedido com a mesma chave. O teste de contrato usa as mesmas
+variáveis para exercitar o caminho real com imagens sintéticas.
+
+```text
+python -m pytest tests/test_analysis_intake.py -q
+```
 
 ## Contrato de envio
 
