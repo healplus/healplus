@@ -1,0 +1,71 @@
+# Overrides for hapiproject/hapi (HAPI FHIR JPA Server Starter), mounted at /app/config/application.yaml.
+# The store is internal: only the gateway, the clinical core, the ML platform and the export job reach it,
+# each with its own service token (see heal.fhir.service-tokens).
+spring:
+  datasource:
+    url: ${HEAL_FHIR_DB_URL}
+    username: ${HEAL_FHIR_DB_USER}
+    password: ${HEAL_FHIR_DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+  jpa:
+    properties:
+      hibernate:
+        dialect: ca.uhn.fhir.jpa.model.dialect.HapiFhirPostgresDialect
+        search:
+          enabled: false
+
+hapi:
+  fhir:
+    fhir_version: R4
+    openapi_enabled: false
+    graphql_enabled: false
+    narrative_enabled: false
+    ig_runtime_upload_enabled: false
+    install_transitive_ig_dependencies: false
+
+    # Heal+ local IG (profiles, extensions, code systems). National packages approved by the
+    # institution are added here with their exact version, never "latest".
+    implementationguides:
+      heal:
+        name: br.org.redisus.heal
+        version: 0.1.0
+        packageUrl: file:///app/ig/heal-plus-ig.tgz
+        installMode: STORE_AND_INSTALL
+        reloadExisting: true
+
+    # Second validation point (the gateway is the first): every write is validated against the
+    # base spec and any profile declared in meta.profile.
+    validation:
+      requests_enabled: true
+      responses_enabled: false
+
+    # I-06: $export runs only for the data-export service role (ServiceAuthorizationInterceptor).
+    bulk_export_enabled: true
+    bulk_export_file_retention_period_hours: 2
+    bulk_import_enabled: false
+
+    allow_external_references: false
+    allow_multiple_delete: false
+    allow_cascading_deletes: false
+    expunge_enabled: false
+    enforce_referential_integrity_on_write: true
+    enforce_referential_integrity_on_delete: true
+    client_id_strategy: ANY
+    etag_support_enabled: true
+    mdm_enabled: false
+    cr_enabled: false
+    cdshooks:
+      enabled: false
+
+    custom-bean-packages: br.org.redisus.heal.fhir.server
+    custom-interceptor-classes: >-
+      br.org.redisus.heal.fhir.server.ServiceAuthorizationInterceptor,
+      br.org.redisus.heal.fhir.server.ResultStatusInterceptor,
+      br.org.redisus.heal.fhir.server.TransactionalOutboxInterceptor
+
+heal:
+  fhir:
+    # role:sha256hex pairs; raw tokens live only with each calling service.
+    service-tokens: ${HEAL_FHIR_SERVICE_TOKENS:}

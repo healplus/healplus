@@ -1,0 +1,47 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "heal-stored-image",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/heal-stored-image",
+  "version": "0.1.0",
+  "name": "HealStoredImage",
+  "title": "Imagem clínica sob custódia do Heal+",
+  "status": "active",
+  "description": "Media cujos bytes ficam no object storage privado. O recurso guarda somente referência interna, tamanho e hashes.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Media",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Media",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      { "id": "Media", "path": "Media" },
+      {
+        "id": "Media.extension",
+        "path": "Media.extension",
+        "slicing": { "discriminator": [ { "type": "value", "path": "url" } ], "rules": "open" }
+      },
+      {
+        "id": "Media.extension:sha256",
+        "path": "Media.extension",
+        "sliceName": "sha256",
+        "min": 1,
+        "max": "1",
+        "type": [ { "code": "Extension", "profile": [ "https://heal.redisus.org.br/fhir/StructureDefinition/heal-sha256" ] } ]
+      },
+      { "id": "Media.status", "path": "Media.status", "fixedCode": "completed" },
+      {
+        "id": "Media.subject",
+        "path": "Media.subject",
+        "min": 1,
+        "type": [ { "code": "Reference", "targetProfile": [ "http://hl7.org/fhir/StructureDefinition/Patient" ] } ]
+      },
+      { "id": "Media.created[x]", "path": "Media.created[x]", "min": 1, "type": [ { "code": "dateTime" } ] },
+      { "id": "Media.content.contentType", "path": "Media.content.contentType", "min": 1 },
+      { "id": "Media.content.data", "path": "Media.content.data", "max": "0" },
+      { "id": "Media.content.url", "path": "Media.content.url", "min": 1 },
+      { "id": "Media.content.size", "path": "Media.content.size", "min": 1 },
+      { "id": "Media.content.hash", "path": "Media.content.hash", "min": 1 }
+    ]
+  }
+}

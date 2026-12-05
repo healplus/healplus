@@ -1,0 +1,18 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "heal-review-status",
+  "url": "https://heal.redisus.org.br/fhir/CodeSystem/heal-review-status",
+  "version": "0.1.0",
+  "name": "HealReviewStatus",
+  "title": "Heal+ professional review status",
+  "status": "active",
+  "experimental": false,
+  "caseSensitive": true,
+  "content": "complete",
+  "concept": [
+    { "code": "pending", "display": "Aguardando revisão profissional" },
+    { "code": "approved", "display": "Aprovado por profissional" },
+    { "code": "corrected", "display": "Corrigido por profissional" },
+    { "code": "rejected", "display": "Rejeitado por profissional" }
+  ]
+}

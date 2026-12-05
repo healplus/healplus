@@ -1,0 +1,50 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "heal-image-analysis-task",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/heal-image-analysis-task",
+  "version": "0.1.0",
+  "name": "HealImageAnalysisTask",
+  "title": "Tarefa de análise assistiva de imagem",
+  "status": "active",
+  "description": "Pedido de análise consumido pela plataforma de ML. Saídas só podem ser gravadas como preliminares.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Task",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Task",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      { "id": "Task", "path": "Task" },
+      { "id": "Task.intent", "path": "Task.intent", "fixedCode": "order" },
+      {
+        "id": "Task.code",
+        "path": "Task.code",
+        "min": 1,
+        "patternCodeableConcept": {
+          "coding": [ { "system": "https://heal.redisus.org.br/fhir/CodeSystem/heal-task-code", "code": "heal-wound-image-analysis" } ]
+        }
+      },
+      {
+        "id": "Task.for",
+        "path": "Task.for",
+        "min": 1,
+        "type": [ { "code": "Reference", "targetProfile": [ "http://hl7.org/fhir/StructureDefinition/Patient" ] } ]
+      },
+      { "id": "Task.authoredOn", "path": "Task.authoredOn", "min": 1 },
+      { "id": "Task.input", "path": "Task.input", "min": 1, "max": "8" },
+      {
+        "id": "Task.input.type",
+        "path": "Task.input.type",
+        "patternCodeableConcept": {
+          "coding": [ { "system": "https://heal.redisus.org.br/fhir/CodeSystem/heal-task-code", "code": "wound-image" } ]
+        }
+      },
+      {
+        "id": "Task.input.value[x]",
+        "path": "Task.input.value[x]",
+        "type": [ { "code": "Reference", "targetProfile": [ "http://hl7.org/fhir/StructureDefinition/Media" ] } ]
+      }
+    ]
+  }
+}

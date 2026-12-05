@@ -1,0 +1,13 @@
+{
+  "name": "br.org.redisus.heal",
+  "version": "0.1.0",
+  "canonical": "https://heal.redisus.org.br/fhir",
+  "title": "Heal+ wound care interoperability",
+  "description": "Perfis locais do Heal+ para custódia de imagens, tarefas de análise e resultados assistivos. Não substitui perfis nacionais homologados.",
+  "fhirVersions": ["4.0.1"],
+  "type": "IG",
+  "license": "CC0-1.0",
+  "dependencies": {
+    "hl7.fhir.r4.core": "4.0.1"
+  }
+}

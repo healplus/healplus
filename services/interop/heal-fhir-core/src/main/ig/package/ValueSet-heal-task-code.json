@@ -1,0 +1,9 @@
+{
+  "resourceType": "ValueSet",
+  "id": "heal-task-code",
+  "url": "https://heal.redisus.org.br/fhir/ValueSet/heal-task-code",
+  "version": "0.1.0",
+  "name": "HealTaskCode",
+  "status": "active",
+  "compose": { "include": [ { "system": "https://heal.redisus.org.br/fhir/CodeSystem/heal-task-code" } ] }
+}

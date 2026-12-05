@@ -1,5 +1,7 @@
 # Recepção FHIR e fila de análise do Heal+
 
+> **Migração em andamento.** A plataforma de interoperabilidade em `services/interop` (HAPI FHIR JPA e gateway Java) oferece este mesmo contrato em `POST /fhir/Task/$submit-image-analysis`, com as mesmas regras de envio (consentimento por envio, idempotência, até 8 JPEGs). Este documento descreve o fluxo FastAPI, mantido durante a migração. Veja [ADR 0001](../architecture/adr-0001-java-hapi-fhir-jpa.md).
+
 A API FastAPI recebe imagens, completa o contexto do paciente, valida o FHIR
 R4 e a qualidade técnica, persiste os originais e coloca o lote na fila local
 do Heal+. O processamento clínico ocorre em um processo worker separado.

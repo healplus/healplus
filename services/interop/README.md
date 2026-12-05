@@ -1,0 +1,83 @@
+# Plataforma de interoperabilidade Heal+ (Java / HAPI FHIR JPA)
+
+Implementação da arquitetura-alvo descrita em [ADR 0001](../../docs/architecture/adr-0001-java-hapi-fhir-jpa.md).
+
+```
+Prontuários, apps SMART, RNDS ──FHIR R4──▶ heal-interop-gateway ──▶ HAPI FHIR JPA (fonte da verdade)
+                                         (única porta externa)      │  outbox ─▶ heal-internal-jobs ─▶ Kafka
+                                                                    │  Media ─▶ object storage (S3)
+                         núcleo clínico, worker de ML ──────────────┘  $export ─▶ cópia pseudonimizada
+```
+
+## Módulos
+
+| Módulo | Papel |
+|---|---|
+| `heal-fhir-core` | IG Heal+ (pacote NPM gerado no build), papéis de serviço, política de resultados preliminares, pseudonimização HMAC |
+| `heal-platform-support` | Object storage S3 com verificação SHA-256, trilha de auditoria encadeada por hash |
+| `heal-fhir-server-extensions` | Interceptors carregados no HAPI: autorização por papel, política de status, outbox transacional |
+| `heal-interop-gateway` | SMART App Launch, Consent, validação do IG, recepção de imagens, `$content`, consumidor de eventos, conector RNDS |
+| `heal-internal-jobs` | Relay outbox → Kafka (pelo menos uma vez, com backoff) e exportação pseudonimizada (I-06) |
+| `fhir-server/application.yaml` | Configuração endurecida do HAPI JPA Server Starter |
+
+## Build e testes
+
+Requer Java 21 e Maven 3.9, ou somente Docker:
+
+```powershell
+docker run --rm -v "${PWD}:/src" -v heal-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /src maven:3.9-eclipse-temurin-21 mvn -B verify
+```
+
+Os testes de integração usam Testcontainers (Postgres). Sem Docker, eles são ignorados (`disabledWithoutDocker`) e os demais testes continuam rodando.
+
+Para subir a plataforma completa, a partir da raiz do repositório:
+
+```powershell
+Copy-Item services/interop/.env.example services/interop/.env
+```
+
+```powershell
+docker compose --env-file services/interop/.env -f docker-compose.interop.yml up --build
+```
+
+Somente o gateway é publicado, e apenas em `127.0.0.1:8080`. Os demais serviços ficam na rede `internal`, sem saída para a internet.
+
+## Papéis internos e segredos
+
+O servidor FHIR aceita apenas quatro tokens de serviço e guarda somente o SHA-256 de cada um (`HEAL_FHIR_SERVICE_TOKENS=papel:sha256,...`):
+
+| Papel | Pode |
+|---|---|
+| `gateway` | Ler e gravar em nome de clientes externos. Não pode excluir, aplicar PATCH nem gravar resultados de ML |
+| `clinical-core` | Tudo que o gateway pode, mais PATCH. É o único papel que finaliza resultados de ML, e só com tag de revisão e profissional identificado |
+| `ml-platform` | Ler e gravar `Task`, `Media`, `Observation`, `DiagnosticReport` e `Provenance`, sempre como preliminar. Nunca lê `Patient` |
+| `data-export` | Somente `$export`, consulta de status e leitura de `Binary` |
+
+Nenhum segredo fica no repositório. A chave de pseudonimização (`HEAL_EXPORT_PSEUDONYM_KEY`) deve ficar em um cofre de segredos:
+
+- se vazar, permite reidentificar os dados exportados;
+- se for perdida, os pseudônimos deixam de ser estáveis entre exportações.
+
+## Situação por item do diagrama
+
+| Item | Situação | Onde |
+|---|---|---|
+| C-05 Gateway e servidor FHIR | Implementado e testado (unitário, integração com Postgres, smoke no HAPI 9 real) | `heal-interop-gateway`, `fhir-server`, `heal-fhir-server-extensions` |
+| C-06 Fotos e máscaras em object storage | Implementado. `Media` guarda apenas URN, tamanho e hashes; os bytes são verificados por SHA-256 na leitura | `heal-platform-support`, `intake`, `media`, worker de ML |
+| C-08 Eventos de negócio | Outbox na mesma transação do recurso, relay idempotente, consumidor com deduplicação | `TransactionalOutboxInterceptor`, `OutboxRelay`, `ClinicalEventConsumer` |
+| C-09 Auditoria append-only | Postgres com triggers que bloqueiam UPDATE/DELETE/TRUNCATE e cadeia SHA-256 verificável | `AuditTrail`, `V1__audit_trail.sql` |
+| C-01/C-02 Prontuários (AGHU, e-SUS APS) | A porta FHIR R4 está pronta (SMART `system/*`, Consent, IG). **Falta** homologação com cada parceiro e o mapeamento dos perfis que eles realmente usam | gateway |
+| C-03/C-04 Apps SMART | `.well-known/smart-configuration`, escopos v1/v2, contexto de paciente e de usuário. **Falta** o servidor de autorização institucional (emissor, registro de clientes e tela de consentimento) | `security`, `smart` |
+| C-10 Consent | Avaliação de `Consent` R4 com negação prevalecendo; ausência de consentimento resulta em negação | `consent` |
+| C-11 RNDS | Conector Java (mTLS, token, envio de documento, reconciliação) desativado por padrão. **Falta** o credenciamento do estabelecimento, o certificado ICP-Brasil e os perfis nacionais homologados | `rnds` |
+| C-12 PACS (DICOM) | **Não implementado.** Depende de um contrato DICOMweb/DICOM com o PACS da instituição | — |
+| I-01 Núcleo clínico | Papel `clinical-core` e regra de revisão no servidor. A interface de revisão do profissional continua no produto Heal+ | `ResultStatusPolicy` |
+| I-02/I-03 Plataforma de ML | Worker Python lê `Task`, verifica integridade, avalia qualidade e grava máscara, laudo e observação preliminares com `Provenance` | `src/analysis_intake/fhir_store_worker.py` |
+| I-04/I-05 Tarefas e fluxo clínico | `Task` perfilado no IG, idempotência e máquina de estados (ready → in-progress → completed/failed/rejected) | IG, intake, worker |
+| I-06 Plataforma de dados | `$export` com pseudonimização HMAC, NDJSON e manifesto em bucket próprio. **Falta** a governança LGPD do destino (base legal, retenção, acesso) | `heal-internal-jobs` |
+
+## Limitações conhecidas
+
+- O SeaweedFS do compose serve apenas para desenvolvimento. Em produção, use um storage S3 gerenciado, com criptografia e versionamento.
+- As execuções de exportação são registradas só em memória no processo de jobs; o histórico durável fica na trilha de auditoria.
+- O worker Python processa uma `Task` por vez. Para escalar, rode mais réplicas: a concorrência é segura por `If-Match`.

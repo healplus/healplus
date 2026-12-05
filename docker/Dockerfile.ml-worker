@@ -1,0 +1,22 @@
+# syntax=docker/dockerfile:1
+# ML worker (I-02/I-03): reads Tasks from the internal FHIR store, writes preliminary results only.
+FROM python:3.12-slim
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 libgomp1 \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 heal && useradd --system --uid 10001 --gid heal --no-create-home heal
+
+COPY requirements-api.txt requirements-ml-worker.txt ./
+RUN pip install --no-cache-dir -r requirements-ml-worker.txt
+
+COPY src/ ./src/
+COPY packages/ ./packages/
+
+USER 10001:10001
+CMD ["python", "-m", "src.analysis_intake.fhir_store_worker"]

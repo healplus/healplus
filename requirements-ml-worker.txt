@@ -1,0 +1,3 @@
+# Runtime of the ML worker that reads Tasks from the HAPI FHIR store (src/analysis_intake/fhir_store_worker.py).
+-r requirements-api.txt
+boto3>=1.35,<2

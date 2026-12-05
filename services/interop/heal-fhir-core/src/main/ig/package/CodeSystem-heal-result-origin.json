@@ -1,0 +1,17 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "heal-result-origin",
+  "url": "https://heal.redisus.org.br/fhir/CodeSystem/heal-result-origin",
+  "version": "0.1.0",
+  "name": "HealResultOrigin",
+  "title": "Heal+ result origin",
+  "status": "active",
+  "experimental": false,
+  "caseSensitive": true,
+  "content": "complete",
+  "concept": [
+    { "code": "ml", "display": "Gerado pela plataforma de ML; exige revisão profissional" },
+    { "code": "clinician", "display": "Registrado por profissional de saúde" },
+    { "code": "external-ehr", "display": "Recebido de prontuário externo pelo gateway" }
+  ]
+}

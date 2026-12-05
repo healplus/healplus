@@ -1,0 +1,80 @@
+# Heal+ interoperability gateway. Every secret and host comes from the environment; this file holds
+# only safe defaults. The gateway is the single external entry point and keeps no clinical copy:
+# its own database stores the audit trail and the event inbox only.
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
+  error:
+    include-message: never
+    include-stacktrace: never
+  tomcat:
+    max-swallow-size: 1MB
+
+spring:
+  application:
+    name: heal-interop-gateway
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${HEAL_GATEWAY_DB_URL}
+    username: ${HEAL_GATEWAY_DB_USER}
+    password: ${HEAL_GATEWAY_DB_PASSWORD}
+  flyway:
+    locations: classpath:db/migration
+  servlet:
+    multipart:
+      enabled: false
+  kafka:
+    bootstrap-servers: ${HEAL_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      properties:
+        isolation.level: read_committed
+    listener:
+      ack-mode: record
+  mvc:
+    problemdetails:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+heal:
+  gateway:
+    public-base-url: ${HEAL_GATEWAY_PUBLIC_BASE_URL:http://localhost:8080/fhir}
+    internal:
+      fhir-base-url: ${HEAL_FHIR_INTERNAL_BASE_URL:http://fhir-server:8080/fhir}
+      service-token: ${HEAL_GATEWAY_SERVICE_TOKEN:}
+    smart:
+      issuer: ${HEAL_SMART_ISSUER:}
+      authorization-endpoint: ${HEAL_SMART_AUTHORIZATION_ENDPOINT:}
+      token-endpoint: ${HEAL_SMART_TOKEN_ENDPOINT:}
+      jwks-uri: ${HEAL_SMART_JWKS_URI:}
+      revocation-endpoint: ${HEAL_SMART_REVOCATION_ENDPOINT:}
+      introspection-endpoint: ${HEAL_SMART_INTROSPECTION_ENDPOINT:}
+      management-endpoint: ${HEAL_SMART_MANAGEMENT_ENDPOINT:}
+    # Issuers are listed by deployment, e.g. HEAL_GATEWAY_ISSUERS_0_ISSUER / _AUDIENCE / _KIND.
+    issuers: []
+    storage:
+      endpoint: ${HEAL_STORAGE_ENDPOINT:}
+      region: ${HEAL_STORAGE_REGION:us-east-1}
+      bucket: ${HEAL_STORAGE_BUCKET:heal-clinical-images}
+      path-style: ${HEAL_STORAGE_PATH_STYLE:true}
+      server-side-encryption: ${HEAL_STORAGE_SSE:false}
+    events:
+      enabled: ${HEAL_GATEWAY_EVENTS_ENABLED:false}
+      topic: ${HEAL_EVENTS_TOPIC:heal.clinical.resource-events}
+  rnds:
+    enabled: ${HEAL_RNDS_ENABLED:false}

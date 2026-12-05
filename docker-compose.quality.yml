@@ -1,4 +1,5 @@
-version: "3.8"
+# Legacy FastAPI quality stack, kept for comparison during the migration to services/interop.
+# Ports are bound to loopback only: these development services have no authentication.
 
 services:
   quality-api:
@@ -7,7 +8,7 @@ services:
       dockerfile: docker/Dockerfile.quality
     container_name: healplus-quality-api
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       - QUALITY_STORAGE_TYPE=local
       - QUALITY_STORAGE_PATH=/app/data/quality_storage
@@ -47,7 +48,7 @@ services:
       - POSTGRES_PASSWORD=healplus_dev
       - POSTGRES_DB=healplus_quality
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -56,16 +57,17 @@ services:
     image: redis:7-alpine
     container_name: healplus-quality-redis
     ports:
-      - "6380:6379"
+      - "127.0.0.1:6380:6379"
     volumes:
       - redis_data:/data
     restart: unless-stopped
 
   hapi-fhir:
-    image: hapifhir/hapi:latest
+    # The official image is published as hapiproject/hapi; "hapifhir/hapi" does not exist.
+    image: hapiproject/hapi:v9.0.0-1
     container_name: healplus-hapi-fhir
     ports:
-      - "8081:8080"
+      - "127.0.0.1:8081:8080"
     environment:
       - hapi.fhir.fhir_version=R4
       - hapi.fhir.validation.requests_enabled=true
