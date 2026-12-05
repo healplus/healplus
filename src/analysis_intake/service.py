@@ -12,8 +12,11 @@ from .repository import IntakeRepository
 
 
 class IntakeService:
-    def __init__(self, repository: IntakeRepository):
+    def __init__(
+        self, repository: IntakeRepository, bundle_builder: Callable[[object, Callable[[str], dict]], dict] = prepare_bundle
+    ):
         self.repository = repository
+        self.bundle_builder = bundle_builder
 
     def submit(
         self,
@@ -24,7 +27,7 @@ class IntakeService:
         request_hash: str,
         resolve_patient: Callable[[str], dict],
     ) -> dict:
-        bundle = prepare_bundle(payload, resolve_patient)
+        bundle = self.bundle_builder(payload, resolve_patient)
         replay = self.repository.replay(owner_id, key, request_hash)
         if replay:
             return replay

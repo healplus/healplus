@@ -15,7 +15,8 @@ from starlette.concurrency import run_in_threadpool
 
 from backend.supabase_client import SupabaseAuth, SupabaseClient, is_supabase_ready
 from packages.shared.security import CLINICAL_WRITE_ROLES, auth_disabled, user_roles, user_uid
-from src.analysis_intake.fhir import task_resource
+from src.analysis_intake.fhir import prepare_bundle, task_resource
+from src.analysis_intake.java_fhir import JavaFhirIntake
 from src.analysis_intake.repository import IntakeRepository
 from src.analysis_intake.service import IntakeService
 from src.image_quality.decoder import ImageInputError
@@ -208,7 +209,14 @@ async def submit(request: Request, user: dict = Depends(authorize)):
         ).hexdigest()
 
         def accept():
-            return IntakeService(repository(request)).submit(
+            java = request.app.state.intake_java
+
+            def build_bundle(data, resolve):
+                if java is not None:
+                    return java.prepare(bytes(raw), resolve)
+                return prepare_bundle(data, resolve)
+
+            return IntakeService(repository(request), bundle_builder=build_bundle).submit(
                 payload,
                 owner_id=str(user_uid(user)),
                 key=key,
@@ -284,6 +292,7 @@ def initialize_intake(
     app.state.intake_repository_lock = threading.Lock()
     app.state.intake_auth_verifier = auth_verifier
     app.state.intake_patient_resolver = patient_resolver
+    app.state.intake_java = JavaFhirIntake.from_environment()
     app.state.intake_slots = threading.BoundedSemaphore(2)
     app.include_router(router)
 

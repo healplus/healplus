@@ -5,14 +5,25 @@ from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import io
 import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+from threading import Thread
+import time
 
+from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.testclient import TestClient
+import httpx
 import numpy as np
 from PIL import Image
 import pytest
+import uvicorn
 
 from apps.quality_api.main import create_fastapi_app
-from src.analysis_intake.fhir import validate_resource
+from src.analysis_intake.fhir import prepare_bundle, validate_resource
+from src.analysis_intake.java_fhir import JavaFhirIntake
 from src.analysis_intake.repository import IntakeRepository
 from src.analysis_intake.worker import IntakeWorker
 from src.image_quality.repository import QualityRepository
@@ -78,6 +89,169 @@ def post(client, payload=None, **headers):
     return client.post(
         "/api/v1/analyses", json=payload if payload is not None else media(), headers={**HEADERS, **headers}
     )
+
+
+def test_java_fhir_port_preserves_an_existing_python_replay(setup):
+    client, _, app = setup
+    java = app.state.intake_java
+    if java is None:
+        pytest.skip("Configure o serviço Java para verificar a troca de implementação.")
+    payload = media()
+    app.state.intake_java = None
+    original = post(client, payload)
+    assert original.status_code == 202
+
+    app.state.intake_java = java
+    retried = post(client, dict(reversed(list(payload.items()))))
+    assert retried.status_code == 202
+    assert retried.json()["analysisId"] == original.json()["analysisId"]
+    assert post(client, media("different-photo")).status_code == 409
+
+
+def test_java_fhir_port_matches_python_normalization(setup):
+    _, _, app = setup
+    java = app.state.intake_java
+    if java is None:
+        pytest.skip("Configure o serviço Java para comparar a normalização.")
+    patient_alias = "urn:uuid:13830387-8328-4138-aeaa-caabd581af53"
+    image = media()
+    image["subject"]["reference"] = patient_alias
+    payload = bundle(image, {"resourceType": "Patient", "id": "patient-one", "name": [{"text": "Untrusted"}]})
+    payload["entry"][1]["fullUrl"] = patient_alias
+
+    def resolve(patient_id):
+        assert patient_id == "patient-one"
+        return {"resourceType": "Patient", "id": patient_id, "name": [{"text": "Registered"}]}
+
+    expected = prepare_bundle(payload, resolve)
+    actual = java.prepare(json.dumps(payload).encode(), resolve)
+    del expected["id"], actual["id"]
+    assert actual == expected
+
+
+def test_configured_java_fhir_transport_fails_closed(setup):
+    client, repo, app = setup
+    with socket.socket() as reserved:
+        reserved.bind(("127.0.0.1", 0))
+        app.state.intake_java = JavaFhirIntake(reserved.getsockname()[1], "synthetic-credential-for-test-only")
+        response = post(client)
+    assert response.status_code == 503
+    assert response.json()["resourceType"] == "OperationOutcome"
+    assert "synthetic-credential" not in response.text
+    assert repo.claim() is None
+
+
+@pytest.fixture
+def gateway_client(setup, tmp_path):
+    java_home = os.getenv("HEAL_TEST_JDK")
+    executable_suffix = ".exe" if os.name == "nt" else ""
+    java = str(Path(java_home) / "bin" / ("java" + executable_suffix)) if java_home else shutil.which("java")
+    javac = str(Path(java_home) / "bin" / ("javac" + executable_suffix)) if java_home else shutil.which("javac")
+    if not java or not javac:
+        pytest.skip("Java 21 is required for the gateway contract test. Set HEAL_TEST_JDK to a JDK directory.")
+
+    _, _, app = setup
+
+    @app.middleware("http")
+    async def synthetic_upstream_failure(request, call_next):
+        if request.url.path == "/api/v1/analyses/synthetic-redirect":
+            return RedirectResponse("http://127.0.0.1:1/private", status_code=307)
+        if request.url.path == "/api/v1/analyses/synthetic-error":
+            return PlainTextResponse("synthetic private details", status_code=500)
+        return await call_next(request)
+
+    source = Path(__file__).resolve().parents[1] / "apps/heal_plus/interop_gateway/src/org/redisus/interop/Gateway.java"
+    subprocess.run([javac, "--release", "21", "-Xlint:all", "-Werror", "-encoding", "UTF-8",
+                    "-d", str(tmp_path), str(source)], check=True, timeout=30)
+    backend = uvicorn.Server(uvicorn.Config(app, log_level="error", access_log=False))
+    with socket.socket() as listener:
+        listener.bind(("127.0.0.1", 0))
+        origin = f"http://127.0.0.1:{listener.getsockname()[1]}"
+        thread = Thread(target=backend.run, kwargs={"sockets": [listener]}, daemon=True)
+        thread.start()
+        process = None
+        try:
+            deadline = time.monotonic() + 10
+            while not backend.started and thread.is_alive() and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert backend.started
+            process = subprocess.Popen(
+                [java, "-cp", str(tmp_path), "org.redisus.interop.Gateway"],
+                env={**os.environ, "HEAL_GATEWAY_PORT": "0", "HEAL_INTAKE_ORIGIN": origin},
+                stdout=subprocess.PIPE, text=True,
+            )
+            assert process.stdout is not None
+            address = process.stdout.readline().rstrip().removeprefix("Heal+ gateway listening on ")
+            assert address.startswith("127.0.0.1:"), address
+            with httpx.Client(base_url=f"http://{address}", trust_env=False) as client:
+                yield client
+        finally:
+            if process is not None:
+                process.terminate()
+                process.communicate(timeout=10)
+            backend.should_exit = True
+            thread.join(timeout=10)
+
+
+def test_java_gateway_preserves_intake_contract(gateway_client, setup):
+    _, repo, _ = setup
+    client = gateway_client
+    assert client.get("/_health").json() == {"status": "ok"}
+    assert client.get("/docs").status_code == 404
+    assert client.get("/api/v1/quality/fhir/metadata").status_code == 404
+    assert client.get("/api/v1/analyses/%2e%2e").status_code == 404
+    assert client.put("/api/v1/analyses").headers["allow"] == "POST"
+    for failure in ("synthetic-redirect", "synthetic-error"):
+        response = client.get(f"/api/v1/analyses/{failure}", headers=HEADERS)
+        assert response.status_code == 502
+        assert "location" not in response.headers
+        assert "private" not in response.text
+    for changes, status in [
+        ({"Authorization": ""}, 401), ({"Authorization": "Bearer invalid"}, 401),
+        ({"Authorization": "Bearer researcher"}, 403), ({"X-Patient-Consent": "false"}, 403),
+        ({"Content-Type": "application/fhir+json; fhirVersion = 5.0"}, 415),
+        ({"Content-Type": "application/fhir+json; fhirVersion=4.0; fhirVersion=4.0.1"}, 415),
+        ({"Content-Encoding": "gzip"}, 415), ({"Idempotency-Key": "short"}, 400),
+    ]:
+        response = post(client, **changes)
+        assert response.status_code == status, response.text
+        assert response.json()["resourceType"] == "OperationOutcome"
+        assert response.headers["cache-control"] == "no-store"
+
+    malformed = client.post("/api/v1/analyses", headers=HEADERS, content=b'{"resourceType":"Media",')
+    assert malformed.status_code == 400
+    no_consent = {name: value for name, value in HEADERS.items() if name != "X-Patient-Consent"}
+    assert client.post("/api/v1/analyses", headers=no_consent, json=media()).status_code == 403
+    duplicate_consent = [*HEADERS.items(), ("X-Patient-Consent", "false")]
+    assert client.post("/api/v1/analyses", headers=duplicate_consent, json=media()).status_code == 403
+
+    def oversized_chunks():
+        for _ in range(28):
+            yield b"x" * 1024**2
+        yield b"x"
+
+    oversized = client.post("/api/v1/analyses", headers=HEADERS, content=oversized_chunks())
+    assert oversized.status_code == 413
+    assert repo.claim() is None
+
+    response = post(client, **{"Content-Type": 'application/fhir+json; fhirVersion="4.0.1"'})
+    assert response.status_code == 202, response.text
+    url = response.json()["statusUrl"]
+    assert response.headers["location"] == url
+    assert post(client).json()["analysisId"] == response.json()["analysisId"]
+    assert post(client, media("other-photo")).status_code == 409
+    assert client.get(url, headers={**HEADERS, "Authorization": "Bearer second"}).status_code == 404
+    assert client.get(url + "?patient=synthetic", headers=HEADERS).status_code == 400
+    assert client.get(url + "/payload", headers=HEADERS).json()["resourceType"] == "Bundle"
+    assert client.get(url + "/images/photo-1", headers=HEADERS).content == jpeg()
+    pending = client.get(url + "/result", headers=HEADERS)
+    assert pending.status_code == 202
+    assert pending.headers["retry-after"] == "5"
+    assert IntakeWorker(repo, analyzer=lambda image, record: {"measured": True}).run_once()
+    completed = client.get(url + "/result", headers=HEADERS)
+    assert completed.json()["clinicianReviewRequired"] is True
+    no_key = {name: value for name, value in HEADERS.items() if name != "Idempotency-Key"}
+    assert client.post("/api/v1/analyses", headers=no_key, json=media()).status_code == 202
 
 
 def test_batch_persistence_completion_and_private_retrieval(setup):
