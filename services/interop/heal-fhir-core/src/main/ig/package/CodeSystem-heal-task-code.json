@@ -1,0 +1,18 @@
+{
+  "resourceType": "CodeSystem",
+  "id": "heal-task-code",
+  "url": "https://heal.redisus.org.br/fhir/CodeSystem/heal-task-code",
+  "version": "0.1.0",
+  "name": "HealTaskCode",
+  "title": "Heal+ task and parameter codes",
+  "status": "active",
+  "experimental": false,
+  "caseSensitive": true,
+  "content": "complete",
+  "concept": [
+    { "code": "heal-wound-image-analysis", "display": "Análise assistiva de imagem de ferida" },
+    { "code": "wound-image", "display": "Imagem de ferida submetida à análise" },
+    { "code": "analysis-report", "display": "Relatório assistivo gerado pela análise" },
+    { "code": "segmentation-mask", "display": "Máscara de segmentação gerada pela análise" }
+  ]
+}

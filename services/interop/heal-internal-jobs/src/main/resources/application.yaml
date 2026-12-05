@@ -1,0 +1,60 @@
+# Internal jobs: outbox relay (C-08) and pseudonymized export (I-06). Reachable only on the
+# internal network; every secret comes from the environment.
+server:
+  port: ${PORT:8090}
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: heal-internal-jobs
+  autoconfigure:
+    # Two explicit databases are configured in DataConfiguration.
+    exclude:
+      - org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration
+  kafka:
+    bootstrap-servers: ${HEAL_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+heal:
+  jobs:
+    trigger-tokens: ${HEAL_JOBS_TRIGGER_TOKENS:}
+    outbox-database:
+      url: ${HEAL_FHIR_DB_URL}
+      username: ${HEAL_OUTBOX_DB_USER}
+      password: ${HEAL_OUTBOX_DB_PASSWORD}
+    audit-database:
+      url: ${HEAL_GATEWAY_DB_URL}
+      username: ${HEAL_AUDIT_DB_USER}
+      password: ${HEAL_AUDIT_DB_PASSWORD}
+    outbox:
+      enabled: ${HEAL_OUTBOX_RELAY_ENABLED:true}
+      topic: ${HEAL_EVENTS_TOPIC:heal.clinical.resource-events}
+    export:
+      enabled: ${HEAL_EXPORT_ENABLED:false}
+      fhir-base-url: ${HEAL_FHIR_INTERNAL_BASE_URL:http://fhir-server:8080/fhir}
+      service-token: ${HEAL_EXPORT_SERVICE_TOKEN:}
+      pseudonym-key: ${HEAL_EXPORT_PSEUDONYM_KEY:}
+      storage:
+        endpoint: ${HEAL_STORAGE_ENDPOINT:}
+        region: ${HEAL_STORAGE_REGION:us-east-1}
+        bucket: ${HEAL_DATA_PLATFORM_BUCKET:heal-data-platform}
+        path-style: ${HEAL_STORAGE_PATH_STYLE:true}

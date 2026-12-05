@@ -1,5 +1,7 @@
 # FHIR R4 Interoperability Architecture
 
+> **Atualização:** a camada FHIR passa a ser servida pelo HAPI FHIR JPA e pelo gateway Java em `services/interop`. Veja [ADR 0001](adr-0001-java-hapi-fhir-jpa.md) e o [README da plataforma](../../services/interop/README.md). O conteúdo abaixo descreve a implementação Python anterior, mantida durante a migração.
+
 ## Placement decision
 
 The repository already had an interoperability package at `src/interoperability`.

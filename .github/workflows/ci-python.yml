@@ -92,6 +92,7 @@ jobs:
             tests/test_api_security.py \
             tests/test_image_quality.py \
             tests/test_analysis_intake.py \
+            tests/test_fhir_store_worker.py \
             tests/test_fastapi_quality_api.py \
             tests/test_supabase_client.py \
             tests/test_negative_authorization.py \

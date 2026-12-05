@@ -1,0 +1,38 @@
+name: CI Java interop
+
+on:
+  push:
+    branches: [develop, main, master]
+    paths: ["services/interop/**", ".github/workflows/ci-java.yml"]
+  pull_request:
+    paths: ["services/interop/**", ".github/workflows/ci-java.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/interop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      # Testcontainers uses the runner's Docker daemon for the Postgres integration tests.
+      - name: Build and test
+        run: mvn -B -ntp verify
+
+      - name: Build images
+        run: |
+          docker build --target fhir-server -t heal/fhir-server:ci .
+          docker build --target gateway -t heal/interop-gateway:ci .
+          docker build --target internal-jobs -t heal/internal-jobs:ci .

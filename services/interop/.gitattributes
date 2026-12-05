@@ -1,0 +1,2 @@
+# Scripts are mounted into Linux containers; CRLF would break their shebang and heredocs.
+*.sh text eol=lf

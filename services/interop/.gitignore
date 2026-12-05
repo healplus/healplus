@@ -1,0 +1,4 @@
+# Maven build output
+**/target/
+# Local secrets
+.env

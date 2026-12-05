@@ -1,0 +1,39 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "heal-sha256",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/heal-sha256",
+  "version": "0.1.0",
+  "name": "HealSha256",
+  "title": "SHA-256 do objeto sob custódia",
+  "status": "active",
+  "description": "Hash SHA-256 hexadecimal dos bytes guardados no object storage. Attachment.hash continua SHA-1 conforme R4.",
+  "fhirVersion": "4.0.1",
+  "kind": "complex-type",
+  "abstract": false,
+  "context": [ { "type": "element", "expression": "Media" } ],
+  "type": "Extension",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Extension",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      { "id": "Extension", "path": "Extension", "short": "SHA-256 do objeto armazenado", "max": "1" },
+      { "id": "Extension.extension", "path": "Extension.extension", "max": "0" },
+      { "id": "Extension.url", "path": "Extension.url", "fixedUri": "https://heal.redisus.org.br/fhir/StructureDefinition/heal-sha256" },
+      {
+        "id": "Extension.value[x]",
+        "path": "Extension.value[x]",
+        "min": 1,
+        "type": [ { "code": "string" } ],
+        "constraint": [
+          {
+            "key": "heal-sha256-1",
+            "severity": "error",
+            "human": "O hash deve ter 64 caracteres hexadecimais minúsculos.",
+            "expression": "$this.matches('^[0-9a-f]{64}$')",
+            "source": "https://heal.redisus.org.br/fhir/StructureDefinition/heal-sha256"
+          }
+        ]
+      }
+    ]
+  }
+}
