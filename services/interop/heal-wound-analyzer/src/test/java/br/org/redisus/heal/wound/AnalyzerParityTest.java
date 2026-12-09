@@ -42,11 +42,43 @@ class AnalyzerParityTest {
   }
 
   static Stream<JsonNode> cases() throws IOException {
+    return section("cases");
+  }
+
+  static Stream<JsonNode> segmentationCases() throws IOException {
+    return section("segmentation_cases");
+  }
+
+  private static Stream<JsonNode> section(String key) throws IOException {
     try (InputStream in = AnalyzerParityTest.class.getResourceAsStream(DIR + "cases.json")) {
       JsonNode root = new ObjectMapper().readTree(in);
       List<JsonNode> list = new ArrayList<>();
-      root.get("cases").forEach(list::add);
+      root.get(key).forEach(list::add);
       return list.stream();
+    }
+  }
+
+  /** Segmentation fed with a known wound mask, to exercise epithelialization directly. */
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("segmentationCases")
+  void segmentationMatchesPython(JsonNode c) throws IOException {
+    String name = c.get("name").asString();
+    Mat image = read(c.get("image").asString(), Imgcodecs.IMREAD_COLOR);
+    Mat wound = read(c.get("wound").asString(), Imgcodecs.IMREAD_GRAYSCALE);
+    TissueSegmenter.Segmentation segmentation = TissueSegmenter.segment(image, wound, WoundMasks.zones(wound));
+    assertPercentages(name, segmentation, c.get("tissue_percentages"));
+    assertThat(segmentation.percentages()[TissueSegmenter.EPITHELIALIZATION]).as(name).isGreaterThan(1.0);
+    assertMask(name, "segmentation", segmentation.segmentationMap(),
+        read(name + ".segmentation.png", Imgcodecs.IMREAD_COLOR), MAP_BUDGET);
+  }
+
+  private static void assertPercentages(String name, TissueSegmenter.Segmentation segmentation, JsonNode pcts) {
+    String[] keys = {"necrosis", "slough", "granulation", "epithelialization"};
+    for (int t = 0; t < 4; t++) {
+      double expected = pcts.get(keys[t]).asDouble();
+      double actual = segmentation.percentages()[t];
+      report(name, keys[t], Math.abs(actual - expected));
+      assertThat(actual).as(name + " " + keys[t]).isCloseTo(expected, org.assertj.core.data.Offset.offset(TISSUE_BUDGET));
     }
   }
 
@@ -81,7 +113,6 @@ class AnalyzerParityTest {
     assertThat(s.lighting.colorTemperatureK()).isEqualTo(lighting.get("color_temperature_k").asInt());
 
     JsonNode means = c.get("enhanced_channel_means");
-    Core.mean(s.enhanced);
     double[] javaMeans = Core.mean(s.enhanced).val;
     for (int i = 0; i < 3; i++) {
       report(name, "enhanced mean " + i, Math.abs(javaMeans[i] - means.get(i).asDouble()));
@@ -106,14 +137,7 @@ class AnalyzerParityTest {
     JsonNode skin = c.get("skin_tone");
     assertThat(s.segmentation.fitzpatrick()).as(name + " fitzpatrick").isEqualTo(skin.get("fitzpatrick").asString());
 
-    JsonNode pcts = c.get("tissue_percentages");
-    String[] keys = {"necrosis", "slough", "granulation", "epithelialization"};
-    for (int t = 0; t < 4; t++) {
-      double expected = pcts.get(keys[t]).asDouble();
-      double actual = s.segmentation.percentages()[t];
-      report(name, keys[t], Math.abs(actual - expected));
-      assertThat(actual).as(name + " " + keys[t]).isCloseTo(expected, org.assertj.core.data.Offset.offset(TISSUE_BUDGET));
-    }
+    assertPercentages(name, s.segmentation, c.get("tissue_percentages"));
     assertMask(name, "segmentation", s.segmentation.segmentationMap(),
         read(name + ".segmentation.png", Imgcodecs.IMREAD_COLOR), MAP_BUDGET);
   }

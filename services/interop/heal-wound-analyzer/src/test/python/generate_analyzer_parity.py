@@ -17,8 +17,11 @@ import logging
 import sys
 from pathlib import Path
 
+import io
+
 import cv2
 import numpy as np
+from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parents[6]
 sys.path.insert(0, str(ROOT))
@@ -62,7 +65,7 @@ def wound(seed, *, size=(270, 360), skin=(120, 150, 200), mix=(0.5, 0.3, 0.2), b
     if pink_rim:
         outer, _ = _blob(h, w, h // 2, w // 2 + 10, radius, 3, seed)
         inner, _ = _blob(h, w, h // 2, w // 2 + 10, radius * 0.82, 3, seed)
-        img[outer & ~inner] = (200, 190, 245)
+        img[outer & ~inner] = pink_rim if isinstance(pink_rim, tuple) else (200, 190, 245)
     img[inside] += rng.normal(0, noise, (int(inside.sum()), 3))
     img *= np.array(tint)[None, None, :]
     img *= gain
@@ -84,6 +87,10 @@ def fixtures():
         "vignette_uneven_light": vignette(wound(11)),
         "specular_highlights": specular(wound(12)),
         "black_camera_background": black_border(wound(13, radius=95)),
+        "cool_light": wound(14, skin=(140, 140, 130), tint=(1.5, 1.0, 0.55)),
+        "very_dark_skin": wound(15, skin=(28, 34, 48), mix=(0.5, 0.3, 0.2)),
+        "jpeg_mixed_light_skin": wound(1),
+        "jpeg_necrosis_dark_skin": wound(3, skin=(45, 60, 85), mix=(0.2, 0.3, 0.5)),
         "flat_gray_rejected": np.full((240, 320, 3), 128, np.uint8),
     }
 
@@ -119,12 +126,33 @@ def png(path: Path, image: np.ndarray) -> None:
 # versions, to exercise the 1024 px resize without committing a large image.
 UPSCALE = {"large_resized": (1200, 900)}
 
+# Uploads are JPEG. These fixtures are stored as JPEG bytes and decoded the way the Python worker
+# does (PIL, EXIF orientation, RGB to BGR); the Java side decodes them with OpenCV like JpegDecoder.
+JPEG = {"jpeg_mixed_light_skin", "jpeg_necrosis_dark_skin"}
+
+
+def jpeg_bytes(image_bgr: np.ndarray) -> bytes:
+    buffer = io.BytesIO()
+    Image.fromarray(cv2.cvtColor(image_bgr, cv2.COLOR_BGR2RGB)).save(buffer, format="JPEG", quality=90)
+    return buffer.getvalue()
+
+
+def pil_decode(data: bytes) -> np.ndarray:
+    decoded = ImageOps.exif_transpose(Image.open(io.BytesIO(data))).convert("RGB")
+    return cv2.cvtColor(np.array(decoded), cv2.COLOR_RGB2BGR)
+
 
 def run(name: str, source: np.ndarray) -> dict:
     a = ClinicalWoundAnalyzer()
     record: dict = {"name": name, "input": f"{name}.png"}
-    png(OUT / f"{name}.png", source)
     original = source
+    if name in JPEG:
+        data = jpeg_bytes(source)
+        record["input"] = f"{name}.jpg"
+        (OUT / f"{name}.jpg").write_bytes(data)
+        original = pil_decode(data)
+    else:
+        png(OUT / f"{name}.png", source)
     if name in UPSCALE:
         record["upscale_nearest"] = list(UPSCALE[name])
         original = cv2.resize(source, UPSCALE[name], interpolation=cv2.INTER_NEAREST)
@@ -192,10 +220,42 @@ def run(name: str, source: np.ndarray) -> dict:
     return record
 
 
+def segmentation_only() -> dict:
+    """Tissue segmentation on a known wound mask with a pale pink inner rim (epithelialization).
+
+    The detector and the lighting correction rarely keep such a rim inside the lesion on synthetic
+    images, so this case feeds ``_segment_clinical_v3`` directly.
+    """
+    name = "segmentation_pale_rim"
+    rng = np.random.default_rng(21)
+    h, w = 240, 320
+    image = np.empty((h, w, 3), np.float64)
+    image[:] = (120, 150, 200)
+    yy, xx = np.mgrid[0:h, 0:w]
+    r2 = (yy - 120) ** 2 + (xx - 160) ** 2
+    image[r2 < 80 ** 2] = (225, 212, 248)
+    image[r2 < 70 ** 2] = (60, 50, 190)
+    image[(r2 < 70 ** 2) & (xx > 175)] = (90, 200, 220)
+    image += rng.normal(0, 3, image.shape)
+    image = np.clip(image, 0, 255).astype(np.uint8)
+    wound_mask = np.where(r2 < 80 ** 2, 255, 0).astype(np.uint8)
+    png(OUT / f"{name}.png", image)
+    png(OUT / f"{name}.wound.png", wound_mask)
+    a = ClinicalWoundAnalyzer()
+    peripheral, core, outer = a._create_zone_masks(wound_mask)
+    pcts, seg_map, _ = a._segment_clinical_v3(image, wound_mask, peripheral, core, outer)
+    png(OUT / f"{name}.segmentation.png", seg_map)
+    assert pcts["epithelialization"] > 1.0, pcts
+    return {"name": name, "image": f"{name}.png", "wound": f"{name}.wound.png",
+            "tissue_percentages": {key: pcts[key] for key in TISSUE_KEYS}}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     records = [run(name, image) for name, image in fixtures().items()]
-    meta = {"opencv": cv2.__version__, "numpy": np.__version__, "cases": records}
+    direct = segmentation_only()
+    print(f"{direct['name']:30} " + " ".join(f"{k[:4]}={v:.1f}" for k, v in direct["tissue_percentages"].items()))
+    meta = {"opencv": cv2.__version__, "numpy": np.__version__, "cases": records, "segmentation_cases": [direct]}
     (OUT / "cases.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     for r in records:
         tissues = r.get("tissue_percentages", {})

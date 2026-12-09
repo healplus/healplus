@@ -1076,9 +1076,342 @@
       ]
     },
     {
+      "name": "cool_light",
+      "input": "cool_light.png",
+      "valid": true,
+      "analysis_size": [
+        360,
+        270
+      ],
+      "lighting": {
+        "mean_brightness": 135.7812957763672,
+        "uniformity_score": 0.9005118012428284,
+        "contrast_ratio": 0.42745098039215684,
+        "color_temperature_k": 8000,
+        "corrections": [
+          "white_balance"
+        ]
+      },
+      "enhanced_channel_means": [
+        130.44591563786008,
+        111.75356995884773,
+        106.09971193415637
+      ],
+      "detections": [
+        {
+          "bbox": [
+            119,
+            47,
+            284,
+            222
+          ],
+          "confidence": 0.8941751022884044
+        }
+      ],
+      "wound_area_px": 16162,
+      "zones": {
+        "peripheral": 4527,
+        "core": 11635,
+        "outer_ring": 5217
+      },
+      "skin_tone": {
+        "L": 18.0,
+        "a": 132.0,
+        "b": 126.0,
+        "fitzpatrick": "VI"
+      },
+      "tissue_percentages": {
+        "necrosis": 25.262962504640512,
+        "slough": 33.906694716000494,
+        "granulation": 40.80559336715753,
+        "epithelialization": 0.0
+      },
+      "adaptive_thresholds": {
+        "dark_l": 86.0,
+        "dark_v": 95.0,
+        "red_a": 177.0,
+        "yellow_b": 142.0,
+        "low_texture": 13.53,
+        "high_texture": 19.44,
+        "sat_soft": 125.0,
+        "pink_l": 165.0
+      },
+      "report_tissues": [
+        {
+          "name": "Necrose de Coagulação (Escara)",
+          "percentage": 25.262962504640512
+        },
+        {
+          "name": "Esfacelo (Fibrina)",
+          "percentage": 33.906694716000494
+        },
+        {
+          "name": "Tecido de Granulação",
+          "percentage": 40.80559336715753
+        },
+        {
+          "name": "Epitelização",
+          "percentage": 0.0
+        }
+      ]
+    },
+    {
+      "name": "very_dark_skin",
+      "input": "very_dark_skin.png",
+      "valid": true,
+      "analysis_size": [
+        360,
+        270
+      ],
+      "lighting": {
+        "mean_brightness": 55.7725715637207,
+        "uniformity_score": 0.43423599004745483,
+        "contrast_ratio": 0.6588235294117647,
+        "color_temperature_k": 2800,
+        "corrections": [
+          "increase_brightness"
+        ]
+      },
+      "enhanced_channel_means": [
+        48.74195473251029,
+        60.63922839506173,
+        88.66769547325103
+      ],
+      "detections": [
+        {
+          "bbox": [
+            109,
+            55,
+            267,
+            230
+          ],
+          "confidence": 1.0
+        }
+      ],
+      "wound_area_px": 32852,
+      "zones": {
+        "peripheral": 9990,
+        "core": 22862,
+        "outer_ring": 11558
+      },
+      "skin_tone": {
+        "L": 48.0,
+        "a": 134.0,
+        "b": 135.0,
+        "fitzpatrick": "VI"
+      },
+      "tissue_percentages": {
+        "necrosis": 38.61256544502618,
+        "slough": 18.388530378667966,
+        "granulation": 36.47875319615244,
+        "epithelialization": 0.0
+      },
+      "adaptive_thresholds": {
+        "dark_l": 55.0,
+        "dark_v": 70.0,
+        "red_a": 144.0,
+        "yellow_b": 155.0,
+        "low_texture": 10.83,
+        "high_texture": 19.46,
+        "sat_soft": 124.0,
+        "pink_l": 165.0
+      },
+      "report_tissues": [
+        {
+          "name": "Necrose de Coagulação (Escara)",
+          "percentage": 38.61256544502618
+        },
+        {
+          "name": "Esfacelo (Fibrina)",
+          "percentage": 18.388530378667966
+        },
+        {
+          "name": "Tecido de Granulação",
+          "percentage": 36.47875319615244
+        },
+        {
+          "name": "Epitelização",
+          "percentage": 0.0
+        }
+      ]
+    },
+    {
+      "name": "jpeg_mixed_light_skin",
+      "input": "jpeg_mixed_light_skin.jpg",
+      "valid": true,
+      "analysis_size": [
+        360,
+        270
+      ],
+      "lighting": {
+        "mean_brightness": 160.19918823242188,
+        "uniformity_score": 0.9274746179580688,
+        "contrast_ratio": 0.3568627450980392,
+        "color_temperature_k": 2800,
+        "corrections": [
+          "white_balance"
+        ]
+      },
+      "enhanced_channel_means": [
+        146.7937757201646,
+        159.76123456790123,
+        167.2324074074074
+      ],
+      "detections": [
+        {
+          "bbox": [
+            94,
+            37,
+            290,
+            228
+          ],
+          "confidence": 1.0
+        }
+      ],
+      "wound_area_px": 22546,
+      "zones": {
+        "peripheral": 10766,
+        "core": 11780,
+        "outer_ring": 30621
+      },
+      "skin_tone": {
+        "L": 180.0,
+        "a": 125.0,
+        "b": 134.0,
+        "fitzpatrick": "III"
+      },
+      "tissue_percentages": {
+        "necrosis": 20.43821520447086,
+        "slough": 38.56116384281025,
+        "granulation": 30.83917324580857,
+        "epithelialization": 0.1508028031579881
+      },
+      "adaptive_thresholds": {
+        "dark_l": 103.0,
+        "dark_v": 95.0,
+        "red_a": 176.0,
+        "yellow_b": 142.0,
+        "low_texture": 15.01,
+        "high_texture": 24.41,
+        "sat_soft": 125.0,
+        "pink_l": 188.0
+      },
+      "report_tissues": [
+        {
+          "name": "Necrose de Coagulação (Escara)",
+          "percentage": 20.43821520447086
+        },
+        {
+          "name": "Esfacelo (Fibrina)",
+          "percentage": 38.56116384281025
+        },
+        {
+          "name": "Tecido de Granulação",
+          "percentage": 30.83917324580857
+        },
+        {
+          "name": "Epitelização",
+          "percentage": 0.1508028031579881
+        }
+      ]
+    },
+    {
+      "name": "jpeg_necrosis_dark_skin",
+      "input": "jpeg_necrosis_dark_skin.jpg",
+      "valid": true,
+      "analysis_size": [
+        360,
+        270
+      ],
+      "lighting": {
+        "mean_brightness": 77.25558471679688,
+        "uniformity_score": 0.7030645608901978,
+        "contrast_ratio": 0.6980392156862745,
+        "color_temperature_k": 2800,
+        "corrections": [
+          "increase_brightness"
+        ]
+      },
+      "enhanced_channel_means": [
+        66.4235596707819,
+        87.5329732510288,
+        113.19408436213992
+      ],
+      "detections": [
+        {
+          "bbox": [
+            104,
+            61,
+            222,
+            232
+          ],
+          "confidence": 1.0
+        }
+      ],
+      "wound_area_px": 23936,
+      "zones": {
+        "peripheral": 7514,
+        "core": 16422,
+        "outer_ring": 8690
+      },
+      "skin_tone": {
+        "L": 91.0,
+        "a": 137.0,
+        "b": 141.0,
+        "fitzpatrick": "V"
+      },
+      "tissue_percentages": {
+        "necrosis": 28.363135026737968,
+        "slough": 33.568683155080215,
+        "granulation": 27.677974598930483,
+        "epithelialization": 0.0
+      },
+      "adaptive_thresholds": {
+        "dark_l": 89.0,
+        "dark_v": 95.0,
+        "red_a": 144.0,
+        "yellow_b": 154.0,
+        "low_texture": 10.58,
+        "high_texture": 26.79,
+        "sat_soft": 122.0,
+        "pink_l": 165.0
+      },
+      "report_tissues": [
+        {
+          "name": "Necrose de Coagulação (Escara)",
+          "percentage": 28.363135026737968
+        },
+        {
+          "name": "Esfacelo (Fibrina)",
+          "percentage": 33.568683155080215
+        },
+        {
+          "name": "Tecido de Granulação",
+          "percentage": 27.677974598930483
+        },
+        {
+          "name": "Epitelização",
+          "percentage": 0.0
+        }
+      ]
+    },
+    {
       "name": "flat_gray_rejected",
       "input": "flat_gray_rejected.png",
       "valid": false
+    }
+  ],
+  "segmentation_cases": [
+    {
+      "name": "segmentation_pale_rim",
+      "image": "segmentation_pale_rim.png",
+      "wound": "segmentation_pale_rim.wound.png",
+      "tissue_percentages": {
+        "necrosis": 24.4805421296527,
+        "slough": 44.82535253375853,
+        "granulation": 26.104937964024117,
+        "epithelialization": 4.439683093328018
+      }
     }
   ]
 }

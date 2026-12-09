@@ -22,7 +22,7 @@ import org.opencv.imgproc.Imgproc;
 public final class ClinicalWoundAnalyzer {
 
   /** Version recorded in the provenance of every result. */
-  public static final String VERSION = "heal-clinical-cv-java/1.0.0";
+  public static final String VERSION = "heal-canonical-analyzer-java/1.0.0";
 
   static final int MAX_EDGE = 1024;
 
@@ -72,14 +72,18 @@ public final class ClinicalWoundAnalyzer {
   /** Analyzes an 8-bit, 3-channel BGR image. The input is not modified. */
   public Report analyze(Mat bgr) {
     Stages stages = run(bgr);
-    if (stages.rejection != null) {
-      return Report.rejected(stages.rejection);
+    try {
+      if (stages.rejection != null) {
+        return Report.rejected(stages.rejection);
+      }
+      List<TissueShare> tissues = new ArrayList<>(4);
+      for (Tissue t : Tissue.values()) {
+        tissues.add(new TissueShare(t, stages.segmentation.percentages()[t.ordinal()]));
+      }
+      return new Report(true, null, tissues, stages.woundArea, png(stages.segmentation.segmentationMap()));
+    } finally {
+      stages.release(bgr);
     }
-    List<TissueShare> tissues = new ArrayList<>(4);
-    for (Tissue t : Tissue.values()) {
-      tissues.add(new TissueShare(t, stages.segmentation.percentages()[t.ordinal()]));
-    }
-    return new Report(true, null, tissues, stages.woundArea, png(stages.segmentation.segmentationMap()));
   }
 
   /** Intermediate results, exposed to the parity tests. */
@@ -94,6 +98,26 @@ public final class ClinicalWoundAnalyzer {
     long woundArea;
     WoundMasks.Zones zones;
     TissueSegmenter.Segmentation segmentation;
+
+    /**
+     * Frees the large native buffers now instead of waiting for the garbage collector, which does
+     * not see OpenCV's native memory. The caller's input is never released.
+     */
+    void release(Mat input) {
+      for (Mat m : new Mat[] {analysisImage, enhanced, roiMask, woundMask}) {
+        if (m != null && m != input) {
+          m.release();
+        }
+      }
+      if (zones != null) {
+        zones.peripheral().release();
+        zones.core().release();
+        zones.outerRing().release();
+      }
+      if (segmentation != null) {
+        segmentation.segmentationMap().release();
+      }
+    }
   }
 
   static Stages run(Mat input) {

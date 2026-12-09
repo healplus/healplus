@@ -27,6 +27,10 @@
       <artifactId>heal-platform-support</artifactId>
     </dependency>
     <dependency>
+      <groupId>br.org.redisus.heal</groupId>
+      <artifactId>heal-wound-analyzer</artifactId>
+    </dependency>
+    <dependency>
       <groupId>ca.uhn.hapi.fhir</groupId>
       <artifactId>hapi-fhir-structures-r4</artifactId>
     </dependency>
