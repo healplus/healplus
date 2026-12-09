@@ -2542,12 +2542,12 @@ DASHBOARD_HTML = """
                 }
                 tbody.innerHTML = patients.map(p => `
                     <tr>
-                        <td style="font-weight:500;">${p.name || 'N/A'}</td>
-                        <td>${p.metadata?.etiology || '—'}</td>
-                        <td>${p.metadata?.area_cm2?.toFixed(1) || '—'}</td>
-                        <td>${p.metadata?.health_score?.toFixed(1) || '—'}</td>
-                        <td><span class="badge badge-${p.metadata?.risk_level || 'moderado'}">${p.metadata?.risk_level || 'N/A'}</span></td>
-                        <td style="color:var(--text-secondary);">${p.created_at?.split('T')[0] || '—'}</td>
+                        <td style="font-weight:500;">${escapeHtml(p.name || 'N/A')}</td>
+                        <td>${escapeHtml(p.metadata?.etiology || '—')}</td>
+                        <td>${escapeHtml(Number.isFinite(p.metadata?.area_cm2) ? p.metadata.area_cm2.toFixed(1) : '—')}</td>
+                        <td>${escapeHtml(Number.isFinite(p.metadata?.health_score) ? p.metadata.health_score.toFixed(1) : '—')}</td>
+                        <td><span class="badge badge-${riskClass(p.metadata?.risk_level)}">${escapeHtml(p.metadata?.risk_level || 'N/A')}</span></td>
+                        <td style="color:var(--text-secondary);">${escapeHtml(String(p.created_at || '').split('T')[0] || '—')}</td>
                     </tr>
                 `).join('');
             } catch(e) {
@@ -2564,13 +2564,19 @@ DASHBOARD_HTML = """
             return String(value).split('T')[0];
         }
 
+        // Dados de pacientes e alertas são não confiáveis: todo valor vai escapado
+        // para o HTML e classes CSS só aceitam valores de uma lista fechada.
         function escapeHtml(value) {
-            return String(value || '')
+            return String(value ?? '')
                 .replaceAll('&', '&amp;')
                 .replaceAll('<', '&lt;')
                 .replaceAll('>', '&gt;')
                 .replaceAll('"', '&quot;')
                 .replaceAll("'", '&#39;');
+        }
+        function riskClass(value) {
+            const risk = String(value ?? '').toLowerCase();
+            return ['baixo', 'moderado', 'alto', 'critico'].includes(risk) ? risk : 'moderado';
         }
 
         function renderQueueItems(items) {
@@ -2584,7 +2590,7 @@ DASHBOARD_HTML = """
                 const reasons = (item.attention_reasons || []).slice(0, 4).map(reason => (
                     `<span class="reason-chip">${escapeHtml(reason)}</span>`
                 )).join('');
-                const risk = item.risk_level || 'moderado';
+                const risk = riskClass(item.risk_level);
                 return `
                     <div class="queue-item risk-${risk}">
                         <div class="queue-top">
@@ -2594,11 +2600,11 @@ DASHBOARD_HTML = """
                                     <span>${escapeHtml(item.lesion_title || 'Lesao sem titulo')}</span>
                                     <span>Status: ${escapeHtml(item.status || 'em_acompanhamento')}</span>
                                     <span>Risco: ${escapeHtml(risk)}</span>
-                                    <span>Alertas: ${item.open_alert_count || 0}</span>
-                                    <span>Follow-up: ${formatDate(item.next_follow_up)}</span>
+                                    <span>Alertas: ${escapeHtml(item.open_alert_count || 0)}</span>
+                                    <span>Follow-up: ${escapeHtml(formatDate(item.next_follow_up))}</span>
                                 </div>
                             </div>
-                            <div class="queue-score">Prioridade ${item.priority_score || 0}</div>
+                            <div class="queue-score">Prioridade ${escapeHtml(item.priority_score || 0)}</div>
                         </div>
                         <div class="queue-reasons">${reasons || '<span class="reason-chip">Acompanhamento regular</span>'}</div>
                     </div>
@@ -2672,10 +2678,10 @@ DASHBOARD_HTML = """
                     <tr>
                         <td style="font-weight:500;">${escapeHtml(p.name || 'N/A')}</td>
                         <td>${escapeHtml(p.metadata?.status || 'em_acompanhamento')}</td>
-                        <td><span class="badge badge-${p.metadata?.risk_level || 'moderado'}">${escapeHtml(p.metadata?.risk_level || 'N/A')}</span></td>
-                        <td>${p.metadata?.open_alerts ?? 0}</td>
-                        <td>${formatDate(p.metadata?.next_follow_up)}</td>
-                        <td style="color:var(--text-secondary);">${formatDate(p.metadata?.latest_evaluation_date || p.created_at)}</td>
+                        <td><span class="badge badge-${riskClass(p.metadata?.risk_level)}">${escapeHtml(p.metadata?.risk_level || 'N/A')}</span></td>
+                        <td>${escapeHtml(p.metadata?.open_alerts ?? 0)}</td>
+                        <td>${escapeHtml(formatDate(p.metadata?.next_follow_up))}</td>
+                        <td style="color:var(--text-secondary);">${escapeHtml(formatDate(p.metadata?.latest_evaluation_date || p.created_at))}</td>
                     </tr>
                 `).join('');
             } catch(e) {
@@ -2782,7 +2788,7 @@ DASHBOARD_HTML = """
                     </div>
                     <div class="case-block">
                         <h4>Alertas e follow-ups</h4>
-                        <div class="case-stat"><span>Alertas abertos</span><strong>${unresolvedAlerts.length}</strong></div>
+                        <div class="case-stat"><span>Alertas abertos</span><strong>${escapeHtml(unresolvedAlerts.length)}</strong></div>
                         <div class="case-stat"><span>Próximo follow-up</span><strong>${escapeHtml(formatDate(pendingFollowUp || summary.next_follow_up))}</strong></div>
                         <div class="case-stat"><span>Requer médico</span><strong>${summary.requires_doctor_review ? 'sim' : 'não'}</strong></div>
                         <div class="case-owner">
@@ -2935,7 +2941,7 @@ DASHBOARD_HTML = """
                 const reasons = (item.attention_reasons || []).slice(0, 4).map(reason => (
                     `<span class="reason-chip">${escapeHtml(reason)}</span>`
                 )).join('');
-                const risk = item.risk_level || 'moderado';
+                const risk = riskClass(item.risk_level);
                 return `
                     <div class="queue-item risk-${risk}">
                         <div class="queue-top">
@@ -2946,12 +2952,12 @@ DASHBOARD_HTML = """
                                     <span>Status: ${escapeHtml(item.status || 'em_acompanhamento')}</span>
                                     <span>Bucket: ${escapeHtml(item.priority_bucket || 'rotina')}</span>
                                     <span>Risco: ${escapeHtml(risk)}</span>
-                                    <span>Alertas: ${item.open_alert_count || 0}</span>
+                                    <span>Alertas: ${escapeHtml(item.open_alert_count || 0)}</span>
                                     <span>Unidade: ${escapeHtml(item.unit || '—')}</span>
-                                    <span>Follow-up: ${formatDate(item.next_follow_up)}</span>
+                                    <span>Follow-up: ${escapeHtml(formatDate(item.next_follow_up))}</span>
                                 </div>
                             </div>
-                            <div class="queue-score">Prioridade ${item.priority_score || 0}</div>
+                            <div class="queue-score">Prioridade ${escapeHtml(item.priority_score || 0)}</div>
                         </div>
                         <div class="queue-reasons">${reasons || '<span class="reason-chip">Acompanhamento regular</span>'}</div>
                         <div class="queue-actions">
@@ -3035,10 +3041,10 @@ DASHBOARD_HTML = """
                     <tr>
                         <td style="font-weight:500;">${escapeHtml(p.name || 'N/A')}</td>
                         <td>${escapeHtml(p.metadata?.status || 'em_acompanhamento')}</td>
-                        <td><span class="badge badge-${p.metadata?.risk_level || 'moderado'}">${escapeHtml(p.metadata?.risk_level || 'N/A')}</span></td>
-                        <td>${p.metadata?.open_alerts ?? 0}</td>
-                        <td>${formatDate(p.metadata?.next_follow_up)}</td>
-                        <td style="color:var(--text-secondary);">${formatDate(p.metadata?.latest_evaluation_date || p.created_at)}</td>
+                        <td><span class="badge badge-${riskClass(p.metadata?.risk_level)}">${escapeHtml(p.metadata?.risk_level || 'N/A')}</span></td>
+                        <td>${escapeHtml(p.metadata?.open_alerts ?? 0)}</td>
+                        <td>${escapeHtml(formatDate(p.metadata?.next_follow_up))}</td>
+                        <td style="color:var(--text-secondary);">${escapeHtml(formatDate(p.metadata?.latest_evaluation_date || p.created_at))}</td>
                     </tr>
                 `).join('');
             } catch(e) {
@@ -3130,10 +3136,24 @@ PATIENTS_HTML = """
         </div>
     </div>
     <script>
+        // Dados de pacientes e alertas são não confiáveis: todo valor vai escapado
+        // para o HTML e classes CSS só aceitam valores de uma lista fechada.
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+        function riskClass(value) {
+            const risk = String(value ?? '').toLowerCase();
+            return ['baixo', 'moderado', 'alto', 'critico'].includes(risk) ? risk : 'moderado';
+        }
         fetch('/api/patients').then(r=>r.json()).then(ps=>{
             const t=document.getElementById('p-tbody');
             if(!ps.length){t.innerHTML='<tr><td colspan="4" style="text-align:center;padding:2rem;color:var(--text-muted);">Nenhum paciente registrado</td></tr>';return;}
-            t.innerHTML=ps.map(p=>`<tr><td style="font-weight:500">${p.name||'N/A'}</td><td>${p.metadata?.etiology||'—'}</td><td>${p.metadata?.risk_level||'—'}</td><td style="color:var(--text-sec)">${p.created_at?.split('T')[0]||'—'}</td></tr>`).join('');
+            t.innerHTML=ps.map(p=>`<tr><td style="font-weight:500">${escapeHtml(p.name||'N/A')}</td><td>${escapeHtml(p.metadata?.etiology||'—')}</td><td>${escapeHtml(p.metadata?.risk_level||'—')}</td><td style="color:var(--text-sec)">${escapeHtml(String(p.created_at||'').split('T')[0]||'—')}</td></tr>`).join('');
         }).catch(()=>{});
     </script>
 </body>
@@ -3285,6 +3305,20 @@ ALERTS_HTML = """
         <div id="alerts-container"><div style="text-align:center;padding:2rem;color:var(--text-muted);">Carregando alertas...</div></div>
     </div>
     <script>
+        // Dados de pacientes e alertas são não confiáveis: todo valor vai escapado
+        // para o HTML e classes CSS só aceitam valores de uma lista fechada.
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#39;');
+        }
+        function riskClass(value) {
+            const risk = String(value ?? '').toLowerCase();
+            return ['baixo', 'moderado', 'alto', 'critico'].includes(risk) ? risk : 'moderado';
+        }
         const sevIcon = {critico:'🔴',alto:'🟠',moderado:'🟡',baixo:'🟢'};
         fetch('/api/alerts').then(r=>r.json()).then(alerts=>{
             const c=document.getElementById('alerts-container');
@@ -3293,16 +3327,16 @@ ALERTS_HTML = """
                 return;
             }
             c.innerHTML=alerts.map((a,i)=>`
-                <div class="alert-card sev-${a.severity}" style="animation-delay:${i*0.06}s">
-                    <div class="alert-icon">${sevIcon[a.severity]||'⚪'}</div>
+                <div class="alert-card sev-${riskClass(a.severity)}" style="animation-delay:${i*0.06}s">
+                    <div class="alert-icon">${Object.hasOwn(sevIcon, a.severity) ? sevIcon[a.severity] : '⚪'}</div>
                     <div class="alert-body">
-                        <div class="alert-sev">${a.severity}</div>
-                        <div class="alert-msg">${a.message}</div>
+                        <div class="alert-sev">${escapeHtml(a.severity)}</div>
+                        <div class="alert-msg">${escapeHtml(a.message)}</div>
                         <div class="alert-meta">
-                            <span>🏥 ${a.condition}</span>
-                            <span>📍 ${a.region}</span>
-                            <span>👥 ${a.case_count} casos</span>
-                            <span>🕐 ${a.timestamp}</span>
+                            <span>🏥 ${escapeHtml(a.condition)}</span>
+                            <span>📍 ${escapeHtml(a.region)}</span>
+                            <span>👥 ${escapeHtml(a.case_count)} casos</span>
+                            <span>🕐 ${escapeHtml(a.timestamp)}</span>
                         </div>
                     </div>
                 </div>
