@@ -29,13 +29,14 @@ O navegador é ambiente não confiável. Filtros no cliente melhoram a experiên
 
 ## Fronteira com o produto integrado
 
-O frontend continua enviando o token de sessão Supabase como Bearer para
-`VITE_CLINICAL_API_URL`. Esse contrato não foi alterado nesta migração. Como
-rotas preservadas do backend ainda podem validar tokens Firebase, logout remoto
-e chamadas clínicas precisam de teste de integração antes de produção; não se
-deve trocar emissor, aceitar ambos ou contornar validação sem decisão
-arquitetural e testes negativos. Firebase, Heal Analyzer e integrações
-REDI-SUS/FHIR/RNDS permanecem fora das migrações Supabase desta pasta.
+O frontend envia o token de sessão Supabase como Bearer para
+`VITE_CLINICAL_API_URL`. O backend valida esse token com o Supabase Auth do
+mesmo ambiente (`CLINICAL_API_REQUIRE_AUTH=1`, `SUPABASE_URL` e
+`SUPABASE_PUBLISHABLE_KEY`); o Firebase foi removido do repositório. Logout
+remoto e chamadas clínicas ainda precisam de teste de integração por ambiente
+antes de produção. Não se deve trocar emissor, aceitar mais de um ou contornar a
+validação sem decisão arquitetural e testes negativos. Heal Analyzer e
+integrações REDI-SUS/FHIR/RNDS permanecem fora das migrações Supabase desta pasta.
 
 ## Autenticação e sessão
 
@@ -129,6 +130,16 @@ Ambientes de desenvolvimento, homologação, demonstração e preview devem usar
 apenas dados sintéticos. Dados reais autorizados pertencem somente à produção e
 não devem ser copiados para ambientes inferiores.
 
+## Pendências conhecidas
+
+- Comparação de relatórios, página de relatórios e Heal Analyzer
+  (`ComparisonView.tsx`, `ReportsPage.tsx`, `analyzer-workbench.tsx`) leem
+  `VITE_GROQ_API_KEY` e `VITE_AI_MODEL`. Uma chave nessa variável seria embutida
+  no bundle público, e a análise do Heal Analyzer inclui o nome do paciente no
+  prompt enviado ao provedor. Isso contraria o modelo BYOK do projeto. Até
+  essas telas passarem a usar a credencial da própria pessoa, mantenha
+  `VITE_GROQ_API_KEY` vazia em todos os ambientes.
+
 ## Checklist antes de produção
 
 - [ ] migração aplicada e versionada;
@@ -136,6 +147,7 @@ não devem ser copiados para ambientes inferiores.
 - [ ] teste cruzado entre dois usuários aprovado;
 - [ ] `wound-images` confirmado como privado;
 - [ ] chave `service_role` ausente do bundle e do host;
+- [ ] `VITE_GROQ_API_KEY` vazia no host e ausente do bundle;
 - [ ] Redirect URLs restritas;
 - [ ] produção usa Supabase, chaves, OAuth app e domínio separados de desenvolvimento e homologação;
 - [ ] HTTPS obrigatório;

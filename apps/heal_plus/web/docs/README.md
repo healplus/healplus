@@ -1,8 +1,9 @@
 # Operação da camada web
 
 Esta documentação cobre o frontend React e seu uso de Supabase dentro do
-repositório integrado. Backend, Firebase, Heal Analyzer e integrações
-REDI-SUS/FHIR/RNDS continuam documentados nos diretórios canônicos do repositório.
+repositório integrado. Backend, Heal Analyzer e integrações REDI-SUS/FHIR/RNDS
+(incluindo a plataforma Java em `services/interop`) continuam documentados nos
+diretórios canônicos do repositório.
 
 - [Segurança e privacidade](security-and-privacy.md)
 - [Estratégia de ambientes](environments.md)

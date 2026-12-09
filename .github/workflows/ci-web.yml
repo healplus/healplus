@@ -59,7 +59,9 @@ jobs:
         run: npm run build
 
   web-e2e:
-    runs-on: ubuntu-latest
+    # Playwright has no Chromium build for the ubuntu-latest image (26.04) yet;
+    # move back once `npx playwright install --with-deps chromium` supports it.
+    runs-on: ubuntu-24.04
     defaults:
       run:
         working-directory: apps/heal_plus/web

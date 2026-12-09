@@ -1,8 +1,8 @@
 # Supabase da camada web
 
 Este diretório versiona somente o schema e as políticas usados diretamente pelo
-frontend. Não substitui o backend integrado, Firebase, Heal Analyzer nem os
-contratos REDI-SUS/FHIR/RNDS.
+frontend. Não substitui o backend integrado, o Heal Analyzer nem os contratos
+REDI-SUS/FHIR/RNDS.
 
 ## Aplicação segura
 
