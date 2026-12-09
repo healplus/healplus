@@ -3,7 +3,7 @@
 Este runbook define a proteção e a recuperação da camada Supabase usada pelo
 frontend integrado do Heal+. Ele cobre o PostgreSQL do Supabase e os bytes dos
 buckets do Storage; um backup só é completo quando os dois escopos e seus
-manifestos foram preservados. O backend, Firebase, artefatos do Heal Analyzer e
+manifestos foram preservados. O backend, artefatos do Heal Analyzer e
 integrações REDI-SUS/FHIR/RNDS continuam com seus próprios planos de recuperação.
 
 O backup gerenciado do banco contém os metadados do Storage, mas não contém os

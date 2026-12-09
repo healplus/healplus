@@ -5,7 +5,7 @@ produção no HEAL+. O objetivo é impedir que dados, chaves, redirects e proces
 de release sejam compartilhados por conveniência.
 
 Esta pasta entrega o frontend estático, enquanto o repositório integrado também
-mantém backend, Firebase e integrações REDI-SUS/FHIR/RNDS. Cada ambiente precisa
+mantém backend e integrações REDI-SUS/FHIR/RNDS. Cada ambiente precisa
 ser preparado como uma combinação coerente e independente de:
 
 - projeto Supabase;
@@ -38,7 +38,9 @@ Os ambientes não compartilham projeto Supabase, credenciais, buckets ou dados.
    sem uma tarefa aprovada de anonimização irreversível.
 3. **Credenciais separadas:** cada ambiente define `VITE_SUPABASE_URL`,
    `VITE_SUPABASE_ANON_KEY` e `VITE_CLINICAL_API_URL` próprios. Nunca versionar `.env`, chave
-   `service_role`, senha de banco ou token privado.
+   `service_role`, senha de banco ou token privado. `VITE_GROQ_API_KEY` fica
+   vazia em todos os ambientes (veja as pendências em
+   [segurança e privacidade](security-and-privacy.md#pendências-conhecidas)).
 4. **Build separado:** variáveis `VITE_*` entram no bundle. Gere um build novo
    para cada ambiente; não reaproveite um artefato compilado com outra URL do
    Supabase.
@@ -51,6 +53,13 @@ Os ambientes não compartilham projeto Supabase, credenciais, buckets ou dados.
 7. **Evidência sanitizada:** logs, screenshots, Issues, Pull Requests e relatórios
    de validação usam somente dados sintéticos e não exibem tokens ou URLs
    assinadas.
+
+## Modo de apresentação
+
+`VITE_PRESENTATION_MODE=true` gera um build para demonstrações públicas (feiras,
+bancas e visitas). Ele só oculta a agenda e o assistente do menu: as rotas
+continuam protegidas por autenticação. Use-o apenas em builds de demonstração,
+com projeto e usuários sintéticos, nunca no build de produção.
 
 ## Promoção entre ambientes
 
