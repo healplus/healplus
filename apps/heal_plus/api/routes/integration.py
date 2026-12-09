@@ -10,7 +10,6 @@ import os
 import re
 import subprocess
 import tempfile
-import traceback
 import uuid
 import base64
 from datetime import datetime, timezone
@@ -18,6 +17,7 @@ from pathlib import Path
 from typing import Any, Dict, Mapping, Optional
 
 from flask import Blueprint, abort, current_app, g, jsonify, request, send_file
+from werkzeug.exceptions import HTTPException
 from PIL import Image
 
 from packages.clinical_domain.database import RepositoryUnavailableError
@@ -42,6 +42,7 @@ from packages.shared.security import (
     current_user,
     current_user_required,
     enforce_rate_limit,
+    ensure_clinical_write_access,
     ensure_evaluation_access,
     ensure_patient_access,
     ensure_wound_analysis_access,
@@ -164,7 +165,9 @@ def _call_gemini_with_key(api_key: str, prompt: Any, system_instruction: str) ->
             return response.text
     except Exception as e:
         import logging
-        logging.error(f"Error calling Gemini with key {api_key[:8]}...: {e}")
+        # Never log the key (not even a prefix) or the provider message, which can
+        # echo the prompt and therefore clinical content.
+        logging.error("Gemini call failed: %s", type(e).__name__)
         return None
 
 
@@ -179,7 +182,7 @@ def _call_gemini_vision(image_bytes: bytes, prompt: str) -> Optional[str]:
         pil_image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
     except Exception as e:
         import logging
-        logging.error(f"Error loading image for Gemini Vision: {e}")
+        logging.error("Image could not be loaded for Gemini Vision: %s", type(e).__name__)
         return None
 
     for key in keys:
@@ -193,7 +196,7 @@ def _call_gemini_vision(image_bytes: bytes, prompt: str) -> Optional[str]:
                     return response.text
         except Exception as e:
             import logging
-            logging.error(f"Error calling Gemini Vision with key {key[:8]}...: {e}")
+            logging.error("Gemini Vision call failed: %s", type(e).__name__)
             continue
     return None
 
@@ -984,7 +987,7 @@ Importante: Responda APENAS com o JSON válido. Não inclua delimitadores markdo
                 return jsonify(analysis_result)
             except Exception as e:
                 import logging
-                logging.error(f"Error parsing Gemini Vision response: {e}. Raw response: {gemini_response}")
+                logging.error("Gemini Vision response could not be parsed: %s", type(e).__name__)
                 return jsonify({"error": "gemini_parse_failed", "detail": f"Erro ao processar resposta do Gemini: {str(e)}"}), 502
 
         analysis_id = str(uuid.uuid4())
@@ -1084,9 +1087,12 @@ Importante: Responda APENAS com o JSON válido. Não inclua delimitadores markdo
 
         return jsonify(result)
 
+    except HTTPException:
+        raise
     except Exception as exc:
-        traceback.print_exc()
-        return jsonify({"error": "analysis_failed", "detail": str(exc)}), 500
+        # Type only: messages and tracebacks can carry clinical content or upstream bodies.
+        current_app.logger.error("analysis_failed: %s", type(exc).__name__)
+        return jsonify({"error": "analysis_failed", "detail": "A análise não pôde ser concluída. Tente novamente."}), 500
 
 
 @integration_api.route("/image-labels", methods=["POST"])
@@ -1140,9 +1146,12 @@ def image_labels():
 
         labels_data["source"] = "gemini-vision"
         return jsonify(labels_data)
+    except HTTPException:
+        raise
     except Exception as exc:
-        traceback.print_exc()
-        return jsonify({"error": "labeling_failed", "detail": str(exc)}), 500
+        # Type only: messages and tracebacks can carry clinical content or upstream bodies.
+        current_app.logger.error("labeling_failed: %s", type(exc).__name__)
+        return jsonify({"error": "labeling_failed", "detail": "A rotulagem não pôde ser concluída. Tente novamente."}), 500
 
 
 @integration_api.route("/ai-chat", methods=["POST"])
@@ -1283,13 +1292,16 @@ def list_patients():
         scoped = filter_patients_for_user(patients, user=user)
         result = [patient.to_dict() if hasattr(patient, "to_dict") else patient for patient in scoped]
         return jsonify({"patients": result})
-    except Exception as exc:
-        return jsonify({"patients": [], "error": str(exc)})
+    except HTTPException:
+        raise
+    except Exception:
+        current_app.logger.exception("patient list failed")
+        return jsonify({"patients": [], "error": "patients_unavailable"}), 503
 
 
 @integration_api.route("/generate-pdf", methods=["POST"])
 def generate_pdf():
-    current_user_required()
+    ensure_clinical_write_access(action="generate clinical PDF reports")
     enforce_rate_limit("report", 10)
     try:
         if request.mimetype != "application/json":

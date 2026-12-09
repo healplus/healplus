@@ -99,6 +99,7 @@ jobs:
             tests/test_runtime_profiles.py \
             tests/test_ai_analysis_route.py \
             tests/test_dev_server_binding.py \
+            tests/test_security_audit_regressions.py \
             -q \
             --cov=apps \
             --cov=packages \
