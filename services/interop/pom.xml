@@ -26,6 +26,7 @@
     <module>heal-fhir-server-extensions</module>
     <module>heal-internal-jobs</module>
     <module>heal-interop-gateway</module>
+    <module>heal-wound-analyzer</module>
     <module>heal-ml-worker</module>
     <module>heal-clinical-api</module>
   </modules>
@@ -66,6 +67,11 @@
       <dependency>
         <groupId>br.org.redisus.heal</groupId>
         <artifactId>heal-clinical-mapping</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.org.redisus.heal</groupId>
+        <artifactId>heal-wound-analyzer</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

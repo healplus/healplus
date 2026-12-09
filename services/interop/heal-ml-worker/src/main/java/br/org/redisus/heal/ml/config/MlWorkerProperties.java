@@ -8,7 +8,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /** Settings of the ML worker. Secrets come from the environment and are never logged. */
 @ConfigurationProperties("heal.ml-worker")
 public record MlWorkerProperties(
-    /** Off by default: the Python worker stays in charge until the analyzer port lands. */
+    /** Off by default: enable it in place of the Python worker, never alongside it. */
     @DefaultValue("false") boolean enabled,
     URI fhirBaseUrl,
     /** Raw ml-platform service token; the FHIR server stores only its SHA-256. */

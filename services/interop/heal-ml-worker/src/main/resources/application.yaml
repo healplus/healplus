@@ -1,6 +1,6 @@
 # ML worker (I-02/I-03). Internal network only; every secret comes from the environment.
-# Disabled by default: the Python worker (src/analysis_intake/fhir_store_worker.py) keeps the
-# role until the analyzer is ported. Never run both workers against the same FHIR store.
+# Disabled by default: the Python worker (src/analysis_intake/fhir_store_worker.py) keeps the role
+# until this one is switched on in its place. Never run both workers against the same FHIR store.
 spring:
   application:
     name: heal-ml-worker

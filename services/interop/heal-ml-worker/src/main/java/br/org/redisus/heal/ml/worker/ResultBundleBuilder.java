@@ -162,7 +162,8 @@ final class ResultBundleBuilder {
       observation.addComponent()
           .setCode(new CodeableConcept().setText("Tecido: " + tissue.name()))
           .setValue(new Quantity()
-              .setValue(BigDecimal.valueOf(tissue.percentage()).setScale(2, RoundingMode.HALF_EVEN))
+              // Exact binary value, like Python's round(x, 2): valueOf would round 2.675 up to 2.68.
+              .setValue(new BigDecimal(tissue.percentage()).setScale(2, RoundingMode.HALF_EVEN))
               .setUnit("%")
               .setSystem(UCUM)
               .setCode("%"));

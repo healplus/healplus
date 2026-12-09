@@ -7,8 +7,9 @@ import java.util.List;
  * Image analysis model behind the worker. It receives only the verified image bytes: no patient
  * reference or demographic data. Implementations must not log image content or results.
  *
- * <p>The canonical analyzer is still the Python {@code ClinicalWoundAnalyzer}; its ONNX port is the
- * next migration phase. Until a bean of this type exists, the Java worker refuses to start.
+ * <p>The default implementation is {@link ClinicalCvWoundAnalyzer}, the Java port of the canonical
+ * clinical analyzer. Implementations end a Task as rejected by throwing
+ * {@link br.org.redisus.heal.ml.worker.TaskFailure#rejected(String)}.
  */
 public interface WoundAnalyzer {
 

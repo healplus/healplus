@@ -163,6 +163,31 @@ class MlWorkerTest {
   }
 
   @Test
+  void percentagesAreRoundedLikePython() {
+    // round(2.675, 2) == 2.67 and round(0.125, 2) == 0.12 in Python: exact binary value, half-even.
+    worker(image -> new WoundAnalyzer.Result(
+        List.of(new WoundAnalyzer.TissueShare("Granulação", 2.675), new WoundAnalyzer.TissueShare("Esfacelo", 0.125)),
+        1000, null), image -> QualityAssessment.Status.ACCEPTED).runOnce();
+
+    Observation observation = only(store.transactions.getFirst(), Observation.class);
+    assertThat(observation.getComponent().subList(0, 2))
+        .extracting(c -> c.getValueQuantity().getValue().toPlainString())
+        .containsExactly("2.67", "0.12");
+  }
+
+  @Test
+  void analyzerRejectionEndsTheTaskWithoutWritingResults() {
+    worker(image -> {
+      throw TaskFailure.rejected("not_a_wound_image");
+    }, image -> QualityAssessment.Status.ACCEPTED).runOnce();
+
+    assertThat(store.task().getStatus()).isEqualTo(Task.TaskStatus.REJECTED);
+    assertThat(store.task().getStatusReason().getText()).isEqualTo("not_a_wound_image");
+    assertThat(store.transactions).isEmpty();
+    assertThat(objects.size()).isEqualTo(1); // Only the source image.
+  }
+
+  @Test
   void unreadableImageIsRejectedByTheRealGateWithAStableCode() {
     worker(image -> analysis(), QualityGate.heuristic()).runOnce();
 

@@ -19,7 +19,8 @@ Prontuários, apps SMART, RNDS ──FHIR R4──▶ heal-interop-gateway ─�
 | `heal-fhir-server-extensions` | Interceptors carregados no HAPI: autorização por papel, política de status, outbox transacional |
 | `heal-interop-gateway` | SMART App Launch, Consent, validação do IG, recepção de imagens, `$content`, consumidor de eventos, conector RNDS |
 | `heal-internal-jobs` | Relay outbox → Kafka (pelo menos uma vez, com backoff), exportação pseudonimizada (I-06) e exportação/publicação do caso clínico (I-01) |
-| `heal-ml-worker` | Porte Java do worker de ML (I-02/I-03): reserva `Task` com `If-Match`, verifica SHA-256, avalia qualidade técnica com OpenCV e grava resultados preliminares. Desligado por padrão até o analisador ser portado |
+| `heal-wound-analyzer` | Porte Java (OpenCV) do analisador clínico de feridas: validação da imagem, correção de iluminação, delimitação da lesão e percentuais de tecido. Inclui `VerifiedModel`, que só carrega um modelo treinado cujo SHA-256 esteja fixado no registro |
+| `heal-ml-worker` | Porte Java do worker de ML (I-02/I-03): reserva `Task` com `If-Match`, verifica SHA-256, avalia qualidade técnica e executa `heal-wound-analyzer`, gravando resultados preliminares. Desligado por padrão: ligue-o no lugar do worker Python, nunca junto |
 | `heal-clinical-api` | Porte Java da API clínica usada pelo app web (`/api/v1`): chat e análise generativa, histórico do chat, PDF de relatório (`pdflatex` isolado) e logout. Autenticação Supabase validada a cada requisição, dados lidos com o token de quem chama (RLS), auditoria na trilha encadeada |
 | `fhir-server/application.yaml` | Configuração endurecida do HAPI JPA Server Starter |
 
@@ -59,7 +60,7 @@ Para rodar fora do Docker, com `pdflatex` instalado e um Postgres com o esquema 
 $env:SUPABASE_URL = "https://seu-projeto.supabase.co"; $env:SUPABASE_PUBLISHABLE_KEY = "<chave publicável>"; $env:HEAL_AUDIT_DB_URL = "jdbc:postgresql://localhost:5432/heal_gateway"; $env:HEAL_AUDIT_DB_USER = "heal_gateway"; $env:HEAL_AUDIT_DB_PASSWORD = "<senha>"; java -jar heal-clinical-api/target/heal-clinical-api-0.1.0-SNAPSHOT.jar
 ```
 
-Rotas portadas: `POST /ai-chat`, `GET`/`DELETE /ai-chat/history[/{id}]`, `POST /ai-analysis`, `POST /generate-pdf`, `POST /auth/logout` e `GET /health`. A paridade com o Flask é verificada por `ApiParityTest`, que reproduz as respostas gravadas por `src/test/python/generate_api_parity.py`. `wound-analyses` segue no Python até o porte ONNX do analisador.
+Rotas portadas: `POST /ai-chat`, `GET`/`DELETE /ai-chat/history[/{id}]`, `POST /ai-analysis`, `POST /generate-pdf`, `POST /auth/logout` e `GET /health`. A paridade com o Flask é verificada por `ApiParityTest`, que reproduz as respostas gravadas por `src/test/python/generate_api_parity.py`. `wound-analyses` ainda é servido pelo Python.
 
 Diferenças intencionais em relação ao Flask:
 
@@ -67,6 +68,20 @@ Diferenças intencionais em relação ao Flask:
 - `conversation_id` e `patient_id` só aceitam `[A-Za-z0-9._:-]`, porque esses valores chegam a filtros do PostgREST.
 - O acesso ao paciente no chat é conferido no Supabase (`patients`, não arquivado, sob RLS), e não mais na cópia SQLite legada.
 - `X-Request-ID` só é ecoado quando tem formato seguro. Fora disso, é gerado um UUID.
+
+### Analisador de feridas em Java
+
+`heal-wound-analyzer` reproduz o `ClinicalWoundAnalyzer` que o worker Python usa hoje (sem ROI manual). É uma heurística determinística de cor e textura, não um modelo treinado. O resultado é apoio à decisão para profissionais de saúde e não substitui a avaliação clínica.
+
+`AnalyzerParityTest` compara cada estágio (iluminação, detecções, máscara da lesão, zonas, tom de pele, percentuais e mapa de segmentação) com saídas gravadas do Python por `src/test/python/generate_analyzer_parity.py`, em 18 imagens sintéticas, duas delas em JPEG decodificadas com PIL no Python e com OpenCV no Java. Todas coincidem pixel a pixel. Os testes aceitam pequenas margens para absorver diferenças de build do OpenCV.
+
+Diferenças intencionais em relação ao Python:
+
+- O detector não guarda histórico. No Python, a partir da segunda imagem, detecções são descartadas ou reforçadas conforme a sobreposição com imagens anteriores, de modo que o resultado de um paciente pode depender da imagem analisada antes. O Java equivale sempre à primeira chamada.
+- Uma imagem que o analisador não reconhece como ferida encerra a `Task` como `rejected` (`not_a_wound_image` ou `empty_wound_area`). O Python conclui a `Task` com lista de tecidos vazia, o que pode ser lido como "nenhum tecido encontrado".
+- Percentuais são arredondados como o `round(x, 2)` do Python (valor binário exato, meia para par).
+
+Nenhum modelo treinado foi liberado (`ml/registry/models.yaml`). Quando houver, o carregamento passa por `VerifiedModel`, que recusa digests não fixados (como `TBD`), arquivos ausentes, grandes demais ou com SHA-256 divergente. O runtime de inferência só será adicionado junto com o primeiro modelo liberado.
 
 ## Papéis internos e segredos
 
@@ -106,7 +121,7 @@ Nenhum segredo fica no repositório. A chave de pseudonimização (`HEAL_EXPORT_
 | C-11 RNDS | Conector Java (mTLS, token, envio de documento, reconciliação) desativado por padrão. **Falta** o credenciamento do estabelecimento, o certificado ICP-Brasil e os perfis nacionais homologados | `rnds` |
 | C-12 PACS (DICOM) | **Não implementado.** Depende de um contrato DICOMweb/DICOM com o PACS da instituição | — |
 | I-01 Núcleo clínico | Papel `clinical-core` e regra de revisão no servidor. Exportação e publicação do caso em `POST /internal/clinical-cases/fhir-export` e `/fhir-publication` (contratos em `contracts/heal_plus`). A interface de revisão do profissional continua no produto Heal+ | `ResultStatusPolicy`, `heal-clinical-mapping`, `ClinicalCaseController` |
-| I-02/I-03 Plataforma de ML | Worker lê `Task`, verifica integridade, avalia qualidade e grava máscara, laudo e observação preliminares com `Provenance`. Em produção segue o worker Python; o porte Java tem o mesmo contrato e a mesma heurística de qualidade (paridade testada), mas só pode ser ligado depois do porte ONNX do analisador | `src/analysis_intake/fhir_store_worker.py`, `heal-ml-worker` |
+| I-02/I-03 Plataforma de ML | Worker lê `Task`, verifica integridade, avalia qualidade e grava máscara, laudo e observação preliminares com `Provenance`. Em produção segue o worker Python; o porte Java tem o mesmo contrato, a mesma heurística de qualidade e o mesmo analisador clínico (paridade testada) e pode substituí-lo | `src/analysis_intake/fhir_store_worker.py`, `heal-ml-worker` |
 | I-04/I-05 Tarefas e fluxo clínico | `Task` perfilado no IG, idempotência e máquina de estados (ready → in-progress → completed/failed/rejected) | IG, intake, worker |
 | I-06 Plataforma de dados | `$export` com pseudonimização HMAC, NDJSON e manifesto em bucket próprio. **Falta** a governança LGPD do destino (base legal, retenção, acesso) | `heal-internal-jobs` |
 

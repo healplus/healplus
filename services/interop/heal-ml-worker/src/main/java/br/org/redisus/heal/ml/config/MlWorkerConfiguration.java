@@ -1,5 +1,6 @@
 package br.org.redisus.heal.ml.config;
 
+import br.org.redisus.heal.ml.analysis.ClinicalCvWoundAnalyzer;
 import br.org.redisus.heal.ml.analysis.WoundAnalyzer;
 import br.org.redisus.heal.ml.store.HttpFhirStore;
 import br.org.redisus.heal.ml.worker.MlWorker;
@@ -8,7 +9,7 @@ import br.org.redisus.heal.ml.worker.WorkerLoop;
 import br.org.redisus.heal.platform.storage.S3ObjectStorage;
 import ca.uhn.fhir.context.FhirContext;
 import java.time.Clock;
-import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -24,15 +25,15 @@ public class MlWorkerConfiguration {
         storage.endpoint(), storage.region(), storage.bucket(), storage.pathStyle(), storage.serverSideEncryption());
   }
 
+  /** Java port of the canonical clinical analyzer; another WoundAnalyzer bean replaces it. */
   @Bean
-  MlWorker mlWorker(
-      MlWorkerProperties properties, S3ObjectStorage storage, ObjectProvider<WoundAnalyzer> analyzers) {
-    WoundAnalyzer analyzer = analyzers.getIfAvailable();
-    if (analyzer == null) {
-      // Running without a model would fail every Task as analysis_error.
-      throw new IllegalStateException(
-          "No WoundAnalyzer is configured; keep heal.ml-worker.enabled=false until the analyzer is available");
-    }
+  @ConditionalOnMissingBean(WoundAnalyzer.class)
+  WoundAnalyzer clinicalCvWoundAnalyzer() {
+    return new ClinicalCvWoundAnalyzer();
+  }
+
+  @Bean
+  MlWorker mlWorker(MlWorkerProperties properties, S3ObjectStorage storage, WoundAnalyzer analyzer) {
     HttpFhirStore store = new HttpFhirStore(properties.fhirBaseUrl(), properties.serviceToken(), FhirContext.forR4Cached());
     return new MlWorker(
         store, storage, analyzer, QualityGate.heuristic(), properties.maxAttempts(), properties.staleAfter(),

@@ -186,8 +186,8 @@ services:
       CLINICAL_API_ALLOWED_ORIGIN: ${CLINICAL_API_ALLOWED_ORIGIN:-http://localhost:3000}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
 
-  # Java port of the ML worker. Opt-in profile, and only after the analyzer is ported: never run
-  # it together with the Python ml-worker above against the same FHIR store.
+  # Java port of the ML worker, with the Java port of the clinical analyzer. Opt-in profile: run it
+  # instead of the Python ml-worker above, never together against the same FHIR store.
   ml-worker-java:
     profiles: ["java-ml-worker"]
     build: { <<: *java-build, target: ml-worker }
