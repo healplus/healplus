@@ -5,3 +5,5 @@
 4480443ace4383aec5b03dc6e9921d9e1c52c43b:services/interop/heal-fhir-server-extensions/src/test/java/br/org/redisus/heal/fhir/server/ServiceAuthorizationInterceptorTest.java:generic-api-key:118
 # Chave de pseudonimização de teste: base64 de "0123456789abcdef0123456789abcdef".
 4480443ace4383aec5b03dc6e9921d9e1c52c43b:services/interop/heal-internal-jobs/src/test/java/br/org/redisus/heal/jobs/JobsApplicationTest.java:generic-api-key:26
+# Chave Gemini sintética do teste de logs da API clínica (nunca foi uma chave real).
+726799a9e2eb9e50921e92615898559fc18bfbe9:tests/test_security_audit_regressions.py:generic-api-key:12
