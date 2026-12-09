@@ -1,0 +1,29 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-patient",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-patient",
+  "version": "0.2.0",
+  "name": "RedisusPatient",
+  "title": "Paciente do caso de ferida",
+  "status": "active",
+  "description": "Paciente identificado pelo identificador local do Heal+. CPF e CNS usam os NamingSystems nacionais; a conformidade com perfis da RNDS depende do pacote institucional homologado.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Patient",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Patient",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Patient",
+        "path": "Patient"
+      },
+      {
+        "id": "Patient.identifier",
+        "path": "Patient.identifier",
+        "min": 1
+      }
+    ]
+  }
+}

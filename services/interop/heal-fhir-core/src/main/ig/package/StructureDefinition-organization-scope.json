@@ -1,0 +1,51 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "organization-scope",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/organization-scope",
+  "version": "0.2.0",
+  "name": "OrganizationScope",
+  "title": "Escopo da organização",
+  "status": "active",
+  "description": "Indica se a organização é unidade de saúde ou equipe de cuidado.",
+  "fhirVersion": "4.0.1",
+  "kind": "complex-type",
+  "abstract": false,
+  "context": [
+    {
+      "type": "element",
+      "expression": "Organization"
+    }
+  ],
+  "type": "Extension",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Extension",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Extension",
+        "path": "Extension",
+        "max": "1"
+      },
+      {
+        "id": "Extension.extension",
+        "path": "Extension.extension",
+        "max": "0"
+      },
+      {
+        "id": "Extension.url",
+        "path": "Extension.url",
+        "fixedUri": "https://heal.redisus.org.br/fhir/StructureDefinition/organization-scope"
+      },
+      {
+        "id": "Extension.value[x]",
+        "path": "Extension.value[x]",
+        "min": 1,
+        "type": [
+          {
+            "code": "CodeableConcept"
+          }
+        ]
+      }
+    ]
+  }
+}

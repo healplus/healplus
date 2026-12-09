@@ -14,7 +14,19 @@ public record JobsProperties(
     @DefaultValue Database outboxDatabase,
     @DefaultValue Database auditDatabase,
     @DefaultValue Outbox outbox,
-    @DefaultValue Export export) {
+    @DefaultValue Export export,
+    @DefaultValue Clinical clinical) {
+
+  /**
+   * Wound case mapping for the clinical core (I-01): FHIR export of a case and publication to the
+   * clinical FHIR store with the clinical-core role.
+   */
+  public record Clinical(
+      @DefaultValue("false") boolean enabled,
+      URI fhirBaseUrl,
+      /** Raw clinical-core service token; the FHIR server stores only its SHA-256. */
+      String serviceToken,
+      @DefaultValue("33554432") int maxRequestBytes) {}
 
   public record Database(String url, String username, String password) {}
 

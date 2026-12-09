@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://healplus.local/contracts/clinical-case-fhir-publication.schema.json",
+  "title": "Heal+ wound case publication request (I-01)",
+  "description": "Corpo de POST /internal/clinical-cases/fhir-publication (heal-internal-jobs). Publica o caso como transaction no servidor FHIR da fonte da verdade com o papel clinical-core. O destino não é informado pelo chamador.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "timeline",
+    "authorization"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "2026-12-09"
+    },
+    "timeline": {
+      "description": "Linha do tempo da lesão já autorizada para o usuário pelo núcleo clínico: lesion, patient, evaluations, care_plans.",
+      "type": "object",
+      "required": [
+        "lesion",
+        "evaluations"
+      ]
+    },
+    "evaluation_id": {
+      "description": "Avaliação a publicar; ausente seleciona a mais recente.",
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 180
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "actor_id",
+        "consent_reference",
+        "consent_scope",
+        "purpose",
+        "rollback_reference",
+        "user_action_confirmed",
+        "institution_approved"
+      ],
+      "properties": {
+        "actor_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "consent_reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "consent_scope": {
+          "const": "fhir_publication"
+        },
+        "purpose": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "rollback_reference": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "user_action_confirmed": {
+          "const": true
+        },
+        "institution_approved": {
+          "const": true
+        }
+      }
+    }
+  }
+}

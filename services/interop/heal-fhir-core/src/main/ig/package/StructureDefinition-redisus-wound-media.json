@@ -1,0 +1,47 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-wound-media",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-wound-media",
+  "version": "0.2.0",
+  "name": "RedisusWoundMedia",
+  "title": "Imagem clínica de ferida",
+  "status": "active",
+  "description": "Imagem da ferida referenciada pelo laudo. Uma única Media por imagem; os bytes não são duplicados em outros recursos.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Media",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Media",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Media",
+        "path": "Media"
+      },
+      {
+        "id": "Media.status",
+        "path": "Media.status",
+        "fixedCode": "completed"
+      },
+      {
+        "id": "Media.subject",
+        "path": "Media.subject",
+        "min": 1,
+        "type": [
+          {
+            "code": "Reference",
+            "targetProfile": [
+              "http://hl7.org/fhir/StructureDefinition/Patient"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "Media.content.contentType",
+        "path": "Media.content.contentType",
+        "min": 1
+      }
+    ]
+  }
+}

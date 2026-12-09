@@ -1,0 +1,37 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-practitioner-role",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-practitioner-role",
+  "version": "0.2.0",
+  "name": "RedisusPractitionerRole",
+  "title": "Papel do profissional na unidade",
+  "status": "active",
+  "description": "Vínculo entre o profissional e a unidade ou equipe no momento da avaliação.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "PractitionerRole",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/PractitionerRole",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "PractitionerRole",
+        "path": "PractitionerRole"
+      },
+      {
+        "id": "PractitionerRole.practitioner",
+        "path": "PractitionerRole.practitioner",
+        "min": 1,
+        "type": [
+          {
+            "code": "Reference",
+            "targetProfile": [
+              "http://hl7.org/fhir/StructureDefinition/Practitioner"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

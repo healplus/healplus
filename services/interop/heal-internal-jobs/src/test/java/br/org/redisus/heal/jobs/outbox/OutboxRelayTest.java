@@ -103,7 +103,7 @@ class OutboxRelayTest {
         new JobsProperties("", null, null,
             new JobsProperties.Outbox(true, "topic", 100, Duration.ofSeconds(5), Duration.ofMinutes(10),
                 Duration.ofSeconds(1)),
-            null);
+            null, null);
     return new OutboxRelay(jdbc, transactions, (key, payload) -> {
       if (failing) {
         throw new IllegalStateException("broker unavailable");

@@ -1,6 +1,6 @@
 # FHIR R4 Interoperability Architecture
 
-> **Atualização:** a camada FHIR passa a ser servida pelo HAPI FHIR JPA e pelo gateway Java em `services/interop`. Veja [ADR 0001](adr-0001-java-hapi-fhir-jpa.md) e o [README da plataforma](../../services/interop/README.md). O conteúdo abaixo descreve a implementação Python anterior, mantida durante a migração.
+> **Atualização:** a camada FHIR passa a ser servida pelo HAPI FHIR JPA e pelo gateway Java em `services/interop`. Veja [ADR 0001](adr-0001-java-hapi-fhir-jpa.md) e o [README da plataforma](../../services/interop/README.md). O mapeamento do caso clínico foi portado para `heal-clinical-mapping` (contrato `2026-12-09`); veja [Canonical wound contract decision](#canonical-wound-contract-decision). O restante do conteúdo descreve a implementação Python anterior, mantida durante a migração.
 
 ## Placement decision
 
@@ -172,7 +172,31 @@ Mapped REDISUS concepts:
 
 ## Canonical wound contract decision
 
-Contract version: `2026-08-03`.
+Contract version: `2026-12-09` (previously `2026-08-03`).
+
+The reference implementation is Java: `services/interop/heal-clinical-mapping`
+(`WoundCaseMapper`, `WoundBundleContract`, `ClinicalCaseExporter`), exposed to
+the clinical core by `heal-internal-jobs`. The Python mapper in
+`src/interoperability/fhir_r4` is legacy and is used only while
+`HEAL_CLINICAL_CASES_URL` is not configured.
+
+Changes from `2026-08-03`:
+
+- the `redisus-*` profiles declared in `meta.profile` now exist in the IG
+  `br.org.redisus.heal` 0.2.0, so the HAPI server validates them on write;
+- R4 `DiagnosticReport` has no `note`; recommendations moved to `Observation.note`;
+- automated results carry the `heal-result-origin` and `heal-review-status` tags
+  and, when reviewed, an identified Practitioner as interpreter/asserter, which
+  is what the store's `ResultStatusPolicy` requires to accept `final`;
+- a review without an identified reviewer, an unknown review status, a time
+  without UTC offset or a tissue percentage outside 0–100 is rejected instead of
+  being exported with a guessed value;
+- unknown risk levels are omitted instead of receiving a default;
+- the Python database stores naive local timestamps (`datetime.now()`); the
+  Java client in `java_case_export.py` adds the process offset to `*_at` and
+  `*_date` fields before sending, because only that process knows the zone;
+- images are embedded only from inline base64 or referenced by `https:`/`urn:`;
+  local paths, `file:` and `http:` URLs are never read or exported.
 
 The mapper uses a standard code only when the source concept and unit have an
 unambiguous, reviewed destination. Other clinical concepts remain in an explicit
@@ -190,7 +214,7 @@ Heal+ namespace instead of being presented as LOINC, SNOMED CT, or ICD-10.
 | PUSH, BWAT, Heal+ health score and model confidence | `Observation.component` | local code system; numeric value without a fabricated `score` unit |
 | risk level | `Observation.interpretation`, `Condition.severity` | local value set because it is a Heal+ workflow classification |
 | wound etiology and body site | `Condition.code`, `Condition.bodySite` | local code when the input is local or unknown; no silent promotion to SNOMED CT or ICD-10 |
-| assessment summary and recommendations | `DiagnosticReport.conclusion`, `DiagnosticReport.note` | free clinical text, preserved only in the explicitly requested export |
+| assessment summary and recommendations | `DiagnosticReport.conclusion`, `Observation.note` | free clinical text, preserved only in the explicitly requested export |
 | wound image | `Media.content`, `DiagnosticReport.media` | one deduplicated `Media` per image; no image bytes duplicated in another clinical resource |
 | automated generation | `Provenance.agent` | local software agent and model/contract identifiers |
 | professional review | `DiagnosticReport.resultsInterpreter`, `Provenance.agent` | practitioner reference plus standard provenance participant type `verifier` |
@@ -289,4 +313,4 @@ Operational details are in
 - Scores, tissue classes, risk, service and reason codings remain local until an external target profile and value set are approved.
 - Validation is structural-first, not full conformance against a Brazilian production IG package.
 - Publication audit is currently file-based, not yet persisted in the application database.
-- No automatic publication route is wired into the existing clinical API yet.
+- No automatic publication route is wired into the existing clinical API yet; the Java publication endpoint is available to the clinical core but the product UI does not call it.

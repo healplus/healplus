@@ -1,0 +1,29 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-practitioner",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-practitioner",
+  "version": "0.2.0",
+  "name": "RedisusPractitioner",
+  "title": "Profissional do caso de ferida",
+  "status": "active",
+  "description": "Profissional que avalia ou revisa. O nome é opcional para não inventar dado quando só o identificador é conhecido.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Practitioner",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Practitioner",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Practitioner",
+        "path": "Practitioner"
+      },
+      {
+        "id": "Practitioner.identifier",
+        "path": "Practitioner.identifier",
+        "min": 1
+      }
+    ]
+  }
+}
