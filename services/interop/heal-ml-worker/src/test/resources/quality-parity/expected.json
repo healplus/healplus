@@ -1,0 +1,261 @@
+{
+  "blurred": {
+    "findings": [
+      "blur"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.0,
+      "brightness": 124.165852,
+      "contrast": 78.0,
+      "dark-fraction": 0.0,
+      "glare-fraction": 0.0,
+      "height": 600.0,
+      "lighting-spread": 0.155706,
+      "noise": 0.0,
+      "sharpness": 2.044215,
+      "width": 800.0
+    },
+    "status": "rejected"
+  },
+  "borderline_focus": {
+    "findings": [
+      "borderline-focus"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.0,
+      "brightness": 124.149794,
+      "contrast": 86.0,
+      "dark-fraction": 0.0,
+      "glare-fraction": 0.0,
+      "height": 600.0,
+      "lighting-spread": 0.156008,
+      "noise": 2.0,
+      "sharpness": 66.003715,
+      "width": 800.0
+    },
+    "status": "indeterminate"
+  },
+  "dark": {
+    "findings": [
+      "blur",
+      "low-contrast",
+      "underexposure"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.0,
+      "brightness": 21.9109,
+      "contrast": 17.0,
+      "dark-fraction": 0.066344,
+      "glare-fraction": 0.0,
+      "height": 600.0,
+      "lighting-spread": 0.027455,
+      "noise": 1.0,
+      "sharpness": 10.627552,
+      "width": 800.0
+    },
+    "status": "rejected"
+  },
+  "exif_rotated": {
+    "findings": [],
+    "metrics": {
+      "analysis-height": 800.0,
+      "analysis-width": 600.0,
+      "bright-fraction": 0.0,
+      "brightness": 127.425469,
+      "contrast": 101.0,
+      "dark-fraction": 4e-06,
+      "glare-fraction": 2.3e-05,
+      "height": 800.0,
+      "lighting-spread": 0.108198,
+      "noise": 4.0,
+      "sharpness": 374.586181,
+      "width": 600.0
+    },
+    "status": "accepted"
+  },
+  "glare": {
+    "findings": [
+      "possible-glare",
+      "uneven-lighting"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.088917,
+      "brightness": 137.949602,
+      "contrast": 163.0,
+      "dark-fraction": 6e-06,
+      "glare-fraction": 0.088998,
+      "height": 600.0,
+      "lighting-spread": 0.421923,
+      "noise": 3.0,
+      "sharpness": 368.831071,
+      "width": 800.0
+    },
+    "status": "indeterminate"
+  },
+  "grayscale": {
+    "findings": [
+      "monochrome"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.0,
+      "brightness": 124.148477,
+      "contrast": 94.0,
+      "dark-fraction": 2.1e-05,
+      "glare-fraction": 0.0,
+      "height": 600.0,
+      "lighting-spread": 0.15595,
+      "noise": 4.0,
+      "sharpness": 359.712075,
+      "width": 800.0
+    },
+    "status": "indeterminate"
+  },
+  "large_resized": {
+    "findings": [],
+    "metrics": {
+      "analysis-height": 701.0,
+      "analysis-width": 1024.0,
+      "bright-fraction": 0.0,
+      "brightness": 124.157994,
+      "contrast": 92.0,
+      "dark-fraction": 0.0,
+      "glare-fraction": 0.0,
+      "height": 1300.0,
+      "lighting-spread": 0.167894,
+      "noise": 4.0,
+      "sharpness": 287.999066,
+      "width": 1900.0
+    },
+    "status": "accepted"
+  },
+  "low_contrast": {
+    "findings": [
+      "blur",
+      "low-contrast"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.0,
+      "brightness": 127.283019,
+      "contrast": 7.0,
+      "dark-fraction": 0.0,
+      "glare-fraction": 0.0,
+      "height": 600.0,
+      "lighting-spread": 0.012328,
+      "noise": 0.0,
+      "sharpness": 3.610398,
+      "width": 800.0
+    },
+    "status": "rejected"
+  },
+  "low_resolution": {
+    "findings": [
+      "low-resolution"
+    ],
+    "metrics": {
+      "analysis-height": 420.0,
+      "analysis-width": 560.0,
+      "bright-fraction": 0.0,
+      "brightness": 120.296284,
+      "contrast": 77.0,
+      "dark-fraction": 0.0,
+      "glare-fraction": 0.0,
+      "height": 420.0,
+      "lighting-spread": 0.095759,
+      "noise": 4.0,
+      "sharpness": 356.479471,
+      "width": 560.0
+    },
+    "status": "rejected"
+  },
+  "near_blur_threshold": {
+    "findings": [
+      "blur"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.0,
+      "brightness": 124.150469,
+      "contrast": 85.0,
+      "dark-fraction": 0.0,
+      "glare-fraction": 0.0,
+      "height": 600.0,
+      "lighting-spread": 0.155969,
+      "noise": 1.0,
+      "sharpness": 41.841258,
+      "width": 800.0
+    },
+    "status": "rejected"
+  },
+  "overexposed": {
+    "findings": [
+      "overexposure",
+      "possible-glare"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.384765,
+      "brightness": 236.99919,
+      "contrast": 55.0,
+      "dark-fraction": 0.0,
+      "glare-fraction": 0.489629,
+      "height": 600.0,
+      "lighting-spread": 0.081702,
+      "noise": 1.0,
+      "sharpness": 95.433041,
+      "width": 800.0
+    },
+    "status": "rejected"
+  },
+  "textured": {
+    "findings": [],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 0.0,
+      "brightness": 124.148506,
+      "contrast": 94.0,
+      "dark-fraction": 2.1e-05,
+      "glare-fraction": 0.0,
+      "height": 600.0,
+      "lighting-spread": 0.15595,
+      "noise": 4.0,
+      "sharpness": 359.698058,
+      "width": 800.0
+    },
+    "status": "accepted"
+  },
+  "uneven_lighting": {
+    "findings": [
+      "uneven-lighting"
+    ],
+    "metrics": {
+      "analysis-height": 600.0,
+      "analysis-width": 800.0,
+      "bright-fraction": 6e-06,
+      "brightness": 89.029448,
+      "contrast": 170.0,
+      "dark-fraction": 0.005842,
+      "glare-fraction": 1.3e-05,
+      "height": 600.0,
+      "lighting-spread": 0.460161,
+      "noise": 2.0,
+      "sharpness": 208.108462,
+      "width": 800.0
+    },
+    "status": "indeterminate"
+  }
+}

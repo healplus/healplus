@@ -1,0 +1,19 @@
+# ML worker (I-02/I-03). Internal network only; every secret comes from the environment.
+# Disabled by default: the Python worker (src/analysis_intake/fhir_store_worker.py) keeps the
+# role until the analyzer is ported. Never run both workers against the same FHIR store.
+spring:
+  application:
+    name: heal-ml-worker
+  main:
+    web-application-type: none
+
+heal:
+  ml-worker:
+    enabled: ${HEAL_ML_WORKER_ENABLED:false}
+    fhir-base-url: ${HEAL_FHIR_INTERNAL_BASE_URL:http://fhir-server:8080/fhir}
+    service-token: ${HEAL_ML_SERVICE_TOKEN:}
+    storage:
+      endpoint: ${HEAL_STORAGE_ENDPOINT:}
+      region: ${HEAL_STORAGE_REGION:us-east-1}
+      bucket: ${HEAL_STORAGE_BUCKET:heal-clinical-images}
+      path-style: ${HEAL_STORAGE_PATH_STYLE:true}
