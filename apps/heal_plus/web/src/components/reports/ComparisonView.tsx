@@ -1,6 +1,9 @@
-import { useState } from 'react';
+import { useEffect } from 'react';
 import { ArrowDown, ArrowRight, ArrowUp, Camera, Image as ImageIcon, LineChart, TrendingDown, TrendingUp, BrainCircuit, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
-import { getAccessToken } from '../../lib/getAccessToken';
+import { useAuth } from '../../app/providers/AuthProvider';
+import { AiAnalysisDialogs } from '../../features/ai-analysis/AiAnalysisDialogs';
+import { buildComparisonAnalysisPrompt } from '../../features/ai-analysis/analysisPrompts';
+import { useClinicalAiAnalysis, type AnalysisSource } from '../../features/ai-analysis/useClinicalAiAnalysis';
 
 import { buildEvolutionText } from '../../features/reports/reportService';
 import { formatDate } from '../../lib/date';
@@ -11,32 +14,6 @@ import { Badge } from '../ui/Badge';
 import { Card } from '../ui/Card';
 import { MarkdownRenderer } from '../ui/MarkdownRenderer';
 import { ModelSelector } from '../ui/ModelSelector';
-
-function scoreResponse(text: string): number {
-  if (!text) return -1;
-  const cleaned = text.trim();
-  if (cleaned.length < 10) return 0;
-  
-  const isGenericRules = [
-    "assistente de ia do heal+",
-    "para analise de feridas, recomendo",
-    "para gerar relatorios, use",
-    "ola! sou o assistente de ia"
-  ].some(term => cleaned.toLowerCase().includes(term));
-  
-  if (isGenericRules) {
-    return 0.5;
-  }
-
-  let score = 1.0;
-  if (cleaned.includes('\n-') || cleaned.includes('\n*')) score += 2.0;
-  if (cleaned.includes('###') || cleaned.includes('##')) score += 1.5;
-  if (cleaned.includes('**')) score += 1.0;
-  
-  const lengthBonus = Math.min(cleaned.length / 500.0, 1.5);
-  score += lengthBonus;
-  return score;
-}
 
 interface ComparisonViewProps {
   patient: Patient;
@@ -52,139 +29,19 @@ export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluatio
   const painDelta = evaluationB.painLevel - evaluationA.painLevel;
   const sequence = allEvaluations.length ? allEvaluations : [evaluationA, evaluationB];
 
-  const [analysis, setAnalysis] = useState<string | null>(null);
-  const [loadingAnalysis, setLoadingAnalysis] = useState(false);
-  const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [selectedModel, setSelectedModel] = useState<string>('adaptive');
+  const { user } = useAuth();
+  const ai = useClinicalAiAnalysis(user?.id);
+  const resetAnalysis = ai.reset;
+
+  useEffect(() => {
+    resetAnalysis();
+  }, [evaluationA.id, evaluationB.id, resetAnalysis]);
 
   const handleGenerateAnalysis = () => {
-    setLoadingAnalysis(true);
-    setAnalysisError(null);
-
-    const apiKey = import.meta.env.VITE_GROQ_API_KEY || '';
-    const model = import.meta.env.VITE_AI_MODEL || 'llama-3.1-8b-instant';
-
-    const userPrompt = `Compare as duas avaliações clínicas de ferida do paciente ${patient.name} para analisar a evolução.
-Avaliação A (Antes - ${formatDate(evaluationA.date)}):
-- Local: ${evaluationA.woundLocation}
-- Dor: ${evaluationA.painLevel}/10
-- Exsudato: ${evaluationA.exudateAmount} (${evaluationA.exudateType})
-- Área estimada: ${areaA ? `${areaA.toFixed(1)}%` : 'sem ROI'}
-- Timers T.I.M.E.R.S.:
-  * Tecido: ${evaluationA.timers.tissue || 'Não informado'}
-  * Infecção: ${evaluationA.timers.infection || 'Não informado'}
-  * Umidade: ${evaluationA.timers.moisture || 'Não informado'}
-  * Bordas: ${evaluationA.timers.edge || 'Não informado'}
-
-Avaliação B (Agora - ${formatDate(evaluationB.date)}):
-- Local: ${evaluationB.woundLocation}
-- Dor: ${evaluationB.painLevel}/10
-- Exsudato: ${evaluationB.exudateAmount} (${evaluationB.exudateType})
-- Área estimada: ${areaB ? `${areaB.toFixed(1)}%` : 'sem ROI'}
-- Timers T.I.M.E.R.S.:
-  * Tecido: ${evaluationB.timers.tissue || 'Não informado'}
-  * Infecção: ${evaluationB.timers.infection || 'Não informado'}
-  * Umidade: ${evaluationB.timers.moisture || 'Não informado'}
-  * Bordas: ${evaluationB.timers.edge || 'Não informado'}
-
-Por favor, gere uma análise comparativa da evolução da lesão contendo:
-1. EVOLUÇÃO GERAL: A lesão está melhorando, estável ou piorando? Considere a variação na área da ferida, dor e exsudato.
-2. DADOS COMPARATIVOS: Destaque de forma simples o que melhorou ou piorou.
-3. CONDUTA EVOLUTIVA: Recomendações de cuidados baseadas nas mudanças observadas.`;
-
-    const systemInstruction = 'Você é um clínico especialista em estomaterapia e cicatrização de feridas crônicas.';
-
-    const runGroq = async () => {
-      if (!apiKey) throw new Error("Groq API key not set");
-      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: systemInstruction },
-            { role: 'user', content: userPrompt }
-          ]
-        })
-      });
-      if (!response.ok) throw new Error(`Groq status ${response.status}`);
-      const data = await response.json();
-      return {
-        text: data.choices?.[0]?.message?.content || '',
-        modelName: 'Llama 3.1 (Groq)'
-      };
-    };
-
-    const runGemini = async () => {
-      const headers: HeadersInit = {
-        'Content-Type': 'application/json'
-      };
-      const localMode = import.meta.env.VITE_HEAL_ANALYZER_LOCAL_MODE === 'true';
-      if (!localMode) {
-        try {
-          const token = await getAccessToken();
-          headers['Authorization'] = `Bearer ${token}`;
-        } catch {
-          // Non-authenticated mode; proceed without token.
-        }
-      }
-      
-      const response = await fetch('/api/clinical/ai-chat', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          message: `System instruction: ${systemInstruction}\n\nUser request: ${userPrompt}`,
-          conversation_id: 'comparison-' + evaluationA.id + '-' + evaluationB.id,
-          context: {}
-        })
-      });
-      if (!response.ok) throw new Error(`Gemini status ${response.status}`);
-      const data = await response.json();
-      const isGemini = data.source === 'gemini';
-      return {
-        text: data.response || '',
-        modelName: isGemini ? "Gemini 2.5 Flash" : "Sistema de Regras (Fallback)"
-      };
-    };
-
-    const generateCall = async () => {
-      if (selectedModel === 'gemini') {
-        return await runGemini();
-      } else if (selectedModel === 'groq') {
-        return await runGroq();
-      } else {
-        const results = await Promise.allSettled([runGroq(), runGemini()]);
-        const successful: { text: string; modelName: string; score: number }[] = [];
-        results.forEach(res => {
-          if (res.status === 'fulfilled' && res.value.text) {
-            const score = scoreResponse(res.value.text);
-            successful.push({ text: res.value.text, modelName: res.value.modelName, score });
-          }
-        });
-
-        if (successful.length === 0) {
-          throw new Error("Nenhum serviço de IA respondeu com sucesso.");
-        }
-
-        successful.sort((a, b) => b.score - a.score);
-        return { text: successful[0].text, modelName: successful[0].modelName };
-      }
-    };
-
-    generateCall()
-      .then(res => {
-        setAnalysis(res.text);
-      })
-      .catch(err => {
-        console.error(err);
-        setAnalysisError('Falha ao gerar análise comparativa. Verifique sua chave de API ou conexão.');
-      })
-      .finally(() => {
-        setLoadingAnalysis(false);
-      });
+    ai.generate({
+      prompt: buildComparisonAnalysisPrompt(evaluationA, evaluationB, areaA, areaB),
+      conversationId: `comparison-${evaluationA.id}-${evaluationB.id}`
+    });
   };
 
   return (
@@ -261,18 +118,27 @@ Por favor, gere uma análise comparativa da evolução da lesão contendo:
               </div>
               <div className="no-print">
                 <ModelSelector
-                  value={selectedModel}
-                  onChange={setSelectedModel}
+                  value={ai.source}
+                  onChange={value => ai.setSource(value as AnalysisSource)}
                   align="right"
                 />
+                {ai.source === 'byok' ? (
+                  <button
+                    type="button"
+                    onClick={ai.openProviderDialog}
+                    className="ml-2 text-xs font-bold text-heal-blue underline-offset-2 hover:underline"
+                  >
+                    {ai.providerConfig ? 'Conta de IA' : 'Conectar conta de IA'}
+                  </button>
+                ) : null}
               </div>
             </div>
           </div>
 
-          {analysis ? (
+          {ai.result ? (
             <div className="mt-4 animate-fade-in">
               <div className="text-sm leading-relaxed text-slate-700 dark:text-zinc-300">
-                <MarkdownRenderer text={analysis} />
+                <MarkdownRenderer text={ai.result} />
               </div>
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-heal-line/40 dark:border-zinc-800/40 pt-4">
                 <p className="text-[11px] text-heal-muted dark:text-zinc-500 font-medium">
@@ -289,7 +155,7 @@ Por favor, gere uma análise comparativa da evolução da lesão contendo:
             </div>
           ) : (
             <div className="mt-4 flex flex-col items-center py-4 text-center">
-              {loadingAnalysis ? (
+              {ai.loading ? (
                 <div className="flex flex-col items-center gap-2">
                   <Loader2 className="h-6 w-6 animate-spin text-heal-blue" />
                   <p className="text-xs font-semibold text-heal-muted dark:text-zinc-400">Analisando evolução clínica da lesão...</p>
@@ -309,16 +175,17 @@ Por favor, gere uma análise comparativa da evolução da lesão contendo:
                 </>
               )}
 
-              {analysisError && (
+              {ai.error && (
                 <div className="mt-3 flex items-center gap-2 text-xs font-semibold text-red-500 bg-red-500/10 px-3 py-2 rounded-lg border border-red-500/20">
                   <AlertTriangle className="h-4 w-4" />
-                  <span>{analysisError}</span>
+                  <span>{ai.error}</span>
                 </div>
               )}
             </div>
           )}
         </div>
       </Card>
+      <AiAnalysisDialogs analysis={ai} />
     </div>
   );
 }

@@ -8,10 +8,13 @@ export interface ModelOption {
   description?: string;
 }
 
+/*
+ * Origens da análise generativa. Não há chave de IA do projeto no navegador: a origem externa
+ * usa a conta da própria pessoa (BYOK) e pede autorização a cada envio.
+ */
 export const AVAILABLE_MODELS: ModelOption[] = [
-  { id: 'adaptive', name: 'Adaptativo (Groq / Gemini)', speed: 'Fast', description: 'Combina as duas respostas escolhendo a melhor' },
-  { id: 'gemini', name: 'Gemini 2.5 Flash', speed: 'Fast', description: 'Modelo rápido da Google com as novas chaves do projeto' },
-  { id: 'groq', name: 'Llama 3.1 (Groq)', speed: 'Fast', description: 'Inferência ultra-rápida via Groq API' }
+  { id: 'server', name: 'Assistente Heal+', description: 'Serviço clínico do Heal+, com a sua sessão' },
+  { id: 'byok', name: 'Minha conta de IA', description: 'Usa a chave da sua conta, guardada só nesta sessão' }
 ];
 
 interface ModelSelectorProps {
@@ -92,7 +95,7 @@ export function ModelSelector({ value, onChange, align = 'right', variant = 'def
         >
           {/* Header */}
           <div className="px-2 pb-2 border-b border-heal-line/40 dark:border-zinc-800/40 select-none">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-heal-muted dark:text-zinc-500">Model</span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-heal-muted dark:text-zinc-500">Origem da análise</span>
           </div>
 
           {/* Options */}

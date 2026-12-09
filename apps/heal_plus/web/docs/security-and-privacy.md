@@ -130,15 +130,27 @@ Ambientes de desenvolvimento, homologação, demonstração e preview devem usar
 apenas dados sintéticos. Dados reais autorizados pertencem somente à produção e
 não devem ser copiados para ambientes inferiores.
 
-## Pendências conhecidas
+## Análises generativas
 
-- Comparação de relatórios, página de relatórios e Heal Analyzer
-  (`ComparisonView.tsx`, `ReportsPage.tsx`, `analyzer-workbench.tsx`) leem
-  `VITE_GROQ_API_KEY` e `VITE_AI_MODEL`. Uma chave nessa variável seria embutida
-  no bundle público, e a análise do Heal Analyzer inclui o nome do paciente no
-  prompt enviado ao provedor. Isso contraria o modelo BYOK do projeto. Até
-  essas telas passarem a usar a credencial da própria pessoa, mantenha
-  `VITE_GROQ_API_KEY` vazia em todos os ambientes.
+Relatórios, comparação e Heal Analyzer usam `features/ai-analysis`, com duas
+origens:
+
+- **Assistente Heal+:** o serviço clínico do backend (`/api/clinical/ai-chat`),
+  chamado com a sessão Supabase da pessoa. É a origem padrão e a única que o
+  Heal Analyzer executa automaticamente.
+- **Minha conta de IA:** a credencial BYOK configurada pela própria pessoa,
+  a mesma do chat. Ela fica só no `sessionStorage`, isolada por usuário, e
+  vai somente ao endpoint do provedor escolhido. Cada envio abre uma
+  autorização única que mostra o destino e a finalidade. Cancelar não envia
+  nada.
+
+Os prompts (`analysisPrompts.ts`) levam apenas achados clínicos e técnicos.
+Nome, documentos, data de nascimento, datas absolutas, medicações e imagens
+ficam de fora; a comparação usa o intervalo em dias. O texto livre do
+prontuário segue delimitado como dado não confiável, e a resposta passa pela
+mesma política de saída do chat (aviso de apoio à decisão e bloqueio de
+diagnóstico ou prescrição autônomos). Falhas de provedor mostram mensagens
+próprias, sem chave, prompt ou dados clínicos.
 
 ## Checklist antes de produção
 
@@ -147,7 +159,7 @@ não devem ser copiados para ambientes inferiores.
 - [ ] teste cruzado entre dois usuários aprovado;
 - [ ] `wound-images` confirmado como privado;
 - [ ] chave `service_role` ausente do bundle e do host;
-- [ ] `VITE_GROQ_API_KEY` vazia no host e ausente do bundle;
+- [ ] nenhuma chave de provedor de IA em variáveis `VITE_*` do host ou no bundle;
 - [ ] Redirect URLs restritas;
 - [ ] produção usa Supabase, chaves, OAuth app e domínio separados de desenvolvimento e homologação;
 - [ ] HTTPS obrigatório;
