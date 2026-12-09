@@ -1,9 +1,12 @@
 package br.org.redisus.heal.ml.worker;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import br.org.redisus.heal.fhir.core.HealFhir;
+import br.org.redisus.heal.fhir.core.ResultStatusPolicy;
+import br.org.redisus.heal.fhir.core.ServiceRole;
 import br.org.redisus.heal.ml.analysis.WoundAnalyzer;
 import br.org.redisus.heal.ml.quality.QualityAssessment;
 import br.org.redisus.heal.ml.store.FhirStore;
@@ -121,6 +124,17 @@ class MlWorkerTest {
         .extracting(o -> o.getType().getCodingFirstRep().getCode())
         .containsExactlyInAnyOrder(HealFhir.TASK_OUTPUT_REPORT, HealFhir.TASK_OUTPUT_MASK);
     assertThat(store.readTypes).doesNotContain("Patient");
+  }
+
+  @Test
+  void resultBundlePassesTheServerResultStatusPolicyForTheMlRole() {
+    worker(image -> analysis(), image -> QualityAssessment.Status.ACCEPTED).runOnce();
+
+    for (Bundle.BundleEntryComponent entry : store.transactions.getFirst().getEntry()) {
+      assertThatCode(() -> ResultStatusPolicy.check(ServiceRole.ML_PLATFORM, null, entry.getResource()))
+          .as(entry.getResource().fhirType())
+          .doesNotThrowAnyException();
+    }
   }
 
   @Test
