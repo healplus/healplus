@@ -20,6 +20,7 @@ Prontuários, apps SMART, RNDS ──FHIR R4──▶ heal-interop-gateway ─�
 | `heal-interop-gateway` | SMART App Launch, Consent, validação do IG, recepção de imagens, `$content`, consumidor de eventos, conector RNDS |
 | `heal-internal-jobs` | Relay outbox → Kafka (pelo menos uma vez, com backoff), exportação pseudonimizada (I-06) e exportação/publicação do caso clínico (I-01) |
 | `heal-ml-worker` | Porte Java do worker de ML (I-02/I-03): reserva `Task` com `If-Match`, verifica SHA-256, avalia qualidade técnica com OpenCV e grava resultados preliminares. Desligado por padrão até o analisador ser portado |
+| `heal-clinical-api` | Porte Java da API clínica usada pelo app web (`/api/v1`): chat e análise generativa, histórico do chat, PDF de relatório (`pdflatex` isolado) e logout. Autenticação Supabase validada a cada requisição, dados lidos com o token de quem chama (RLS), auditoria na trilha encadeada |
 | `fhir-server/application.yaml` | Configuração endurecida do HAPI JPA Server Starter |
 
 ## Build e testes
@@ -43,6 +44,29 @@ docker compose --env-file services/interop/.env -f docker-compose.interop.yml up
 ```
 
 Somente o gateway é publicado, e apenas em `127.0.0.1:8080`. Os demais serviços ficam na rede `internal`, sem saída para a internet.
+
+### API clínica em Java
+
+O perfil `java-clinical-api` sobe o porte Java da API usada pelo app web, em `127.0.0.1:5000`, com os mesmos caminhos `/api/v1`. O proxy do Vite (`CLINICAL_API_URL`) continua funcionando sem mudança. Não rode a API Python e a Java na mesma porta.
+
+```powershell
+docker compose --env-file services/interop/.env -f docker-compose.interop.yml --profile java-clinical-api up --build clinical-api
+```
+
+Para rodar fora do Docker, com `pdflatex` instalado e um Postgres com o esquema de auditoria do gateway:
+
+```powershell
+$env:SUPABASE_URL = "https://seu-projeto.supabase.co"; $env:SUPABASE_PUBLISHABLE_KEY = "<chave publicável>"; $env:HEAL_AUDIT_DB_URL = "jdbc:postgresql://localhost:5432/heal_gateway"; $env:HEAL_AUDIT_DB_USER = "heal_gateway"; $env:HEAL_AUDIT_DB_PASSWORD = "<senha>"; java -jar heal-clinical-api/target/heal-clinical-api-0.1.0-SNAPSHOT.jar
+```
+
+Rotas portadas: `POST /ai-chat`, `GET`/`DELETE /ai-chat/history[/{id}]`, `POST /ai-analysis`, `POST /generate-pdf`, `POST /auth/logout` e `GET /health`. A paridade com o Flask é verificada por `ApiParityTest`, que reproduz as respostas gravadas por `src/test/python/generate_api_parity.py`. `wound-analyses` segue no Python até o porte ONNX do analisador.
+
+Diferenças intencionais em relação ao Flask:
+
+- Sem configuração do Supabase, toda rota `/api` responde 503. Não existe modo de desenvolvimento sem autenticação.
+- `conversation_id` e `patient_id` só aceitam `[A-Za-z0-9._:-]`, porque esses valores chegam a filtros do PostgREST.
+- O acesso ao paciente no chat é conferido no Supabase (`patients`, não arquivado, sob RLS), e não mais na cópia SQLite legada.
+- `X-Request-ID` só é ecoado quando tem formato seguro. Fora disso, é gerado um UUID.
 
 ## Papéis internos e segredos
 
@@ -90,4 +114,6 @@ Nenhum segredo fica no repositório. A chave de pseudonimização (`HEAL_EXPORT_
 
 - O SeaweedFS do compose serve apenas para desenvolvimento. Em produção, use um storage S3 gerenciado, com criptografia e versionamento.
 - As execuções de exportação são registradas só em memória no processo de jobs; o histórico durável fica na trilha de auditoria.
+- O limite de requisições da API clínica fica em memória, por réplica. Com várias réplicas, aplique também cotas no proxy de borda.
+- A imagem `clinical-api` instala TeX Live pelos pacotes da distribuição. Os pacotes do modelo de relatório do app web foram compilados só com MiKTeX local, e a imagem ainda não foi construída.
 - O worker Python processa uma `Task` por vez. Para escalar, rode mais réplicas: a concorrência é segura por `If-Match`.

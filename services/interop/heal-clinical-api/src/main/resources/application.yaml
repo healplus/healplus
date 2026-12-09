@@ -1,0 +1,51 @@
+# Heal+ clinical API (/api/v1) for the web app. Every secret comes from the environment.
+# Clinical records stay in Supabase and are read with the caller's token (RLS); this service's
+# own database is the shared audit trail, whose schema the gateway owns (Flyway).
+server:
+  port: ${PORT:5000}
+  address: ${HOST:127.0.0.1}
+  error:
+    include-message: never
+    include-stacktrace: never
+  tomcat:
+    max-http-form-post-size: 0
+    max-swallow-size: 21MB
+
+spring:
+  application:
+    name: heal-clinical-api
+  threads:
+    virtual:
+      enabled: true
+  datasource:
+    url: ${HEAL_AUDIT_DB_URL}
+    username: ${HEAL_AUDIT_DB_USER}
+    password: ${HEAL_AUDIT_DB_PASSWORD}
+  servlet:
+    multipart:
+      enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+
+heal:
+  clinical-api:
+    supabase-url: ${SUPABASE_URL:}
+    supabase-publishable-key: ${SUPABASE_PUBLISHABLE_KEY:${SUPABASE_ANON_KEY:}}
+    allowed-origin: ${CLINICAL_API_ALLOWED_ORIGIN:http://localhost:3000}
+    rate-limits:
+      window: ${REDISUS_RATE_LIMIT_WINDOW_SECONDS:60}s
+      per-window:
+        chat: ${REDISUS_RATE_LIMIT_CHAT:60}
+        analysis: ${REDISUS_RATE_LIMIT_ANALYSIS:20}
+        report: ${REDISUS_RATE_LIMIT_REPORT:10}
+    pdf:
+      command: ${HEAL_PDFLATEX_COMMAND:pdflatex}

@@ -27,6 +27,7 @@
     <module>heal-internal-jobs</module>
     <module>heal-interop-gateway</module>
     <module>heal-ml-worker</module>
+    <module>heal-clinical-api</module>
   </modules>
 
   <properties>
