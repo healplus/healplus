@@ -1,3 +1,9 @@
+"""Legacy Python wound case export.
+
+The reference implementation is services/interop/heal-clinical-mapping (contract 2026-12-09);
+see java_case_export.build_case_export_service. Keep only for environments without the Java service.
+"""
+
 from __future__ import annotations
 
 from dataclasses import dataclass

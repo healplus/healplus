@@ -1,0 +1,50 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-wound-care-plan",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-wound-care-plan",
+  "version": "0.2.0",
+  "name": "RedisusWoundCarePlan",
+  "title": "Plano de cuidado da ferida",
+  "status": "active",
+  "description": "Plano materializado após revisão profissional.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "CarePlan",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/CarePlan",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "CarePlan",
+        "path": "CarePlan"
+      },
+      {
+        "id": "CarePlan.subject",
+        "path": "CarePlan.subject",
+        "min": 1,
+        "type": [
+          {
+            "code": "Reference",
+            "targetProfile": [
+              "http://hl7.org/fhir/StructureDefinition/Patient"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "CarePlan.addresses",
+        "path": "CarePlan.addresses",
+        "min": 1,
+        "type": [
+          {
+            "code": "Reference",
+            "targetProfile": [
+              "http://hl7.org/fhir/StructureDefinition/Condition"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

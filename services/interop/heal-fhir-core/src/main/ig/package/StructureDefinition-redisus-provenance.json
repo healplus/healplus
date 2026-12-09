@@ -1,0 +1,29 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-provenance",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-provenance",
+  "version": "0.2.0",
+  "name": "RedisusProvenance",
+  "title": "Proveniência do caso de ferida",
+  "status": "active",
+  "description": "Registra autor, pipeline automatizado e revisor de cada recurso derivado.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Provenance",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Provenance",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Provenance",
+        "path": "Provenance"
+      },
+      {
+        "id": "Provenance.agent",
+        "path": "Provenance.agent",
+        "min": 1
+      }
+    ]
+  }
+}

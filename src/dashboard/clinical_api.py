@@ -11,7 +11,10 @@ from typing import Any, Callable, Dict, Optional
 from flask import Blueprint, abort, g, has_request_context, jsonify, request, send_file
 from loguru import logger
 
-from src.interoperability.fhir_r4 import ClinicalCaseFHIRExportService
+from src.interoperability.fhir_r4.java_case_export import (
+    JavaCaseExportUnavailable,
+    build_case_export_service,
+)
 from packages.clinical_domain.validation import (
     AIChatPayload,
     AnalyzeEvaluationPayload,
@@ -105,7 +108,7 @@ class ClinicalAPI:
         self.allowed_origin = os.getenv("CLINICAL_API_ALLOWED_ORIGIN", "http://localhost:3000")
         self.supabase_auth = self._init_supabase_auth()
         self.ml_service = ClinicalMLService()
-        self.fhir_export_service = ClinicalCaseFHIRExportService()
+        self.fhir_export_service = build_case_export_service()
         if self.require_auth and not self.supabase_auth:
             logger.error(
                 "CLINICAL_API_REQUIRE_AUTH=1 mas Supabase Auth nao foi configurado. "
@@ -707,6 +710,11 @@ class ClinicalAPI:
                 return jsonify({"error": message}), 400
             except ValueError as exc:
                 return jsonify({"error": "fhir_export_invalid_request", "detail": str(exc)}), 400
+            except JavaCaseExportUnavailable:
+                return jsonify({
+                    "error": "fhir_export_service_unavailable",
+                    "detail": "Servico de exportacao FHIR indisponivel; tente novamente em instantes.",
+                }), 503
 
             if download:
                 output_path = self._write_case_fhir_export(export_payload)

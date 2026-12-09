@@ -14,10 +14,11 @@ Prontuários, apps SMART, RNDS ──FHIR R4──▶ heal-interop-gateway ─�
 | Módulo | Papel |
 |---|---|
 | `heal-fhir-core` | IG Heal+ (pacote NPM gerado no build), papéis de serviço, política de resultados preliminares, pseudonimização HMAC |
+| `heal-clinical-mapping` | Mapeamento do caso clínico de feridas para FHIR R4 (contrato `2026-12-09`, perfis `redisus-*`), seleção de avaliação e plano de cuidado, validação estrutural do bundle |
 | `heal-platform-support` | Object storage S3 com verificação SHA-256, trilha de auditoria encadeada por hash |
 | `heal-fhir-server-extensions` | Interceptors carregados no HAPI: autorização por papel, política de status, outbox transacional |
 | `heal-interop-gateway` | SMART App Launch, Consent, validação do IG, recepção de imagens, `$content`, consumidor de eventos, conector RNDS |
-| `heal-internal-jobs` | Relay outbox → Kafka (pelo menos uma vez, com backoff) e exportação pseudonimizada (I-06) |
+| `heal-internal-jobs` | Relay outbox → Kafka (pelo menos uma vez, com backoff), exportação pseudonimizada (I-06) e exportação/publicação do caso clínico (I-01) |
 | `fhir-server/application.yaml` | Configuração endurecida do HAPI JPA Server Starter |
 
 ## Build e testes
@@ -53,6 +54,14 @@ O servidor FHIR aceita apenas quatro tokens de serviço e guarda somente o SHA-2
 | `ml-platform` | Ler e gravar `Task`, `Media`, `Observation`, `DiagnosticReport` e `Provenance`, sempre como preliminar. Nunca lê `Patient` |
 | `data-export` | Somente `$export`, consulta de status e leitura de `Binary` |
 
+Os endpoints de caso clínico do `heal-internal-jobs` ficam desligados por padrão (`HEAL_CLINICAL_CASES_ENABLED=false`). Para ligá-los:
+
+- registre o hash do token do núcleo clínico em `HEAL_JOBS_TRIGGER_TOKENS` (`clinical-core:sha256`);
+- informe o token bruto `clinical-core` do servidor FHIR em `HEAL_CLINICAL_CORE_SERVICE_TOKEN`, usado somente na publicação;
+- no Heal+ (Python), defina `HEAL_CLINICAL_CASES_URL` e `HEAL_CLINICAL_CORE_TOKEN` para que a rota de exportação delegue ao Java.
+
+A publicação exige autorização explícita (consentimento com escopo `fhir_publication`, confirmação do profissional e aprovação institucional) e registra cada tentativa na trilha de auditoria. Ela não repassa o `OperationOutcome` do servidor, porque ele pode citar dados clínicos.
+
 Nenhum segredo fica no repositório. A chave de pseudonimização (`HEAL_EXPORT_PSEUDONYM_KEY`) deve ficar em um cofre de segredos:
 
 - se vazar, permite reidentificar os dados exportados;
@@ -71,7 +80,7 @@ Nenhum segredo fica no repositório. A chave de pseudonimização (`HEAL_EXPORT_
 | C-10 Consent | Avaliação de `Consent` R4 com negação prevalecendo; ausência de consentimento resulta em negação | `consent` |
 | C-11 RNDS | Conector Java (mTLS, token, envio de documento, reconciliação) desativado por padrão. **Falta** o credenciamento do estabelecimento, o certificado ICP-Brasil e os perfis nacionais homologados | `rnds` |
 | C-12 PACS (DICOM) | **Não implementado.** Depende de um contrato DICOMweb/DICOM com o PACS da instituição | — |
-| I-01 Núcleo clínico | Papel `clinical-core` e regra de revisão no servidor. A interface de revisão do profissional continua no produto Heal+ | `ResultStatusPolicy` |
+| I-01 Núcleo clínico | Papel `clinical-core` e regra de revisão no servidor. Exportação e publicação do caso em `POST /internal/clinical-cases/fhir-export` e `/fhir-publication` (contratos em `contracts/heal_plus`). A interface de revisão do profissional continua no produto Heal+ | `ResultStatusPolicy`, `heal-clinical-mapping`, `ClinicalCaseController` |
 | I-02/I-03 Plataforma de ML | Worker Python lê `Task`, verifica integridade, avalia qualidade e grava máscara, laudo e observação preliminares com `Provenance` | `src/analysis_intake/fhir_store_worker.py` |
 | I-04/I-05 Tarefas e fluxo clínico | `Task` perfilado no IG, idempotência e máquina de estados (ready → in-progress → completed/failed/rejected) | IG, intake, worker |
 | I-06 Plataforma de dados | `$export` com pseudonimização HMAC, NDJSON e manifesto em bucket próprio. **Falta** a governança LGPD do destino (base legal, retenção, acesso) | `heal-internal-jobs` |

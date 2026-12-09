@@ -33,7 +33,8 @@ O HAPI FHIR JPA Server, em Java, já traz essas capacidades prontas, testadas e 
 
    O gateway não guarda cópia de dados clínicos.
 3. **Domínio compartilhado e testável sem infraestrutura:** fica em `heal-fhir-core` (perfis, papéis, política de status, pseudonimização).
-4. **Jobs internos:** ficam em `heal-internal-jobs`. Fazem o relay do outbox para o Kafka e a exportação pseudonimizada (I-06).
+4. **Jobs internos:** ficam em `heal-internal-jobs`. Fazem o relay do outbox para o Kafka, a exportação pseudonimizada (I-06) e a exportação/publicação do caso clínico de feridas para o núcleo clínico (I-01).
+6. **Mapeamento do caso clínico em Java.** O mapeamento do caso de ferida para FHIR R4 (antes `RedisusFHIRMapper`, `ClinicalCaseFHIRExportService` e `FHIRPublicationService` em Python) passa a ser `heal-clinical-mapping`. Os perfis `redisus-*` que os bundles declaram foram publicados no IG 0.2.0, e o mesmo validador HAPI do gateway verifica os bundles nos testes.
 5. **Python continua onde é mais forte, nos modelos de imagem.** O worker de ML (`src/analysis_intake/fhir_store_worker.py`) lê `Task` do servidor FHIR com o token `ml-platform` e grava somente resultados preliminares.
 
 ## Alternativa avaliada: FHIRStarter (Python)
@@ -55,4 +56,6 @@ Ele não foi escolhido porque não reduz o trabalho que motivou a mudança.
   - duas linguagens no repositório;
   - imagens Java maiores;
   - a equipe precisa conhecer as extensões do HAPI.
-- **Migração:** os endpoints FastAPI de recepção (`/api/v1/analyses`) passam a ser legado. O contrato de envio foi mantido em `POST /fhir/Task/$submit-image-analysis` no gateway.
+- **Migração:**
+  - os endpoints FastAPI de recepção (`/api/v1/analyses`) passam a ser legado. O contrato de envio foi mantido em `POST /fhir/Task/$submit-image-analysis` no gateway;
+  - a rota `GET /api/v1/lesions/<id>/fhir` delega ao serviço Java quando `HEAL_CLINICAL_CASES_URL` está configurada. Sem essa variável, o mapeador Python legado continua respondendo até ser removido.

@@ -1,0 +1,47 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-wound-condition",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-wound-condition",
+  "version": "0.2.0",
+  "name": "RedisusWoundCondition",
+  "title": "Ferida",
+  "status": "active",
+  "description": "Ferida acompanhada. A etiologia fica no CodeSystem local até haver terminologia institucional aprovada.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Condition",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Condition",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Condition",
+        "path": "Condition"
+      },
+      {
+        "id": "Condition.verificationStatus",
+        "path": "Condition.verificationStatus",
+        "min": 1
+      },
+      {
+        "id": "Condition.category",
+        "path": "Condition.category",
+        "min": 1
+      },
+      {
+        "id": "Condition.subject",
+        "path": "Condition.subject",
+        "min": 1,
+        "type": [
+          {
+            "code": "Reference",
+            "targetProfile": [
+              "http://hl7.org/fhir/StructureDefinition/Patient"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

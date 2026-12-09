@@ -21,6 +21,7 @@
 
   <modules>
     <module>heal-fhir-core</module>
+    <module>heal-clinical-mapping</module>
     <module>heal-platform-support</module>
     <module>heal-fhir-server-extensions</module>
     <module>heal-internal-jobs</module>
@@ -58,6 +59,11 @@
       <dependency>
         <groupId>br.org.redisus.heal</groupId>
         <artifactId>heal-platform-support</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>br.org.redisus.heal</groupId>
+        <artifactId>heal-clinical-mapping</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

@@ -1,0 +1,50 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-wound-diagnostic-report",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-wound-diagnostic-report",
+  "version": "0.2.0",
+  "name": "RedisusWoundDiagnosticReport",
+  "title": "Laudo de avaliação de ferida",
+  "status": "active",
+  "description": "Laudo assistivo da avaliação. Não é diagnóstico definitivo; a revisão profissional aparece em resultsInterpreter.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "DiagnosticReport",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/DiagnosticReport",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "DiagnosticReport",
+        "path": "DiagnosticReport"
+      },
+      {
+        "id": "DiagnosticReport.subject",
+        "path": "DiagnosticReport.subject",
+        "min": 1,
+        "type": [
+          {
+            "code": "Reference",
+            "targetProfile": [
+              "http://hl7.org/fhir/StructureDefinition/Patient"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "DiagnosticReport.result",
+        "path": "DiagnosticReport.result",
+        "min": 1,
+        "type": [
+          {
+            "code": "Reference",
+            "targetProfile": [
+              "http://hl7.org/fhir/StructureDefinition/Observation"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

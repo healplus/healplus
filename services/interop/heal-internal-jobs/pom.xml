@@ -11,7 +11,7 @@
 
   <artifactId>heal-internal-jobs</artifactId>
   <name>Heal+ internal jobs</name>
-  <description>Relay do outbox para o barramento (C-08) e exportação pseudonimizada para a plataforma de dados (I-06).</description>
+  <description>Relay do outbox para o barramento (C-08), exportação pseudonimizada (I-06) e exportação/publicação do caso clínico de feridas para o núcleo clínico (I-01).</description>
 
   <dependencies>
     <dependency>
@@ -21,6 +21,10 @@
     <dependency>
       <groupId>br.org.redisus.heal</groupId>
       <artifactId>heal-platform-support</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.org.redisus.heal</groupId>
+      <artifactId>heal-clinical-mapping</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

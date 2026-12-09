@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://healplus.local/contracts/clinical-case-fhir-export.schema.json",
+  "title": "Heal+ wound case FHIR export (I-01)",
+  "description": "Resposta de POST /internal/clinical-cases/fhir-export (heal-internal-jobs). O bundle segue os perfis redisus-* do IG br.org.redisus.heal 0.2.0 e contém dados pessoais sensíveis.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "case_id",
+    "patient_id",
+    "evaluation_id",
+    "care_plan_id",
+    "bundle_type",
+    "resource_count",
+    "bundle"
+  ],
+  "properties": {
+    "contract_version": {
+      "const": "2026-12-09"
+    },
+    "case_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "patient_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "evaluation_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 180
+    },
+    "care_plan_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "maxLength": 180
+    },
+    "bundle_type": {
+      "enum": [
+        "collection",
+        "transaction"
+      ]
+    },
+    "resource_count": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "bundle": {
+      "type": "object",
+      "required": [
+        "resourceType",
+        "type",
+        "meta",
+        "entry"
+      ],
+      "properties": {
+        "resourceType": {
+          "const": "Bundle"
+        },
+        "type": {
+          "enum": [
+            "collection",
+            "transaction"
+          ]
+        },
+        "meta": {
+          "type": "object",
+          "required": [
+            "profile"
+          ],
+          "properties": {
+            "profile": {
+              "type": "array",
+              "contains": {
+                "const": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-wound-case-bundle"
+              }
+            }
+          }
+        },
+        "entry": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "fullUrl",
+              "resource"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

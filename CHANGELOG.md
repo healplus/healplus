@@ -14,6 +14,20 @@ O formato segue a ideia de *Keep a Changelog* e versionamento semântico quando 
   verificável em `runtime-profiles.toml`;
 - gate de piloto versionado, com bloqueio de P0, aprovações obrigatórias,
   limitações nas notas, rollback, Artifact Guard e Secret Scan.
+- módulo Java `heal-clinical-mapping` com o mapeamento do caso clínico de
+  feridas para FHIR R4 (contrato `2026-12-09`) e perfis `redisus-*` no IG
+  `br.org.redisus.heal` 0.2.0;
+- endpoints internos `POST /internal/clinical-cases/fhir-export` e
+  `/fhir-publication` no `heal-internal-jobs`, com papel `clinical-core`,
+  autorização explícita de publicação e auditoria;
+- contratos `clinical-case-fhir-export` e `clinical-case-fhir-publication`.
+
+### Changed
+
+- a rota `GET /api/v1/lesions/<id>/fhir` delega ao serviço Java quando
+  `HEAL_CLINICAL_CASES_URL` está configurada; o mapeador Python passa a ser legado;
+- recomendações da avaliação saem de `DiagnosticReport.note` (inexistente em R4)
+  para `Observation.note`.
 
 ## [0.1.0-alpha] - 2026-04-24
 

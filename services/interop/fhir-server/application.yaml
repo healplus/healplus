@@ -30,7 +30,7 @@ hapi:
     implementationguides:
       heal:
         name: br.org.redisus.heal
-        version: 0.1.0
+        version: 0.2.0
         packageUrl: file:///app/ig/heal-plus-ig.tgz
         installMode: STORE_AND_INSTALL
         reloadExisting: true

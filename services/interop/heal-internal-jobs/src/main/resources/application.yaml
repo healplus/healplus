@@ -58,3 +58,9 @@ heal:
         region: ${HEAL_STORAGE_REGION:us-east-1}
         bucket: ${HEAL_DATA_PLATFORM_BUCKET:heal-data-platform}
         path-style: ${HEAL_STORAGE_PATH_STYLE:true}
+    # I-01: wound case export and publication for the clinical core (replaces the Python mapper).
+    clinical:
+      enabled: ${HEAL_CLINICAL_CASES_ENABLED:false}
+      fhir-base-url: ${HEAL_FHIR_INTERNAL_BASE_URL:http://fhir-server:8080/fhir}
+      service-token: ${HEAL_CLINICAL_CORE_SERVICE_TOKEN:}
+      max-request-bytes: ${HEAL_CLINICAL_CASES_MAX_BYTES:33554432}

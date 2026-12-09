@@ -1,0 +1,37 @@
+{
+  "resourceType": "StructureDefinition",
+  "id": "redisus-encounter",
+  "url": "https://heal.redisus.org.br/fhir/StructureDefinition/redisus-encounter",
+  "version": "0.2.0",
+  "name": "RedisusEncounter",
+  "title": "Atendimento de avaliação de ferida",
+  "status": "active",
+  "description": "Atendimento em que a avaliação foi registrada.",
+  "fhirVersion": "4.0.1",
+  "kind": "resource",
+  "abstract": false,
+  "type": "Encounter",
+  "baseDefinition": "http://hl7.org/fhir/StructureDefinition/Encounter",
+  "derivation": "constraint",
+  "differential": {
+    "element": [
+      {
+        "id": "Encounter",
+        "path": "Encounter"
+      },
+      {
+        "id": "Encounter.subject",
+        "path": "Encounter.subject",
+        "min": 1,
+        "type": [
+          {
+            "code": "Reference",
+            "targetProfile": [
+              "http://hl7.org/fhir/StructureDefinition/Patient"
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
