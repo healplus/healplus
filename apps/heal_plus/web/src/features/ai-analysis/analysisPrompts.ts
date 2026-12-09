@@ -9,6 +9,9 @@ import type { ClinicalAnalysisResult, Evaluation } from '../../lib/types';
 const DATA_OPEN = '<dados_clinicos>';
 const DATA_CLOSE = '</dados_clinicos>';
 const MAX_FREE_TEXT = 600;
+const MAX_LIST_ITEMS = 8;
+/** Mesmo limite de `AIAnalysisPayload` no backend; os construtores ficam sempre abaixo dele. */
+export const MAX_ANALYSIS_PROMPT_CHARS = 16_000;
 
 export const CLINICAL_ANALYSIS_SYSTEM_PROMPT = [
   'Você apoia profissionais de saúde na avaliação de feridas crônicas (estomaterapia).',
@@ -19,14 +22,18 @@ export const CLINICAL_ANALYSIS_SYSTEM_PROMPT = [
 ].join(' ');
 
 /** Free text is untrusted: no delimiter forgery, single line, bounded length. */
-export function clinicalText(value: string | null | undefined, fallback = 'Não informado'): string {
+export function clinicalText(
+  value: string | null | undefined,
+  fallback = 'Não informado',
+  maxLength = MAX_FREE_TEXT
+): string {
   const cleaned = (value ?? '')
     .replace(/<\/?dados_clinicos>/gi, '')
     .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (!cleaned) return fallback;
-  return cleaned.length > MAX_FREE_TEXT ? `${cleaned.slice(0, MAX_FREE_TEXT)}…` : cleaned;
+  return cleaned.length > maxLength ? `${cleaned.slice(0, maxLength)}…` : cleaned;
 }
 
 function dataBlock(lines: readonly string[]): string {
@@ -119,10 +126,16 @@ const TISSUE_LABELS: Record<string, string> = {
 
 export function buildAnalyzerInterpretationPrompt(analysis: ClinicalAnalysisResult): string {
   const tissues = analysis.tissueClassification.classes
-    .map(item => `  * ${TISSUE_LABELS[item.label] ?? clinicalText(item.label)}: ${Math.round(item.percentage * 100)}%`)
+    .slice(0, MAX_LIST_ITEMS)
+    .map(item => `  * ${TISSUE_LABELS[item.label] ?? clinicalText(item.label, 'Não informado', 60)}: ${Math.round(item.percentage * 100)}%`)
     .join('\n');
   const alerts = analysis.alerts
-    .map(alert => `  * [${clinicalText(alert.severity)}] ${clinicalText(alert.title)}: ${clinicalText(alert.message)}`)
+    .slice(0, MAX_LIST_ITEMS)
+    .map(
+      alert =>
+        `  * [${clinicalText(alert.severity, 'Não informado', 40)}] ${clinicalText(alert.title, 'Não informado', 120)}: ` +
+        clinicalText(alert.message, 'Não informado', 300)
+    )
     .join('\n');
   return [
     'Interprete o resultado técnico do Heal Analyzer (segmentação de feridas por visão computacional).',

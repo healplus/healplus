@@ -39,8 +39,7 @@ export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluatio
 
   const handleGenerateAnalysis = () => {
     ai.generate({
-      prompt: buildComparisonAnalysisPrompt(evaluationA, evaluationB, areaA, areaB),
-      conversationId: `comparison-${evaluationA.id}-${evaluationB.id}`
+      prompt: buildComparisonAnalysisPrompt(evaluationA, evaluationB, areaA, areaB)
     });
   };
 
