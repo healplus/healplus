@@ -36,3 +36,4 @@ jobs:
           docker build --target fhir-server -t heal/fhir-server:ci .
           docker build --target gateway -t heal/interop-gateway:ci .
           docker build --target internal-jobs -t heal/internal-jobs:ci .
+          docker build --target ml-worker -t heal/ml-worker:ci .

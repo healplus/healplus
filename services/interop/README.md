@@ -19,6 +19,7 @@ Prontuários, apps SMART, RNDS ──FHIR R4──▶ heal-interop-gateway ─�
 | `heal-fhir-server-extensions` | Interceptors carregados no HAPI: autorização por papel, política de status, outbox transacional |
 | `heal-interop-gateway` | SMART App Launch, Consent, validação do IG, recepção de imagens, `$content`, consumidor de eventos, conector RNDS |
 | `heal-internal-jobs` | Relay outbox → Kafka (pelo menos uma vez, com backoff), exportação pseudonimizada (I-06) e exportação/publicação do caso clínico (I-01) |
+| `heal-ml-worker` | Porte Java do worker de ML (I-02/I-03): reserva `Task` com `If-Match`, verifica SHA-256, avalia qualidade técnica com OpenCV e grava resultados preliminares. Desligado por padrão até o analisador ser portado |
 | `fhir-server/application.yaml` | Configuração endurecida do HAPI JPA Server Starter |
 
 ## Build e testes
@@ -81,7 +82,7 @@ Nenhum segredo fica no repositório. A chave de pseudonimização (`HEAL_EXPORT_
 | C-11 RNDS | Conector Java (mTLS, token, envio de documento, reconciliação) desativado por padrão. **Falta** o credenciamento do estabelecimento, o certificado ICP-Brasil e os perfis nacionais homologados | `rnds` |
 | C-12 PACS (DICOM) | **Não implementado.** Depende de um contrato DICOMweb/DICOM com o PACS da instituição | — |
 | I-01 Núcleo clínico | Papel `clinical-core` e regra de revisão no servidor. Exportação e publicação do caso em `POST /internal/clinical-cases/fhir-export` e `/fhir-publication` (contratos em `contracts/heal_plus`). A interface de revisão do profissional continua no produto Heal+ | `ResultStatusPolicy`, `heal-clinical-mapping`, `ClinicalCaseController` |
-| I-02/I-03 Plataforma de ML | Worker Python lê `Task`, verifica integridade, avalia qualidade e grava máscara, laudo e observação preliminares com `Provenance` | `src/analysis_intake/fhir_store_worker.py` |
+| I-02/I-03 Plataforma de ML | Worker lê `Task`, verifica integridade, avalia qualidade e grava máscara, laudo e observação preliminares com `Provenance`. Em produção segue o worker Python; o porte Java tem o mesmo contrato e a mesma heurística de qualidade (paridade testada), mas só pode ser ligado depois do porte ONNX do analisador | `src/analysis_intake/fhir_store_worker.py`, `heal-ml-worker` |
 | I-04/I-05 Tarefas e fluxo clínico | `Task` perfilado no IG, idempotência e máquina de estados (ready → in-progress → completed/failed/rejected) | IG, intake, worker |
 | I-06 Plataforma de dados | `$export` com pseudonimização HMAC, NDJSON e manifesto em bucket próprio. **Falta** a governança LGPD do destino (base legal, retenção, acesso) | `heal-internal-jobs` |
 

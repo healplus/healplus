@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <parent>
+    <groupId>br.org.redisus.heal</groupId>
+    <artifactId>heal-interop</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>heal-ml-worker</artifactId>
+  <name>Heal+ ML worker</name>
+  <description>Worker da plataforma de ML (I-02/I-03): lê Tasks de análise de imagem do servidor FHIR, verifica integridade e qualidade técnica e grava resultados preliminares.</description>
+
+  <properties>
+    <opencv.version>4.9.0-0</opencv.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>br.org.redisus.heal</groupId>
+      <artifactId>heal-fhir-core</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.org.redisus.heal</groupId>
+      <artifactId>heal-platform-support</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>ca.uhn.hapi.fhir</groupId>
+      <artifactId>hapi-fhir-structures-r4</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter</artifactId>
+    </dependency>
+    <!-- Same OpenCV operations as the Python quality heuristic, with bundled natives. -->
+    <dependency>
+      <groupId>org.openpnp</groupId>
+      <artifactId>opencv</artifactId>
+      <version>${opencv.version}</version>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

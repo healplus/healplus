@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.7
-# Builds the three Java images of the interoperability platform from one Maven reactor:
+# Builds the Java images of the interoperability platform from one Maven reactor:
 #   docker build --target fhir-server   -t heal/fhir-server .
 #   docker build --target gateway       -t heal/interop-gateway .
 #   docker build --target internal-jobs -t heal/internal-jobs .
+#   docker build --target ml-worker     -t heal/ml-worker .
 
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src
@@ -30,4 +31,10 @@ FROM runtime AS internal-jobs
 COPY --from=build /src/heal-internal-jobs/target/heal-internal-jobs-0.1.0-SNAPSHOT.jar /app/app.jar
 USER 10001:10001
 EXPOSE 8090
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+
+# ML worker: no listening port; needs only the FHIR store and object storage.
+FROM runtime AS ml-worker
+COPY --from=build /src/heal-ml-worker/target/heal-ml-worker-0.1.0-SNAPSHOT.jar /app/app.jar
+USER 10001:10001
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

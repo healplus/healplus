@@ -26,6 +26,7 @@
     <module>heal-fhir-server-extensions</module>
     <module>heal-internal-jobs</module>
     <module>heal-interop-gateway</module>
+    <module>heal-ml-worker</module>
   </modules>
 
   <properties>
