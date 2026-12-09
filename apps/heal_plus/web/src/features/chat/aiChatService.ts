@@ -29,7 +29,19 @@ export interface GenerateAiReplyInput {
 
 function requestSignal(signal: AbortSignal | undefined, timeoutMs: number): AbortSignal {
   const timeoutSignal = AbortSignal.timeout(timeoutMs);
-  return signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
+  if (!signal) return timeoutSignal;
+  if (typeof AbortSignal.any === 'function') return AbortSignal.any([signal, timeoutSignal]);
+
+  // Safari anterior à 17.4 (e o jsdom) não têm AbortSignal.any.
+  const controller = new AbortController();
+  for (const source of [signal, timeoutSignal]) {
+    if (source.aborted) {
+      controller.abort(source.reason);
+      break;
+    }
+    source.addEventListener('abort', () => controller.abort(source.reason), { once: true });
+  }
+  return controller.signal;
 }
 
 export async function generateAiReply(input: GenerateAiReplyInput): Promise<string> {

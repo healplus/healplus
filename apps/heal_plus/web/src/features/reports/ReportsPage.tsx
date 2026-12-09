@@ -13,33 +13,10 @@ import { Select } from '../../components/ui/Select';
 import { ModelSelector } from '../../components/ui/ModelSelector';
 import type { Evaluation, Patient } from '../../lib/types';
 import { listEvaluations } from '../evaluations/evaluationService';
+import { AiAnalysisDialogs } from '../ai-analysis/AiAnalysisDialogs';
+import { buildEvaluationAnalysisPrompt } from '../ai-analysis/analysisPrompts';
+import { useClinicalAiAnalysis, type AnalysisSource } from '../ai-analysis/useClinicalAiAnalysis';
 import { subscribePatients } from '../patients/patientService';
-
-function scoreResponse(text: string): number {
-  if (!text) return -1;
-  const cleaned = text.trim();
-  if (cleaned.length < 10) return 0;
-  
-  const isGenericRules = [
-    "assistente de ia do heal+",
-    "para analise de feridas, recomendo",
-    "para gerar relatorios, use",
-    "ola! sou o assistente de ia"
-  ].some(term => cleaned.toLowerCase().includes(term));
-  
-  if (isGenericRules) {
-    return 0.5;
-  }
-
-  let score = 1.0;
-  if (cleaned.includes('\n-') || cleaned.includes('\n*')) score += 2.0;
-  if (cleaned.includes('###') || cleaned.includes('##')) score += 1.5;
-  if (cleaned.includes('**')) score += 1.0;
-  
-  const lengthBonus = Math.min(cleaned.length / 500.0, 1.5);
-  score += lengthBonus;
-  return score;
-}
 
 async function imageUrlToDataUrl(url: string): Promise<string> {
   if (url.startsWith('data:image/png;base64,') || url.startsWith('data:image/jpeg;base64,')) {
@@ -240,12 +217,11 @@ export function ReportsPage() {
   const [loading, setLoading] = useState(true);
 
   // Lifted AI analysis states
-  const [analysis, setAnalysis] = useState<string | null>(null);
-  const [loadingAnalysis, setLoadingAnalysis] = useState(false);
-  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const ai = useClinicalAiAnalysis(user?.id);
+  const resetAnalysis = ai.reset;
+  const analysis = ai.result;
   const [includeAi, setIncludeAi] = useState(true);
   const [generatingPdf, setGeneratingPdf] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<string>('adaptive');
 
   useEffect(() => {
     if (!user) return undefined;
@@ -282,127 +258,15 @@ export function ReportsPage() {
 
   // Reset analysis when evaluation changes
   useEffect(() => {
-    setAnalysis(null);
-    setAnalysisError(null);
-  }, [evaluationId]);
+    resetAnalysis();
+  }, [evaluationId, resetAnalysis]);
 
   const handleGenerateAnalysis = () => {
-    if (!selectedPatient || !selectedEvaluation) return;
-
-    setLoadingAnalysis(true);
-    setAnalysisError(null);
-
-    const apiKey = import.meta.env.VITE_GROQ_API_KEY || '';
-    const model = import.meta.env.VITE_AI_MODEL || 'llama-3.1-8b-instant';
-
-    const userPrompt = `Analise a seguinte avaliação clínica de ferida do paciente ${selectedPatient.name} realizada em ${selectedEvaluation.date}.
-Detalhes da ferida:
-- Local: ${selectedEvaluation.woundLocation}
-- Etiologia: ${selectedEvaluation.woundEtiology}
-- Dor: ${selectedEvaluation.painLevel}/10
-- Exsudato: ${selectedEvaluation.exudateAmount} (${selectedEvaluation.exudateType})
-- Bordas: ${selectedEvaluation.borderCharacteristics}
-- Pele perilesional: ${selectedEvaluation.periwoundSkin}
-- Timers T.I.M.E.R.S.:
-  * Tissue: ${selectedEvaluation.timers.tissue || 'Não informado'}
-  * Infection: ${selectedEvaluation.timers.infection || 'Não informado'}
-  * Moisture: ${selectedEvaluation.timers.moisture || 'Não informado'}
-  * Edge: ${selectedEvaluation.timers.edge || 'Não informado'}
-  * Repair: ${selectedEvaluation.timers.repair || 'Não informado'}
-  * Social: ${selectedEvaluation.timers.social || 'Não informado'}
-- Observações: ${selectedEvaluation.notes || 'Sem observações adicionais'}
-
-Por favor, gere um parecer clínico estruturado contendo:
-1. RESUMO CLÍNICO: Um resumo rápido da situação da lesão.
-2. PONTOS DE ATENÇÃO: Alertas sobre possíveis riscos (como dor elevada ou infecção).
-3. PROPOSTA DE CONDUTA (T.I.M.E.R.S.): Sugestões práticas de cuidados e curativos baseados na avaliação.`;
-
-    const systemInstruction = 'Você é um clínico especialista em estomaterapia e cicatrização de feridas crônicas.';
-
-    const runGroq = async () => {
-      if (!apiKey) throw new Error("Groq API key not set");
-      const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`
-        },
-        body: JSON.stringify({
-          model,
-          messages: [
-            { role: 'system', content: systemInstruction },
-            { role: 'user', content: userPrompt }
-          ]
-        })
-      });
-      if (!res.ok) throw new Error(`Groq status ${res.status}`);
-      const data = await res.json();
-      return data.choices?.[0]?.message?.content || '';
-    };
-
-    const runGemini = async () => {
-      const headers: HeadersInit = {
-        'Content-Type': 'application/json'
-      };
-      const localMode = import.meta.env.VITE_HEAL_ANALYZER_LOCAL_MODE === 'true';
-      if (!localMode) {
-        try {
-          const token = await getAccessToken();
-          headers['Authorization'] = `Bearer ${token}`;
-        } catch {
-          // Non-authenticated mode; proceed without token.
-        }
-      }
-      
-      const res = await fetch('/api/clinical/ai-chat', {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          message: `System instruction: ${systemInstruction}\n\nUser request: ${userPrompt}`,
-          conversation_id: 'report-analysis-' + selectedEvaluation.id,
-          context: {}
-        })
-      });
-      if (!res.ok) throw new Error(`Gemini status ${res.status}`);
-      const data = await res.json();
-      return data.response || '';
-    };
-
-    const generateCall = async () => {
-      if (selectedModel === 'gemini') {
-        return await runGemini();
-      } else if (selectedModel === 'groq') {
-        return await runGroq();
-      } else {
-        const results = await Promise.allSettled([runGroq(), runGemini()]);
-        const successful: { text: string; score: number }[] = [];
-        results.forEach(res => {
-          if (res.status === 'fulfilled' && res.value) {
-            const score = scoreResponse(res.value);
-            successful.push({ text: res.value, score });
-          }
-        });
-
-        if (successful.length === 0) {
-          throw new Error("Nenhum serviço de IA respondeu com sucesso.");
-        }
-
-        successful.sort((a, b) => b.score - a.score);
-        return successful[0].text;
-      }
-    };
-
-    generateCall()
-      .then(text => {
-        setAnalysis(text);
-      })
-      .catch(err => {
-        console.error(err);
-        setAnalysisError('Falha ao gerar análise. Verifique sua chave de API ou conexão.');
-      })
-      .finally(() => {
-        setLoadingAnalysis(false);
-      });
+    if (!selectedEvaluation) return;
+    ai.generate({
+      prompt: buildEvaluationAnalysisPrompt(selectedEvaluation),
+      conversationId: `report-analysis-${selectedEvaluation.id}`
+    });
   };
 
   const handleExportLatex = () => {
@@ -574,13 +438,22 @@ Por favor, gere um parecer clínico estruturado contendo:
             onChange={event => setEvaluationId(event.target.value)}
           />
           <div className="flex flex-col gap-1 bg-transparent">
-            <label className="text-[11px] font-bold text-heal-muted dark:text-zinc-500 uppercase tracking-wider mb-1">Modelo de IA</label>
+            <span className="text-[11px] font-bold text-heal-muted dark:text-zinc-500 uppercase tracking-wider mb-1">Origem da análise de IA</span>
             <ModelSelector
-              value={selectedModel}
-              onChange={setSelectedModel}
+              value={ai.source}
+              onChange={value => ai.setSource(value as AnalysisSource)}
               align="left"
               className="w-full"
             />
+            {ai.source === 'byok' ? (
+              <button
+                type="button"
+                onClick={ai.openProviderDialog}
+                className="self-start text-xs font-bold text-heal-blue underline-offset-2 hover:underline"
+              >
+                {ai.providerConfig ? 'Conta de IA' : 'Conectar conta de IA'}
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -592,8 +465,8 @@ Por favor, gere um parecer clínico estruturado contendo:
               evaluation={selectedEvaluation}
               profile={profile}
               analysis={analysis}
-              loadingAnalysis={loadingAnalysis}
-              analysisError={analysisError}
+              loadingAnalysis={ai.loading}
+              analysisError={ai.error}
               onGenerateAnalysis={handleGenerateAnalysis}
               includeAi={includeAi}
             />
@@ -602,6 +475,7 @@ Por favor, gere um parecer clínico estruturado contendo:
           )}
         </div>
       </div>
+      <AiAnalysisDialogs analysis={ai} />
     </div>
   );
 }

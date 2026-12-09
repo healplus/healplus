@@ -38,9 +38,8 @@ Os ambientes não compartilham projeto Supabase, credenciais, buckets ou dados.
    sem uma tarefa aprovada de anonimização irreversível.
 3. **Credenciais separadas:** cada ambiente define `VITE_SUPABASE_URL`,
    `VITE_SUPABASE_ANON_KEY` e `VITE_CLINICAL_API_URL` próprios. Nunca versionar `.env`, chave
-   `service_role`, senha de banco ou token privado. `VITE_GROQ_API_KEY` fica
-   vazia em todos os ambientes (veja as pendências em
-   [segurança e privacidade](security-and-privacy.md#pendências-conhecidas)).
+   `service_role`, senha de banco ou token privado. Nenhum ambiente define chave
+   de provedor de IA: o frontend usa somente a conta da própria pessoa (BYOK).
 4. **Build separado:** variáveis `VITE_*` entram no bundle. Gere um build novo
    para cada ambiente; não reaproveite um artefato compilado com outra URL do
    Supabase.

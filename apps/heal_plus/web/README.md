@@ -79,7 +79,7 @@ Os testes cobrem:
 
 - Cada usuário acessa somente seus dados vinculados ao `uid` do Supabase.
 - O frontend envia o token de sessão Supabase aos endpoints clínicos, e o backend valida esse token com o Supabase Auth do mesmo ambiente. Teste a integração com o projeto Supabase de cada ambiente antes de produção.
-- Não configure `VITE_GROQ_API_KEY` em nenhum ambiente: variáveis `VITE_*` entram no bundle público. Veja as pendências em [segurança e privacidade](docs/security-and-privacy.md#pendências-conhecidas).
+- Não há chave de IA do projeto no frontend. O chat e as análises generativas de relatórios, comparação e Heal Analyzer usam a conta de IA da própria pessoa (BYOK), guardada só no `sessionStorage` e isolada por usuário. Cada envio externo exige autorização explícita. Veja [segurança e privacidade](docs/security-and-privacy.md#análises-generativas).
 - Fotografias clínicas são reencodadas, recebem nome aleatório, ficam no bucket privado `wound-images` e são lidas por URL assinada temporária.
 - Upload limitado a JPEG, PNG ou WebP e a 10 MB no cliente e no bucket.
 - Segredos não ficam no repositório.
