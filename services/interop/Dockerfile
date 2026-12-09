@@ -4,6 +4,7 @@
 #   docker build --target gateway       -t heal/interop-gateway .
 #   docker build --target internal-jobs -t heal/internal-jobs .
 #   docker build --target ml-worker     -t heal/ml-worker .
+#   docker build --target clinical-api  -t heal/clinical-api .
 
 FROM maven:3.9-eclipse-temurin-21 AS build
 WORKDIR /src
@@ -37,4 +38,14 @@ ENTRYPOINT ["java", "-jar", "/app/app.jar"]
 FROM runtime AS ml-worker
 COPY --from=build /src/heal-ml-worker/target/heal-ml-worker-0.1.0-SNAPSHOT.jar /app/app.jar
 USER 10001:10001
+ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+
+# Clinical API for the web app (/api/v1). TeX covers the packages of the report template
+# (graphicx, hyperref, xcolor, babel-portuguese, T1 fonts); pdflatex runs without shell escape.
+FROM runtime AS clinical-api
+RUN apt-get update   && apt-get install -y --no-install-recommends texlive-latex-base texlive-latex-recommended      texlive-fonts-recommended texlive-lang-portuguese   && rm -rf /var/lib/apt/lists/*
+COPY --from=build /src/heal-clinical-api/target/heal-clinical-api-0.1.0-SNAPSHOT.jar /app/app.jar
+USER 10001:10001
+ENV HOST=0.0.0.0 PORT=5000
+EXPOSE 5000
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

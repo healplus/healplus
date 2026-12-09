@@ -165,6 +165,27 @@ services:
       AWS_SECRET_ACCESS_KEY: ${HEAL_STORAGE_SECRET_KEY}
       AWS_REGION: us-east-1
 
+  # Clinical API used by the web app (/api/v1), Java port of the Flask API. Opt-in profile while
+  # the Python API is still the default; it needs egress to Supabase and Gemini, so it sits on the
+  # edge network and is published on loopback only.
+  clinical-api:
+    profiles: ["java-clinical-api"]
+    build: { <<: *java-build, target: clinical-api }
+    networks: [edge, internal]
+    ports:
+      - "127.0.0.1:5000:5000"
+    depends_on:
+      postgres: { condition: service_healthy }
+      gateway: { condition: service_started }
+    environment:
+      HEAL_AUDIT_DB_URL: jdbc:postgresql://postgres:5432/heal_gateway
+      HEAL_AUDIT_DB_USER: heal_gateway
+      HEAL_AUDIT_DB_PASSWORD: ${HEAL_GATEWAY_DB_PASSWORD}
+      SUPABASE_URL: ${SUPABASE_URL:-}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      CLINICAL_API_ALLOWED_ORIGIN: ${CLINICAL_API_ALLOWED_ORIGIN:-http://localhost:3000}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+
   # Java port of the ML worker. Opt-in profile, and only after the analyzer is ported: never run
   # it together with the Python ml-worker above against the same FHIR store.
   ml-worker-java:
