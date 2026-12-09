@@ -55,7 +55,22 @@ public class PdfCompiler {
             .directory(workdir.toFile())
             .redirectErrorStream(true)
             .redirectOutput(ProcessBuilder.Redirect.DISCARD);
+        // Only what TeX needs: the JVM environment holds database and provider secrets, and
+        // kpathsea expands $VAR inside file names.
         Map<String, String> environment = builder.environment();
+        String path = environment.get("PATH");
+        String systemRoot = environment.get("SystemRoot");
+        environment.clear();
+        if (path != null) {
+          environment.put("PATH", path);
+        }
+        if (systemRoot != null) {
+          environment.put("SystemRoot", systemRoot);
+        }
+        // The runtime user has no home directory; caches go to the private work directory.
+        environment.put("HOME", workdir.toString());
+        environment.put("TEXMFVAR", workdir.resolve(".texmf-var").toString());
+        environment.put("TEXMFCACHE", workdir.resolve(".texmf-cache").toString());
         environment.put("openin_any", "p");
         environment.put("openout_any", "p");
         environment.put("TEXMFOUTPUT", workdir.toString());

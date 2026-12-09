@@ -30,7 +30,7 @@ public class SecurityEvents {
           "heal-clinical-api",
           action,
           "security_boundary",
-          targetId,
+          targetId.length() > 180 ? targetId.substring(0, 180) : targetId,
           null,
           null,
           requestId,
