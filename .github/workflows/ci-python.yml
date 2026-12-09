@@ -97,6 +97,7 @@ jobs:
             tests/test_supabase_client.py \
             tests/test_negative_authorization.py \
             tests/test_runtime_profiles.py \
+            tests/test_ai_analysis_route.py \
             -q \
             --cov=apps \
             --cov=packages \

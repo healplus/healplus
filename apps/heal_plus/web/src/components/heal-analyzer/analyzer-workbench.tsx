@@ -898,8 +898,7 @@ function ClinicalResultPanel({
   const handleGenerateAiAnalysis = () => {
     if (!analysis) return;
     generateAi({
-      prompt: buildAnalyzerInterpretationPrompt(analysis),
-      conversationId: `analyzer-analysis-${analysis.createdAt || Date.now()}`
+      prompt: buildAnalyzerInterpretationPrompt(analysis)
     });
   };
 
@@ -910,8 +909,7 @@ function ClinicalResultPanel({
     setResultTab('neural');
     if (aiSource === 'server') {
       generateAi({
-        prompt: buildAnalyzerInterpretationPrompt(analysis),
-        conversationId: `analyzer-analysis-${analysis.createdAt || Date.now()}`
+        prompt: buildAnalyzerInterpretationPrompt(analysis)
       });
     }
     // Depende só da análise: trocar a origem não reenvia o mesmo resultado.

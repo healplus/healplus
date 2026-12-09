@@ -19,8 +19,6 @@ export type AnalysisSource = 'server' | 'byok';
 
 export interface AnalysisRequest {
   prompt: string;
-  /** Identificador técnico da conversa no serviço do Heal+; nunca enviado ao provedor externo. */
-  conversationId: string;
 }
 
 export interface ClinicalAiAnalysis {
@@ -103,12 +101,7 @@ export function useClinicalAiAnalysis(userId: string | null | undefined): Clinic
   const generate = useCallback((request: AnalysisRequest) => {
     if (source === 'server') {
       run(
-        signal => requestServerAnalysis({
-          prompt: request.prompt,
-          systemPrompt: CLINICAL_ANALYSIS_SYSTEM_PROMPT,
-          conversationId: request.conversationId,
-          signal
-        }),
+        signal => requestServerAnalysis({ prompt: request.prompt, signal }),
         () => SERVER_ANALYSIS_FAILURE
       );
       return;

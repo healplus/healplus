@@ -6,7 +6,8 @@ import {
   buildComparisonAnalysisPrompt,
   buildEvaluationAnalysisPrompt,
   clinicalText,
-  CLINICAL_ANALYSIS_SYSTEM_PROMPT
+  CLINICAL_ANALYSIS_SYSTEM_PROMPT,
+  MAX_ANALYSIS_PROMPT_CHARS
 } from '../../features/ai-analysis/analysisPrompts';
 import { SERVER_ANALYSIS_FAILURE } from '../../features/ai-analysis/serverAnalysis';
 import { useClinicalAiAnalysis } from '../../features/ai-analysis/useClinicalAiAnalysis';
@@ -96,6 +97,49 @@ describe('clinical AI analysis prompts', () => {
   });
 });
 
+describe('clinical AI analysis prompt size', () => {
+  it('stays under the server limit even with every free-text field at its cap', () => {
+    const long = 'x'.repeat(5000);
+    const filled = evaluation({
+      woundLocation: long,
+      woundEtiology: long,
+      exudateAmount: long,
+      exudateType: long,
+      borderCharacteristics: long,
+      periwoundSkin: long,
+      notes: long,
+      timers: { tissue: long, infection: long, moisture: long, edge: long, repair: long, social: long }
+    });
+    const crowdedAnalyzer = {
+      ...analyzerResult,
+      clinicalContext: { woundRegion: long, painLevel: 5, exudate: long },
+      imageQuality: { status: long, score: 82 },
+      tissueClassification: { classes: Array.from({ length: 50 }, () => ({ label: long, percentage: 0.1 })) },
+      visualFindings: { tissueHints: [long] },
+      alerts: Array.from({ length: 50 }, () => ({ severity: long, title: long, message: long })),
+      recommendations: [long]
+    } as unknown as ClinicalAnalysisResult;
+
+    for (const prompt of [
+      buildEvaluationAnalysisPrompt(filled),
+      buildComparisonAnalysisPrompt(filled, filled, 10, 8),
+      buildAnalyzerInterpretationPrompt(crowdedAnalyzer)
+    ]) {
+      expect(prompt.length).toBeLessThan(MAX_ANALYSIS_PROMPT_CHARS);
+    }
+  });
+
+  it('refuses to send an oversized prompt to the Heal+ service', async () => {
+    const fetchImpl = vi.fn();
+    const { requestServerAnalysis } = await import('../../features/ai-analysis/serverAnalysis');
+
+    await expect(
+      requestServerAnalysis({ prompt: 'x'.repeat(MAX_ANALYSIS_PROMPT_CHARS + 1), fetchImpl })
+    ).rejects.toThrow(SERVER_ANALYSIS_FAILURE);
+    expect(fetchImpl).not.toHaveBeenCalled();
+  });
+});
+
 describe('useClinicalAiAnalysis', () => {
   const fetchMock = vi.fn();
 
@@ -113,20 +157,22 @@ describe('useClinicalAiAnalysis', () => {
     fetchMock.mockResolvedValue(jsonResponse({ response: 'Parecer do serviço' }));
     const { result } = renderHook(() => useClinicalAiAnalysis('user-a'));
 
-    act(() => result.current.generate({ prompt: 'dados', conversationId: 'report-analysis-1' }));
+    act(() => result.current.generate({ prompt: 'dados' }));
 
     await waitFor(() => expect(result.current.result).toContain('Parecer do serviço'));
     expect(result.current.result).toContain(CLINICAL_AI_REVIEW_NOTICE);
     const [url, request] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(url).toBe('/api/clinical/ai-chat');
+    expect(url).toBe('/api/clinical/ai-analysis');
     expect(request.headers).toMatchObject({ Authorization: 'Bearer supabase-session-token' });
+    // Só o prompt: a instrução de sistema é do servidor e nada vai para o histórico do chat.
+    expect(JSON.parse(String(request.body))).toEqual({ prompt: 'dados' });
   });
 
   it('reports a generic message when the Heal+ service fails', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ error: 'stack trace with dados' }, 500));
     const { result } = renderHook(() => useClinicalAiAnalysis('user-a'));
 
-    act(() => result.current.generate({ prompt: 'dados', conversationId: 'c' }));
+    act(() => result.current.generate({ prompt: 'dados' }));
 
     await waitFor(() => expect(result.current.error).toBe(SERVER_ANALYSIS_FAILURE));
   });
@@ -135,7 +181,7 @@ describe('useClinicalAiAnalysis', () => {
     const { result } = renderHook(() => useClinicalAiAnalysis('user-a'));
 
     act(() => result.current.setSource('byok'));
-    act(() => result.current.generate({ prompt: 'dados', conversationId: 'c' }));
+    act(() => result.current.generate({ prompt: 'dados' }));
 
     expect(result.current.providerDialogOpen).toBe(true);
     expect(result.current.providerConfig).toBeNull();
@@ -147,7 +193,7 @@ describe('useClinicalAiAnalysis', () => {
     const { result } = renderHook(() => useClinicalAiAnalysis('user-a'));
 
     act(() => result.current.setSource('byok'));
-    act(() => result.current.generate({ prompt: 'dados', conversationId: 'c' }));
+    act(() => result.current.generate({ prompt: 'dados' }));
     expect(result.current.pendingTransmission).not.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
 
@@ -162,7 +208,7 @@ describe('useClinicalAiAnalysis', () => {
     const { result } = renderHook(() => useClinicalAiAnalysis('user-a'));
 
     act(() => result.current.setSource('byok'));
-    act(() => result.current.generate({ prompt: 'achados sem identificação', conversationId: 'report-analysis-1' }));
+    act(() => result.current.generate({ prompt: 'achados sem identificação' }));
     act(() => result.current.confirmTransmission());
 
     await waitFor(() => expect(result.current.result).toContain('Parecer BYOK'));
@@ -185,7 +231,7 @@ describe('useClinicalAiAnalysis', () => {
     const { result } = renderHook(() => useClinicalAiAnalysis('user-a'));
 
     act(() => result.current.setSource('byok'));
-    act(() => result.current.generate({ prompt: 'achados sigilosos', conversationId: 'c' }));
+    act(() => result.current.generate({ prompt: 'achados sigilosos' }));
     act(() => result.current.confirmTransmission());
 
     await waitFor(() => expect(result.current.error).toBeTruthy());
@@ -201,10 +247,10 @@ describe('useClinicalAiAnalysis', () => {
       initialProps: { userId: 'user-a' as string | null }
     });
 
-    act(() => result.current.generate({ prompt: 'dados', conversationId: 'c' }));
+    act(() => result.current.generate({ prompt: 'dados' }));
     await waitFor(() => expect(result.current.result).toContain('Parecer de A'));
     act(() => result.current.setSource('byok'));
-    act(() => result.current.generate({ prompt: 'dados', conversationId: 'c' }));
+    act(() => result.current.generate({ prompt: 'dados' }));
     expect(result.current.providerConfig?.apiKey).toBe(USER_KEY);
 
     rerender({ userId: 'user-b' });
@@ -214,7 +260,7 @@ describe('useClinicalAiAnalysis', () => {
     expect(result.current.pendingTransmission).toBeNull();
 
     rerender({ userId: null });
-    act(() => result.current.generate({ prompt: 'dados', conversationId: 'c' }));
+    act(() => result.current.generate({ prompt: 'dados' }));
     expect(result.current.error).toContain('Entre novamente');
   });
 });

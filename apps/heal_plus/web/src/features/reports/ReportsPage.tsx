@@ -264,8 +264,7 @@ export function ReportsPage() {
   const handleGenerateAnalysis = () => {
     if (!selectedEvaluation) return;
     ai.generate({
-      prompt: buildEvaluationAnalysisPrompt(selectedEvaluation),
-      conversationId: `report-analysis-${selectedEvaluation.id}`
+      prompt: buildEvaluationAnalysisPrompt(selectedEvaluation)
     });
   };
 

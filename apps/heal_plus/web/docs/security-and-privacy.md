@@ -135,9 +135,11 @@ não devem ser copiados para ambientes inferiores.
 Relatórios, comparação e Heal Analyzer usam `features/ai-analysis`, com duas
 origens:
 
-- **Assistente Heal+:** o serviço clínico do backend (`/api/clinical/ai-chat`),
+- **Assistente Heal+:** o serviço clínico do backend (`/api/clinical/ai-analysis`),
   chamado com a sessão Supabase da pessoa. É a origem padrão e a única que o
-  Heal Analyzer executa automaticamente.
+  Heal Analyzer executa automaticamente. O servidor aplica a própria instrução
+  de sistema, aceita prompts de até 16.000 caracteres e não grava nada no
+  histórico do chat.
 - **Minha conta de IA:** a credencial BYOK configurada pela própria pessoa,
   a mesma do chat. Ela fica só no `sessionStorage`, isolada por usuário, e
   vai somente ao endpoint do provedor escolhido. Cada envio abre uma

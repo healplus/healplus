@@ -319,6 +319,16 @@ class AIChatContextPayload(StrictPayloadModel):
         return _validate_identifier(value, "patient_id")
 
 
+# Keep in sync with MAX_ANALYSIS_PROMPT_CHARS in the web analysisPrompts.ts.
+AI_ANALYSIS_MAX_PROMPT_CHARS = 16_000
+
+
+class AIAnalysisPayload(StrictPayloadModel):
+    """Single-shot generative analysis; the system instruction is fixed by the server."""
+
+    prompt: str = Field(min_length=1, max_length=AI_ANALYSIS_MAX_PROMPT_CHARS)
+
+
 class AIChatPayload(StrictPayloadModel):
     message: str = Field(min_length=1, max_length=4000)
     conversation_id: str | None = Field(default=None, max_length=80)
