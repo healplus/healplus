@@ -292,7 +292,7 @@ class HEALPlatform:
             "timestamp": datetime.now().isoformat(),
         }
 
-    def run_dashboard(self, host: str = "0.0.0.0", port: int = 5000, debug: bool = False):
+    def run_dashboard(self, host: str = "127.0.0.1", port: int = 5000, debug: bool = False):
         """Inicia dashboard web clínico"""
         dashboard = self._modules.get("dashboard")
         if not dashboard:
@@ -389,7 +389,7 @@ Modos disponíveis:
     )
     parser.add_argument("--input", "-i", help="Caminho da imagem para análise")
     parser.add_argument("--port", "-p", type=int, default=5000, help="Porta do dashboard")
-    parser.add_argument("--host", default="0.0.0.0", help="Host do dashboard")
+    parser.add_argument("--host", default="127.0.0.1", help="Host do dashboard (padrão: somente esta máquina)")
     parser.add_argument("--debug", action="store_true", help="Modo debug")
     parser.add_argument("--query", "-q", help="Pergunta clínica (modo query)")
 

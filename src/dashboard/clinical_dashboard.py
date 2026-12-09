@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Mapping, Optional
 
 from loguru import logger
+from packages.shared.runtime import checked_dev_server_binding
 from packages.shared.security import (
     current_user,
     current_user_required,
@@ -200,8 +201,9 @@ class ClinicalDashboard:
         self.app = app
         return app
 
-    def run(self, host: str = "0.0.0.0", port: int = 5000, debug: bool = False):
+    def run(self, host: str = "127.0.0.1", port: int = 5000, debug: bool = False):
         """Inicia o servidor do dashboard"""
+        host = checked_dev_server_binding(host, debug)
         if self.app is None:
             self.create_app()
         if self.app:

@@ -58,6 +58,11 @@ npm install
 npm run dev
 ```
 
+O servidor de desenvolvimento escuta somente em `127.0.0.1`. Para testar em outro
+aparelho da rede, rode `npm run dev -- --host 0.0.0.0` só com a API exigindo
+autenticação: o `heal_web_launcher.py` desliga a autenticação e por isso nunca
+deve ser exposto à rede.
+
 Abra `http://127.0.0.1:5173`.
 
 ## Testes

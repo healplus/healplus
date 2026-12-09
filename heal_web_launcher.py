@@ -16,6 +16,10 @@ FRONTEND_DIR = REPO_ROOT / "apps" / "heal_plus" / "web"
 BACKEND_HOST = "127.0.0.1"
 BACKEND_PORT = 5000
 FRONTEND_HOST = "localhost"
+# The launcher disables API authentication for single-user local use, so both
+# servers must stay on loopback: a LAN-reachable Vite proxy would hand every
+# visitor admin access to the local clinical database. The frontend host comes
+# from the `dev` script in package.json (127.0.0.1); never add --host here.
 FRONTEND_PORT = 3000
 ANALYZER_URL = f"http://{FRONTEND_HOST}:{FRONTEND_PORT}/analyzer"
 BACKEND_HEALTH_URL = f"http://{BACKEND_HOST}:{BACKEND_PORT}/health"
@@ -93,8 +97,6 @@ def _start_frontend() -> subprocess.Popen[bytes]:
         "run",
         "dev",
         "--",
-        "--host",
-        "0.0.0.0",
         "--port",
         str(FRONTEND_PORT),
     ]
