@@ -93,6 +93,18 @@ public class SupabaseClient {
     return rows == null ? JSON.createArrayNode() : rows;
   }
 
+  /**
+   * Inserts one row with the caller's token. With {@code onConflict} a row that collides with that
+   * unique constraint is skipped and the answer is an empty array, which lets the caller tell a
+   * concurrent duplicate from a failure.
+   */
+  public JsonNode insert(String token, String table, Map<String, ?> row, String onConflict) {
+    Map<String, String> query = onConflict == null ? Map.of() : Map.of("on_conflict", onConflict);
+    String prefer = onConflict == null ? "return=representation" : "return=representation,resolution=ignore-duplicates";
+    JsonNode rows = send(token, "POST", "/rest/v1/" + table, query, row, Map.of("Prefer", prefer));
+    return rows == null ? JSON.createArrayNode() : rows;
+  }
+
   /** Deletes the rows RLS lets the caller delete and returns them. */
   public JsonNode delete(String token, String table, Map<String, String> query) {
     return send(token, "DELETE", "/rest/v1/" + table, query, null, Map.of("Prefer", "return=representation"));
