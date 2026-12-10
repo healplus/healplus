@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Camera, PenLine, ScanLine, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useState, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, type Resolver } from 'react-hook-form';
 
 import { EvaluationStepper } from '../../components/evaluations/EvaluationStepper';
 import { TimersStructuredSection, defaultTimersDraft, type TimersDraft } from '../../components/evaluations/TimersStructuredSection';
@@ -145,7 +145,7 @@ export function EvaluationForm({ patients, defaultPatientId, onCancel, onSubmit 
     trigger,
     setValue,
     formState: { errors, isSubmitting }
-  } = useForm<EvaluationFormValues>({ resolver: zodResolver(evaluationSchema), defaultValues });
+  } = useForm<EvaluationFormValues>({ resolver: zodResolver(evaluationSchema) as Resolver<EvaluationFormValues>, defaultValues });
 
   const selectedPatientId = watch('patientId');
   const woundLocation = watch('woundLocation');

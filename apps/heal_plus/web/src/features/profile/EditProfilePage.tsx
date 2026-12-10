@@ -10,6 +10,7 @@ import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/input';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { profileSchema, type ProfileFormValues, updateProfileData, uploadProfilePhoto } from './profileService';
+import type { z } from 'zod';
 
 export function EditProfilePage() {
   const { user, profile } = useAuth();
@@ -20,7 +21,7 @@ export function EditProfilePage() {
     reset,
     handleSubmit,
     formState: { errors, isSubmitting }
-  } = useForm<ProfileFormValues>({
+  } = useForm<z.input<typeof profileSchema>, unknown, ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: { displayName: '', email: '', professionalArea: '', clinicName: '', phone: '' }
   });

@@ -7,6 +7,7 @@ import { Input } from '../../components/ui/input';
 import { Textarea } from '../../components/ui/textarea';
 import type { Patient } from '../../lib/types';
 import { patientSchema, type PatientFormValues } from './patientSchema';
+import type { z } from 'zod';
 
 interface PatientFormProps {
   patient?: Patient | null;
@@ -29,7 +30,7 @@ export function PatientForm({ patient, onSubmit, onCancel }: PatientFormProps) {
     reset,
     handleSubmit,
     formState: { errors, isSubmitting }
-  } = useForm<PatientFormValues>({ resolver: zodResolver(patientSchema), defaultValues });
+  } = useForm<z.input<typeof patientSchema>, unknown, PatientFormValues>({ resolver: zodResolver(patientSchema), defaultValues });
 
   useEffect(() => {
     reset(

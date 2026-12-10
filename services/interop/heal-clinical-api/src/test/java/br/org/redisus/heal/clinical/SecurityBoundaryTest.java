@@ -106,7 +106,8 @@ class SecurityBoundaryTest {
             .header("Access-Control-Request-Method", "POST")
             .header("Access-Control-Request-Headers", "authorization,content-type"))
         .andExpect(status().isOk())
-        .andExpect(header().string("Access-Control-Allow-Origin", "https://app.heal.test"));
+        .andExpect(header().string("Access-Control-Allow-Origin", "https://app.heal.test"))
+        .andExpect(header().doesNotExist("Access-Control-Allow-Credentials"));
     mvc.perform(options("/api/v1/ai-chat").header("Origin", "https://evil.test")
             .header("Access-Control-Request-Method", "POST"))
         .andExpect(status().isForbidden());

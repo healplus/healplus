@@ -19,7 +19,7 @@ export const evaluationSchema = z.object({
   painLevel: z.preprocess(
     value => (value === '' || value === null || value === undefined ? undefined : value),
     z.coerce
-      .number({ required_error: 'Informe a dor de 0 a 10.', invalid_type_error: 'Informe a dor de 0 a 10.' })
+      .number({ error: 'Informe a dor de 0 a 10.' })
       .int('A dor deve ser um número inteiro de 0 a 10.')
       .min(0, 'A dor deve estar entre 0 e 10.')
       .max(10, 'A dor deve estar entre 0 e 10.')

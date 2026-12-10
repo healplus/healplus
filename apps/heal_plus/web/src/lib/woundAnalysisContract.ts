@@ -35,7 +35,7 @@ const executionSchema = z
     mode: z.enum(['model_assisted', 'deterministic_fallback']),
     degraded: z.boolean(),
     processing_time_ms: z.number().min(0),
-    component_status: z.record(z.object({ status: z.string(), reason_code: z.string() }).passthrough()),
+    component_status: z.record(z.string(), z.object({ status: z.string(), reason_code: z.string() }).passthrough()),
     fallback_reason_codes: z.array(z.string()),
     warnings: z.array(z.string()),
   })
@@ -55,7 +55,7 @@ const inferenceSchema = z
     etiology_label: z.string().optional(),
     confidence: z.number().min(0).max(1),
     confidence_status: z.enum(['available', 'unavailable_no_learned_model']).optional(),
-    tissue_percentages: z.record(z.number().min(0).max(100)),
+    tissue_percentages: z.record(z.string(), z.number().min(0).max(100)),
     wound_area_cm2: z.number().min(0),
     wound_area_status: z.enum(['measured', 'unavailable_no_scale']).optional(),
     fallback_used: z.boolean(),
@@ -104,13 +104,13 @@ export const woundAnalysisResultSchema = z
         recommendations: z.array(z.string()),
       })
       .passthrough(),
-    metadata: z.record(z.unknown()),
+    metadata: z.record(z.string(), z.unknown()),
     links: z.object({ self: z.string(), capabilities: z.string() }).passthrough(),
     visuals: z.object({ detection: visualSchema, segmentation: visualSchema, combined: visualSchema, attention: visualSchema }),
     primary_tissue: z.string().optional(),
     primary_justification: z.string().optional(),
     health_score: z.number().min(0).max(100).optional(),
-    border_analysis: z.record(z.unknown()).nullable().optional(),
+    border_analysis: z.record(z.string(), z.unknown()).nullable().optional(),
   })
   .passthrough()
   .superRefine((result, context) => {

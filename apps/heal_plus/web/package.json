@@ -27,7 +27,7 @@
   },
   "dependencies": {
     "@headlessui/react": "^2.2.10",
-    "@hookform/resolvers": "^3.10.0",
+    "@hookform/resolvers": "^5.9.2",
     "@supabase/supabase-js": "2.120.0",
     "date-fns": "^3.6.0",
     "framer-motion": "^12.43.0",
@@ -36,7 +36,7 @@
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.93.0",
     "react-router": "^8.5.4",
-    "zod": "^3.24.1"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
