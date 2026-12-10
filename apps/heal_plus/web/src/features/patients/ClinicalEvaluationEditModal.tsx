@@ -18,7 +18,7 @@ interface ClinicalEvaluationEditModalProps {
   error?: string;
   saving?: boolean;
   onClose: () => void;
-  onSave: (values: EvaluationFormValues, images: ImageDraft[]) => Promise<void>;
+  onSave: (values: EvaluationFormValues, images: ImageDraft[], reason: string) => Promise<void>;
 }
 
 interface EditDraft {
@@ -34,6 +34,8 @@ interface EditDraft {
   comorbidities: string[];
   medications: string[];
   notes: string;
+  carePlan: string;
+  correctionReason: string;
 }
 
 const defaultTimers = {
@@ -58,7 +60,9 @@ function draftFromEvaluation(evaluation: Evaluation): EditDraft {
     infectionSigns: evaluation.infectionSigns || [],
     comorbidities: evaluation.comorbidities || [],
     medications: evaluation.medications || [],
-    notes: evaluation.notes || ''
+    notes: evaluation.notes || '',
+    carePlan: evaluation.carePlan || '',
+    correctionReason: ''
   };
 }
 
@@ -75,6 +79,7 @@ function createDraftId() {
 function existingImageDraft(image: WoundImage): ImageDraft {
   return {
     id: image.id,
+    existingImage: image,
     previewURL: image.downloadURL,
     fileName: image.fileName,
     contentType: image.contentType,
@@ -92,7 +97,7 @@ function imageDraftsForSave(evaluation: Evaluation, replacementImage: File | nul
 
   const [firstImage, ...remainingImages] = existingDrafts;
   const replacementDraft: ImageDraft = {
-    id: firstImage?.id || createDraftId(),
+    id: createDraftId(),
     file: replacementImage,
     previewURL,
     fileName: replacementImage.name,
@@ -110,11 +115,12 @@ function imageDraftsForSave(evaluation: Evaluation, replacementImage: File | nul
 function validationErrors(draft: EditDraft) {
   const errors: Partial<Record<keyof EditDraft, string>> = {};
   const painLevel = Number(draft.painLevel);
+  if (draft.correctionReason.trim().length < 3) errors.correctionReason = 'Informe o motivo da correção.';
 
   if (!draft.date) errors.date = 'Informe a data da avaliação.';
   if (draft.woundLocation.trim().length < 2) errors.woundLocation = 'Informe a região da ferida.';
   if (draft.woundEtiology.trim().length < 2) errors.woundEtiology = 'Informe o tipo de lesão.';
-  if (!Number.isFinite(painLevel) || painLevel < 0 || painLevel > 10) errors.painLevel = 'Informe um nível de dor entre 0 e 10.';
+  if (!draft.painLevel.trim() || !Number.isInteger(painLevel) || painLevel < 0 || painLevel > 10) errors.painLevel = 'Informe um nível de dor entre 0 e 10.';
   if (!draft.exudateAmount) errors.exudateAmount = 'Informe a quantidade de exsudato.';
   if (!draft.exudateType) errors.exudateType = 'Informe o tipo de exsudato.';
 
@@ -158,7 +164,7 @@ export function ClinicalEvaluationEditModal({
   const previewURL = replacementPreviewURL || evaluation.images[0]?.downloadURL || '';
   const previewRois = replacementPreviewURL ? [] : evaluation.images[0]?.rois || [];
 
-  const updateDraft = (field: keyof EditDraft, value: any) => {
+  const updateDraft = <Field extends keyof EditDraft>(field: Field, value: EditDraft[Field]) => {
     setDraft(current => (current ? { ...current, [field]: value } : current));
     setErrors(current => ({ ...current, [field]: undefined }));
   };
@@ -193,10 +199,12 @@ export function ClinicalEvaluationEditModal({
       timers: evaluation.timers || defaultTimers,
       comorbidities: draft.comorbidities,
       medications: draft.medications,
-      notes: draft.notes.trim()
+      notes: draft.notes.trim(),
+      carePlan: draft.carePlan.trim(),
+      signature: evaluation.signature
     };
 
-    await onSave(values, imageDraftsForSave(evaluation, replacementImage, replacementPreviewURL));
+    await onSave(values, imageDraftsForSave(evaluation, replacementImage, replacementPreviewURL), draft.correctionReason.trim());
   };
 
   return (
@@ -216,13 +224,13 @@ export function ClinicalEvaluationEditModal({
                 </div>
               )}
             </div>
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-heal-line bg-white px-3 py-2 text-sm font-bold text-heal-blue transition hover:border-heal-blue hover:bg-heal-softBlue dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-blue-950/30">
+            <label className="focus-within:ring-2 focus-within:ring-heal-blue flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-heal-line bg-white px-3 py-2 text-sm font-bold text-heal-blue transition hover:border-heal-blue hover:bg-heal-softBlue dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-blue-950/30">
               <Upload className="h-4 w-4" />
               Substituir imagem
               <input
                 type="file"
                 accept="image/*"
-                className="hidden"
+                className="sr-only"
                 onChange={event => setReplacementImage(event.target.files?.[0] || null)}
               />
             </label>
@@ -370,6 +378,21 @@ export function ClinicalEvaluationEditModal({
             />
           </div>
         </div>
+
+        <Textarea
+          label="Plano de cuidado"
+          value={draft.carePlan}
+          maxLength={2000}
+          onChange={event => updateDraft('carePlan', event.target.value)}
+        />
+        <Input
+          label="Motivo da correção"
+          value={draft.correctionReason}
+          maxLength={300}
+          required
+          error={errors.correctionReason}
+          onChange={event => updateDraft('correctionReason', event.target.value)}
+        />
 
         {error ? (
           <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">

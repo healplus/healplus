@@ -11,6 +11,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/input';
+import { Textarea } from '../../components/ui/textarea';
 import { Select } from '../../components/ui/Select';
 import { FORM_OPTIONS } from '../../lib/constants';
 import { todayISO } from '../../lib/date';
@@ -437,10 +438,10 @@ export function EvaluationForm({ patients, defaultPatientId, onSubmit }: Evaluat
             <Camera className="mx-auto h-9 w-9 text-heal-blue" />
             <p className="mt-3 text-sm font-black text-heal-ink dark:text-white">Arraste imagens da ferida ou envie pelo botão</p>
             <p className="mt-1 text-xs text-heal-muted dark:text-zinc-400">Somente imagens, limite configurável em VITE_MAX_IMAGE_UPLOAD_MB.</p>
-            <label className="mt-5 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-heal-blue px-4 py-2 text-sm font-bold text-slate-950 hover:bg-heal-blueDark">
+            <label className="focus-within:ring-2 focus-within:ring-heal-blue mt-5 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-heal-blue px-4 py-2 text-sm font-bold text-slate-950 hover:bg-heal-blueDark">
               <Upload className="h-4 w-4" />
               Enviar imagem
-              <input type="file" accept="image/*" multiple className="hidden" onChange={event => addFiles(event.target.files)} />
+              <input type="file" accept="image/*" multiple className="sr-only" onChange={event => addFiles(event.target.files)} />
             </label>
           </div>
 
@@ -492,6 +493,13 @@ export function EvaluationForm({ patients, defaultPatientId, onSubmit }: Evaluat
             As imagens serão enviadas ao Supabase Storage e as ROIs normalizadas ficarão salvas na avaliação.
           </div>
 
+          <Textarea
+            className="mt-5"
+            label="Plano de cuidado (opcional)"
+            maxLength={2000}
+            helperText="Registre a conduta definida pelo profissional. Você pode completá-la depois, pelo prontuário."
+            {...register('carePlan')}
+          />
           <div className="mt-5 rounded-2xl border border-heal-line p-4 dark:border-zinc-800">
             <label className="flex items-start gap-3" htmlFor="professional-review-confirmation">
               <input

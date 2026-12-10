@@ -99,6 +99,7 @@ export interface Evaluation {
   comorbidities: string[];
   medications: string[];
   notes: string;
+  carePlan?: string;
   images: WoundImage[];
   signature?: string;
   imageUploadStatus?: 'complete' | 'failed';
@@ -136,6 +137,8 @@ export interface ClinicalAnalysisResult {
   mode: ClinicalAnalysisMode;
   analysisVersion: string;
   roiVersion: string;
+  analyzerContractVersion?: string;
+  analyzerModelVersion?: string;
   canAnalyze: boolean;
   blockedReason?: string;
   execution?: {
@@ -251,6 +254,7 @@ export interface Appointment {
 }
 
 export interface ImageDraft {
+  existingImage?: WoundImage;
   id: string;
   file?: File;
   previewURL: string;

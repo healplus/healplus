@@ -117,6 +117,8 @@ export async function buildClinicalAnalysisResult(options: BuildClinicalAnalysis
     mode: options.mode,
     analysisVersion: HEAL_ANALYZER_ANALYSIS_VERSION,
     roiVersion: selectedRoiVersion,
+    analyzerContractVersion: pipeline.analyzerResult?.contract_version,
+    analyzerModelVersion: pipeline.analyzerResult?.model_version,
     canAnalyze: pipeline.canAnalyze,
     blockedReason: pipeline.blockedReason,
     execution: pipeline.analyzerResult?.execution

@@ -10,8 +10,21 @@ function normalize(value: string) {
     .trim();
 }
 
+export function sameWoundRegion(left: Evaluation, right: Evaluation) {
+  const region = normalize(left.woundLocation || '');
+  return Boolean(region && left.patientId === right.patientId && region === normalize(right.woundLocation || ''));
+}
+
+export function formatRecordedDimensions(tissue?: string) {
+  if (!tissue) return 'Não informadas em cm';
+  const dimensions = [...tissue.matchAll(/(?:^|\|)\s*(comprimento|largura|profundidade):\s*(\d+(?:[.,]\d+)?)\s*cm(?=\s*(?:\||$))/gi)];
+  return dimensions.length ? dimensions.map(([, label, value]) => `${label} ${value.replace('.', ',')} cm`).join(' · ') : 'Não informadas em cm';
+}
+
 function comparePain(current?: Evaluation | null, previous?: Evaluation | null): Evolution['painTrend'] {
   if (!current || !previous) return 'unknown';
+  // Missing or non-numeric pain is "unknown": NaN must not fall through to "stable".
+  if (!Number.isFinite(current.painLevel) || !Number.isFinite(previous.painLevel)) return 'unknown';
   const delta = current.painLevel - previous.painLevel;
   if (delta >= 2) return 'increased';
   if (delta <= -2) return 'decreased';
@@ -36,22 +49,37 @@ function compareRegion(current?: Evaluation | null, previous?: Evaluation | null
 
 function inferGeneralTrend(painTrend: Evolution['painTrend'], exudateTrend: Evolution['exudateTrend'], previous?: Evaluation | null): Evolution['generalTrend'] {
   if (!previous) return 'insufficient_data';
-  if (painTrend === 'increased' || exudateTrend === 'changed') return 'possible_worsening';
+  if (painTrend === 'increased') return 'possible_worsening';
   if (painTrend === 'decreased' && exudateTrend === 'stable') return 'possible_improvement';
   if (painTrend === 'stable' && exudateTrend === 'stable') return 'stable';
   return 'insufficient_data';
 }
 
+function timeOf(value?: string) {
+  if (!value) return Number.NaN;
+  return new Date(value).getTime();
+}
+
+/**
+ * The closest earlier assessment of the same wound region. A wound has no identifier in the data
+ * model, so the region is the only link: without a registered region, a valid date on both sides, or
+ * a match, there is no comparison. Returning another region's assessment would present a different
+ * wound as the same one.
+ */
 export function findPreviousRelatedAssessment(current: Evaluation | null, history: Evaluation[]) {
   if (!current) return null;
-  const currentTime = current.date ? new Date(current.date).getTime() : Number.POSITIVE_INFINITY;
-  const sameRegion = history
-    .filter(item => item.id !== current.id)
-    .filter(item => normalize(item.woundLocation) === normalize(current.woundLocation))
-    .filter(item => !item.date || new Date(item.date).getTime() <= currentTime)
-    .sort((left, right) => new Date(right.date || 0).getTime() - new Date(left.date || 0).getTime());
+  const region = normalize(current.woundLocation || '');
+  const currentTime = timeOf(current.date);
+  if (!region || Number.isNaN(currentTime)) return null;
 
-  return sameRegion[0] || history.filter(item => item.id !== current.id)[0] || null;
+  const candidates = history
+    .filter(item => item.id !== current.id)
+    .filter(item => sameWoundRegion(current, item))
+    .map(item => ({ item, time: timeOf(item.date) }))
+    .filter(({ time }) => !Number.isNaN(time) && time < currentTime)
+    .sort((left, right) => right.time - left.time);
+
+  return candidates[0]?.item ?? null;
 }
 
 export function buildWoundEvolution(current: Evaluation | null, history: Evaluation[]): Evolution {
