@@ -1,18 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-
 import { describe, expect, it } from 'vitest';
+
+import exampleSource from '../../../../../../contracts/clinical/examples/wound-analysis-result.example.json?raw';
+import schemaSource from '../../../../../../contracts/clinical/wound-analysis-result.schema.json?raw';
 
 import { parseWoundAnalysisResult, WOUND_ANALYSIS_CONTRACT_VERSION } from '../../lib/woundAnalysisContract';
 
-// Tests run from apps/heal_plus/web; the contracts live at the repository root.
-const root = resolve(process.cwd(), '..', '..', '..');
-const example = JSON.parse(
-  readFileSync(resolve(root, 'contracts/heal_plus/examples/wound-analysis-result.example.json'), 'utf-8'),
-) as Record<string, any>;
-const schema = JSON.parse(
-  readFileSync(resolve(root, 'contracts/heal_plus/wound-analysis-result.schema.json'), 'utf-8'),
-) as { properties: { contract_version: { const: string } } };
+const example = JSON.parse(exampleSource) as Record<string, any>;
+const schema = JSON.parse(schemaSource) as { properties: { contract_version: { const: string } } };
 
 function mutated(change: (copy: Record<string, any>) => void) {
   const copy = structuredClone(example);

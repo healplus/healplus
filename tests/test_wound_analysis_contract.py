@@ -13,9 +13,9 @@ from jsonschema import Draft202012Validator
 from packages.clinical_domain.workflow import AI_RESULT_CONTRACT_VERSION, DEFAULT_MODEL_VERSION
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = json.loads((ROOT / "contracts/heal_plus/wound-analysis-result.schema.json").read_text(encoding="utf-8"))
+SCHEMA = json.loads((ROOT / "contracts/clinical/wound-analysis-result.schema.json").read_text(encoding="utf-8"))
 EXAMPLE = json.loads(
-    (ROOT / "contracts/heal_plus/examples/wound-analysis-result.example.json").read_text(encoding="utf-8")
+    (ROOT / "contracts/clinical/examples/wound-analysis-result.example.json").read_text(encoding="utf-8")
 )
 JAVA_CONTRACT = (
     ROOT / "services/interop/heal-clinical-api/src/main/java/br/org/redisus/heal/clinical/wound/WoundAnalysisContract.java"

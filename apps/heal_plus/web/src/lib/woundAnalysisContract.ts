@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 /**
  * The `wound_analysis` resource of the clinical API, read at the boundary instead of trusted.
- * The JSON Schema in `contracts/heal_plus/wound-analysis-result.schema.json` is the reference; this
+ * The JSON Schema in `contracts/clinical/wound-analysis-result.schema.json` is the reference; this
  * schema covers what the interface reads plus the safety invariants (decision support only, review
  * required, an honest fallback). Unknown fields pass through so additive changes do not break the app.
  */

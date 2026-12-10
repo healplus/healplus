@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://healplus.local/contracts/wound-analysis-result.schema.json",
+  "$id": "https://healplus.local/contracts/clinical/wound-analysis-result.schema.json",
   "title": "Wound analysis result (decision support)",
   "description": "Resource returned by POST /api/v1/wound-analyses and GET /api/v1/wound-analyses/{id}. It is decision support for a health professional, never a diagnosis. Additive, optional fields do not change contract_version; removing or renaming a field, changing a unit or a meaning, or making an optional field required does, and needs a new schema file next to this one.",
   "type": "object",

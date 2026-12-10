@@ -51,9 +51,9 @@ uma referência física calibrada.
 ## Contrato do resultado (`AnalysisResult`)
 
 O esquema de referência é
-[`wound-analysis-result.schema.json`](../../contracts/heal_plus/wound-analysis-result.schema.json) e o
+[`wound-analysis-result.schema.json`](../../contracts/clinical/wound-analysis-result.schema.json) e o
 exemplo sintético compartilhado é
-[`wound-analysis-result.example.json`](../../contracts/heal_plus/examples/wound-analysis-result.example.json).
+[`wound-analysis-result.example.json`](../../contracts/clinical/examples/wound-analysis-result.example.json).
 A API Java, o teste de esquema (`tests/test_wound_analysis_contract.py`) e o app web
 (`apps/heal_plus/web/src/lib/woundAnalysisContract.ts`) leem os mesmos arquivos: o teste Java compara a
 estrutura de um resultado real com o exemplo, e o teste web valida o exemplo com o esquema Zod.

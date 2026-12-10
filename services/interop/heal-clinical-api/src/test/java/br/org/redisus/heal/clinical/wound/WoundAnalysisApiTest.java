@@ -492,7 +492,7 @@ class WoundAnalysisApiTest {
   // ---- shared contract ---------------------------------------------------------------------
 
   private static final java.nio.file.Path EXAMPLE =
-      java.nio.file.Path.of("..", "..", "..", "contracts", "heal_plus", "examples", "wound-analysis-result.example.json");
+      java.nio.file.Path.of("..", "..", "..", "contracts", "clinical", "examples", "wound-analysis-result.example.json");
   /** 1x1 PNG: the example keeps the shape of the visuals without carrying an image. */
   private static final String PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
 
