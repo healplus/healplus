@@ -26,7 +26,7 @@ O inventário usa tamanho de blob, não conteúdo, e não expõe dados clínicos
 - Modelos e datasets ficam em storage externo versionado com acesso por menor privilégio.
 - Git LFS não é o destino padrão de modelos/datasets; pode ser usado somente para mídia de produto pequena, não clínica e explicitamente aprovada.
 - `artifact_uri` não pode carregar token, assinatura duradoura ou credencial.
-- O download só é promovido ao cache após SHA-256 válido por `scripts/fetch_verified_artifact.py`.
+- O download só é promovido ao cache após verificação de SHA-256 pelo comando [`fetch-artifact`](../../services/interop/heal-offline-tools/README.md).
 
 ## Plano reversível de migração do histórico
 
@@ -54,5 +54,5 @@ Ordene apenas linhas `blob` por tamanho e não abra conteúdo potencialmente sen
 ## Teste sintético do checksum
 
 ```powershell
-python -m pytest tests/test_fetch_verified_artifact.py -q
+mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am test "-Dtest=ArtifactFetcherTest" "-Dsurefire.failIfNoSpecifiedTests=false"
 ```

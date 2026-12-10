@@ -1,0 +1,172 @@
+package br.org.redisus.heal.offline;
+
+import java.io.IOException;
+import java.io.PrintStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Set;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.json.JsonMapper;
+
+public final class OfflineTools {
+  static final JsonMapper JSON = JsonMapper.builder()
+      .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+      .build();
+  private static final String USAGE = """
+      Comandos disponíveis:
+        fetch-artifact --uri URI --output ARQUIVO --sha256 HASH [--max-bytes N]
+        audit-classification [--root DIR] [--output JSON] [--near-duplicate-distance N]
+          [--fail-on-cross-label-conflict]
+        validate-masks [--manifest JSONL] [--min-positive-ratio N] [--max-positive-ratio N]
+        evaluate-segmentation --ground-truth DIR --predictions DIR [--output JSON]
+        vendor-fhir-schema [--archive ZIP] [--output JSON]
+      """;
+
+  private OfflineTools() {}
+
+  public static void main(String[] args) {
+    var out = new PrintStream(System.out, true, StandardCharsets.UTF_8);
+    System.exit(run(args, out, System.err));
+  }
+
+  static int run(String[] args, PrintStream out, PrintStream err) {
+    if (args.length == 0 || args[0].equals("--help") || (args.length == 2 && args[1].equals("--help"))) {
+      out.print(USAGE);
+      return 0;
+    }
+    try {
+      return switch (args[0]) {
+        case "fetch-artifact" -> fetch(Options.parse(args, Set.of("uri", "output", "sha256", "max-bytes"), Set.of()));
+        case "audit-classification" -> audit(Options.parse(args,
+            Set.of("root", "output", "near-duplicate-distance"), Set.of("fail-on-cross-label-conflict")), out);
+        case "validate-masks" -> validate(Options.parse(args,
+            Set.of("manifest", "min-positive-ratio", "max-positive-ratio"), Set.of()), out);
+        case "evaluate-segmentation" -> evaluate(Options.parse(args,
+            Set.of("ground-truth", "predictions", "output"), Set.of()), out);
+        case "vendor-fhir-schema" -> vendor(Options.parse(args, Set.of("archive", "output"), Set.of()), out);
+        default -> throw new ToolException("Comando desconhecido. Consulte --help.");
+      };
+    } catch (ToolException failure) {
+      err.println(failure.getMessage());
+    } catch (IOException | JacksonException | InvalidPathException failure) {
+      err.println("Não foi possível ler ou gravar os arquivos. Verifique o formato e as permissões.");
+    }
+    return 1;
+  }
+
+  private static int fetch(Options options) throws IOException {
+    ArtifactFetcher.fetch(options.required("uri"), Path.of(options.required("output")),
+        options.required("sha256"), options.integer("max-bytes", 2L * 1024 * 1024 * 1024));
+    return 0;
+  }
+
+  private static int audit(Options options, PrintStream out) throws IOException {
+    long distance = options.integer("near-duplicate-distance", 3);
+    if (distance < 0 || distance > Long.SIZE) {
+      throw new ToolException("--near-duplicate-distance deve estar entre 0 e 64.");
+    }
+    var report = ClassificationAudit.audit(Path.of(options.value("root", "dataset/medetec_consolidated")),
+        (int) distance);
+    Reports.write(Path.of(options.value("output", "ml/outputs/dataset_audits/medetec_classification_audit.json")),
+        report);
+    Reports.print(out, Map.of("files", report.files(),
+        "cross_label_exact_conflict_groups", report.crossLabelExactConflictGroups(),
+        "near_duplicate_pairs", report.nearDuplicatePairs()));
+    return options.has("fail-on-cross-label-conflict") && report.crossLabelExactConflictGroups() > 0 ? 2 : 0;
+  }
+
+  private static int validate(Options options, PrintStream out) throws IOException {
+    double min = options.decimal("min-positive-ratio", 0.0005);
+    double max = options.decimal("max-positive-ratio", 0.80);
+    if (!Double.isFinite(min) || !Double.isFinite(max) || min < 0 || max > 1 || min > max) {
+      throw new ToolException("Os limites de proporção devem estar em ordem e entre 0 e 1.");
+    }
+    var report = MaskValidation.validate(Path.of(options.value("manifest", "ml/datasets/manifest.jsonl")), min, max);
+    Reports.print(out, report);
+    return report.failures() == 0 ? 0 : 1;
+  }
+
+  private static int evaluate(Options options, PrintStream out) throws IOException {
+    var report = SegmentationEvaluation.evaluate(Path.of(options.required("ground-truth")),
+        Path.of(options.required("predictions")));
+    Reports.write(Path.of(options.value("output", "ml/outputs/segmentation_metrics.json")), report);
+    Reports.print(out, Map.of("matched", report.matched(), "missing", report.missing(), "micro", report.micro()));
+    return 0;
+  }
+
+  private static int vendor(Options options, PrintStream out) throws IOException {
+    int count = FhirSchemaVendor.vendor(options.value("archive", null),
+        Path.of(options.value("output", "heal_plus_redisus/config/fhir-export.schema.json")));
+    out.printf("%d definições oficiais do FHIR R4 com SHA-256 verificado.%n", count);
+    return 0;
+  }
+
+  private record Options(Map<String, String> values) {
+
+    static Options parse(String[] args, Set<String> valued, Set<String> flags) {
+      var values = new HashMap<String, String>();
+      for (int i = 1; i < args.length; i++) {
+        String option = args[i];
+        if (!option.startsWith("--")) {
+          throw invalidOption();
+        }
+        int equals = option.indexOf('=');
+        String name = option.substring(2, equals < 0 ? option.length() : equals);
+        if (values.containsKey(name)) {
+          throw invalidOption();
+        }
+        if (valued.contains(name)) {
+          String value = equals >= 0 ? option.substring(equals + 1) : i + 1 < args.length ? args[++i] : "";
+          if (value.isBlank() || (equals < 0 && value.startsWith("--"))) {
+            throw new ToolException("Informe um valor para --" + name + ".");
+          }
+          values.put(name, value);
+        } else if (equals < 0 && flags.contains(name)) {
+          values.put(name, "");
+        } else {
+          throw invalidOption();
+        }
+      }
+      return new Options(values);
+    }
+
+    private static ToolException invalidOption() {
+      return new ToolException("Opção desconhecida ou repetida. Consulte --help.");
+    }
+
+    boolean has(String name) {
+      return values.containsKey(name);
+    }
+
+    String value(String name, String fallback) {
+      return values.getOrDefault(name, fallback);
+    }
+
+    String required(String name) {
+      if (!has(name)) {
+        throw new ToolException("Informe --" + name + ".");
+      }
+      return values.get(name);
+    }
+
+    long integer(String name, long fallback) {
+      try {
+        return Long.parseLong(value(name, Long.toString(fallback)));
+      } catch (NumberFormatException failure) {
+        throw new ToolException("Informe um inteiro para --" + name + ".");
+      }
+    }
+
+    double decimal(String name, double fallback) {
+      try {
+        return Double.parseDouble(value(name, Double.toString(fallback)));
+      } catch (NumberFormatException failure) {
+        throw new ToolException("Informe um número para --" + name + ".");
+      }
+    }
+  }
+}

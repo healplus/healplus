@@ -29,6 +29,7 @@
     <module>heal-wound-analyzer</module>
     <module>heal-ml-worker</module>
     <module>heal-clinical-api</module>
+    <module>heal-offline-tools</module>
   </modules>
 
   <properties>
