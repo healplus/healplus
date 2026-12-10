@@ -7,7 +7,7 @@ aditivos que os consumidores ignoram.
 
 - `clinical-case.schema.json`: paciente, avaliação, plano e resultado (ver `docs/data/clinical-contract.md`).
 - `wound-analysis-result.schema.json`: resultado da análise por imagem (ver `docs/api/wound-analysis.md`).
-- `examples/`: exemplos sintéticos lidos pelos testes de Java, Python e do app web.
+- `examples/`: exemplos sintéticos lidos pelos testes de Java (`ClinicalContractSchemaTest`, que valida o JSON Schema) e do app web.
 
 Regra de versão: mudança aditiva mantém `contract_version`; qualquer outra exige novo arquivo de esquema.
 Use somente dados sintéticos nos exemplos.

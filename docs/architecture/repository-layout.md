@@ -5,39 +5,39 @@
 ```text
 healplus/
 ├── apps/
-│   ├── heal_plus/
-│   │   ├── api/                 # backend Flask e rotas
-│   │   └── web/                 # frontend React/Vite
-│   ├── api/                     # shim temporário do import antigo
-│   └── desktop/                 # legado, fora deste recorte
+│   └── heal_plus/
+│       └── web/                 # app React/Vite (Supabase direto + API clínica)
+├── services/
+│   └── interop/                 # Java: API clínica, worker de ML, FHIR, gateway, jobs
 ├── contracts/
-│   └── heal_plus/               # contratos lógicos com o cluster
-├── packages/
-│   ├── clinical_domain/         # domínio e persistência
-│   ├── ml_inference/            # fronteira de inferência
-│   └── shared/                  # segurança, runtime e auditoria
-├── src/                         # implementação em migração gradual
-├── ml/                          # pesquisa e treinamento, não runtime web
-├── tests/
+│   ├── clinical/                # contratos clínicos canônicos (JSON Schema)
+│   └── heal_plus/               # contratos de fronteira com o cluster
+├── supabase/                    # migrações e testes pgTAP
+├── scripts/
+│   └── gates/                   # verificações do repositório (Node)
+├── src/, ml/, tests/            # ferramentas offline de treino de ML (Python)
+├── heal_plus_redisus/           # experimentos das sprints 1 e 2 (Python)
 └── docs/
 ```
 
 ## Decisões
 
-- `apps/heal_plus/` é a única raiz de aplicação ativa do produto Heal+.
-- `apps/api/` é um shim temporário; não recebe novas funcionalidades.
-- `backend/` e entrypoints Python da raiz permanecem apenas por compatibilidade.
-- O código de Dermasus, Rede Viva, Twin, Takere, Integration Service e RNDS
-  Dispatcher não pertence a este repositório.
-- A integração com esses componentes acontece por contratos versionados, nunca
-  por imports diretos.
-- A migração de implementações restantes em `src/` ocorrerá em mudanças menores
-  e testáveis, sem duplicar o domínio clínico.
+- `apps/heal_plus/web` é a única aplicação de interface do produto Heal+.
+- Todo o runtime de servidor é Java, em `services/interop`. A antiga API Flask, o domínio em
+  `packages/`, o banco SQLite local, o painel legado e os entrypoints Python da raiz foram removidos;
+  o histórico do Git os preserva.
+- Python continua apenas como ferramenta offline: treino, preparo de dataset e avaliação de modelos.
+  Esse código não é chamado pelo runtime; ele produz o modelo ONNX que o worker Java verifica e carrega.
+- O código de Dermasus, Rede Viva, Twin, Takere, Integration Service e RNDS Dispatcher não pertence a
+  este repositório. A integração acontece por contratos versionados, nunca por imports diretos.
 
 ## Mapeamento da migração
 
-| Caminho anterior | Caminho canônico |
+| Caminho anterior | Caminho atual |
 |---|---|
-| `apps/api/` | `apps/heal_plus/api/` |
+| `apps/heal_plus/api/` (Flask) | `services/interop/heal-clinical-api/` |
+| `src/interoperability/fhir_r4/` | `services/interop/heal-clinical-mapping/` e `heal-fhir-core/` |
+| `src/analysis_intake/`, `src/image_quality/` | `services/interop/heal-ml-worker/` e `heal-interop-gateway/` |
+| analisador clínico Python | `services/interop/heal-wound-analyzer/` |
+| `scripts/validate_*.py`, testes de contrato em Python | `scripts/gates/` (Node) e `ClinicalContractSchemaTest` (Java) |
 | `web/redisus-frontend/` | `apps/heal_plus/web/` |
-| integração conceitual espalhada em documentos | `contracts/heal_plus/` e `docs/architecture/healplus-cluster-boundary.md` |

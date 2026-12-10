@@ -2,7 +2,7 @@
 #   edge network  -> only the gateway is published (loopback in development);
 #   internal net  -> FHIR store, object storage, bus, audit DB, jobs and ML worker, no egress.
 #
-# Usage: cp services/interop/.env.example services/interop/.env, fill every value, then
+# Usage: create services/interop/.env with the variables in docs/dev/environment.md, then
 #   docker compose --env-file services/interop/.env -f docker-compose.interop.yml up --build
 name: heal-interop
 
@@ -148,28 +148,9 @@ services:
       AWS_SECRET_ACCESS_KEY: ${HEAL_STORAGE_SECRET_KEY}
       AWS_REGION: us-east-1
 
-  ml-worker:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile.ml-worker
-    networks: [internal]
-    depends_on:
-      fhir-server: { condition: service_started }
-      object-storage: { condition: service_started }
-    environment:
-      HEAL_FHIR_INTERNAL_BASE_URL: http://fhir-server:8080/fhir
-      HEAL_ML_SERVICE_TOKEN: ${HEAL_ML_SERVICE_TOKEN:?set HEAL_ML_SERVICE_TOKEN}
-      HEAL_STORAGE_ENDPOINT: http://object-storage:8333
-      HEAL_STORAGE_BUCKET: heal-clinical-images
-      AWS_ACCESS_KEY_ID: ${HEAL_STORAGE_ACCESS_KEY}
-      AWS_SECRET_ACCESS_KEY: ${HEAL_STORAGE_SECRET_KEY}
-      AWS_REGION: us-east-1
-
-  # Clinical API used by the web app (/api/v1), Java port of the Flask API. Opt-in profile while
-  # the Python API is still the default; it needs egress to Supabase and Gemini, so it sits on the
-  # edge network and is published on loopback only.
+  # Clinical API used by the web app (/api/v1). It needs egress to Supabase and Gemini, so it sits
+  # on the edge network and is published on loopback only.
   clinical-api:
-    profiles: ["java-clinical-api"]
     build: { <<: *java-build, target: clinical-api }
     networks: [edge, internal]
     ports:
@@ -186,17 +167,16 @@ services:
       CLINICAL_API_ALLOWED_ORIGIN: ${CLINICAL_API_ALLOWED_ORIGIN:-http://localhost:3000}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
 
-  # Java port of the ML worker, with the Java port of the clinical analyzer. Opt-in profile: run it
-  # instead of the Python ml-worker above, never together against the same FHIR store.
-  ml-worker-java:
-    profiles: ["java-ml-worker"]
+  # ML worker with the clinical analyzer. Reads Tasks from the internal FHIR store and writes
+  # preliminary results only. Run a single instance per FHIR store.
+  ml-worker:
     build: { <<: *java-build, target: ml-worker }
     networks: [internal]
     depends_on:
       fhir-server: { condition: service_started }
       object-storage: { condition: service_started }
     environment:
-      HEAL_ML_WORKER_ENABLED: ${HEAL_ML_WORKER_ENABLED:-false}
+      HEAL_ML_WORKER_ENABLED: ${HEAL_ML_WORKER_ENABLED:-true}
       HEAL_FHIR_INTERNAL_BASE_URL: http://fhir-server:8080/fhir
       HEAL_ML_SERVICE_TOKEN: ${HEAL_ML_SERVICE_TOKEN:?set HEAL_ML_SERVICE_TOKEN}
       HEAL_STORAGE_ENDPOINT: http://object-storage:8333

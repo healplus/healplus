@@ -2,6 +2,9 @@ import react from '@vitejs/plugin-react';
 import { fileURLToPath, URL } from 'node:url';
 import { defineConfig } from 'vite';
 
+// Presentation mode only flips a public flag, so it is set here instead of a versioned env file.
+if (process.argv.includes('apresentacao')) process.env.VITE_PRESENTATION_MODE ??= 'true';
+
 export default defineConfig({
   plugins: [react()],
   envDir: '../../../',

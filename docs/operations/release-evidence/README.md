@@ -15,13 +15,13 @@ O manifesto registra:
 Validação estrutural de uma decisão, inclusive `NO-GO`:
 
 ```powershell
-python scripts/validate_pilot_gate.py docs/operations/release-evidence/pilot-readiness-2026-07-27.json
+node scripts/gates/validate-pilot-gate.mjs docs/operations/release-evidence/pilot-readiness-2026-07-27.json
 ```
 
 Validação de uma candidata autorizada:
 
 ```powershell
-python scripts/validate_pilot_gate.py `
+node scripts/gates/validate-pilot-gate.mjs `
   docs/operations/release-evidence/v0.2.0.json `
   --require-go `
   --expected-candidate v0.2.0 `

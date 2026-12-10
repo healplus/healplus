@@ -23,7 +23,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Compares the complete report (justification, health score, borders, trace, regions of interest,
  * overlays) with the one recorded from the Python analyzer
- * ({@code src/test/python/generate_report_parity.py}, synthetic images only), with automatic and
+ * ({@code generate_report_parity.py}, removed with the Python runtime and kept in Git history, synthetic images only), with automatic and
  * manual regions of interest.
  */
 class ReportParityTest {

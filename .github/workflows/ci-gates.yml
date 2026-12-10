@@ -1,0 +1,26 @@
+name: Repository gates
+
+# Contract, access control, pilot gate and usability evidence checks. They read versioned JSON and
+# need only Node, so they run on every pull request.
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - name: Contract and evidence tests
+        run: node --test scripts/gates
+      - name: Current pilot readiness manifest
+        run: node scripts/gates/validate-pilot-gate.mjs docs/operations/release-evidence/pilot-readiness-2026-07-27.json
+      - name: Current usability evidence
+        run: node scripts/gates/validate-usability-evidence.mjs docs/product/usability/evidence/golden-path-pilot-rehearsal-2026-07-29.json

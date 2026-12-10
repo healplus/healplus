@@ -4,7 +4,7 @@ O Supabase atende autenticação, perfis, pacientes e avaliações do frontend, 
 
 ## Configuração
 
-- Na raiz, copie `.env.example` para `.env.local`; o Vite lê o ambiente da raiz.
+- Na raiz, crie `.env.local` com as variáveis de [`docs/dev/environment.md`](../dev/environment.md); o Vite lê o ambiente da raiz.
 - Configure `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` para a API. `SUPABASE_ANON_KEY` aceita projetos com a chave pública legada.
 - Configure `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` para o mesmo projeto no frontend. A variável de nome legado também aceita a chave publishable.
 - Ative e-mail/senha e, se necessário, Google no Auth. Adicione a origem da aplicação e `/auth/callback` às URLs permitidas.

@@ -15,10 +15,10 @@ assistencial, pesquisa com dados reais ou alegação de eficácia clínica.
 ## Validação
 
 ```powershell
-python scripts/validate_usability_evidence.py `
+node scripts/gates/validate-usability-evidence.mjs `
   docs/product/usability/evidence/golden-path-pilot-rehearsal-2026-07-29.json
 
-python -m pytest tests/test_usability_evidence.py -q
+node --test scripts/gates
 ```
 
 O status `pilot-rehearsal-complete` significa que o material foi ensaiado sem

@@ -32,12 +32,13 @@ Obrigado pelo interesse em contribuir com o **HEAL+/REDISUS**! Este documento de
 
 | Ferramenta | Versão Mínima | Notas |
 |------------|---------------|-------|
-| Python | 3.11 | versão usada pela CI |
-| Node.js | 22.22+ | necessário apenas para o perfil web |
+| Java (JDK) | 21 | API clínica, worker de ML e FHIR em `services/interop/` |
+| Maven | 3.9 | build e testes Java |
+| Node.js | 22.22+ | app web e verificações do repositório (`scripts/gates`) |
 | npm | 10+ | use `npm ci` com o lockfile |
+| Docker | 24+ | stack local (`docker-compose.interop.yml`) |
 | Git | 2.30+ | — |
-| CUDA (opcional) | 11.8+ | para treinamento com GPU NVIDIA |
-| pip | 23.0+ | — |
+| Python | 3.11 | **somente** para as ferramentas offline de treino de ML |
 
 ---
 
@@ -48,33 +49,18 @@ Obrigado pelo interesse em contribuir com o **HEAL+/REDISUS**! Este documento de
 git clone https://github.com/SEU_USUARIO/healplus.git
 cd healplus
 
-# 2. Criar ambiente virtual
-python -m venv .venv
+# 2. App web
+cd apps/heal_plus/web && npm ci && cd ../../..
 
-# 3. Ativar
-# Windows PowerShell:
-.\.venv\Scripts\Activate.ps1
-# Linux/macOS:
-source .venv/bin/activate
+# 3. Serviços Java
+cd services/interop && mvn -B verify && cd ../..
 
-# 4. Instalar o perfil de desenvolvimento
-python -m pip install --upgrade pip
-python -m pip install -r requirements-dev.txt
-
-# 5. Verificar instalação
-python scripts/check_runtime_profiles.py
-python -m pytest tests/test_runtime_profiles.py -q
+# 4. Verificações do repositório (contratos, controle de acesso, evidências de piloto)
+node --test scripts/gates
 ```
 
-### Verificação rápida
-
-```bash
-# Verificar a API mínima e o caminho headless
-python -m pytest tests/test_official_api_factory.py tests/test_runtime_profiles.py -q
-```
-
-Os perfis API, web, desktop e ML possuem ambientes separados. Consulte
-[`docs/dev/setup.md`](docs/dev/setup.md) antes de instalar dependências opcionais.
+O treino de modelos é opcional e usa Python: `python -m pip install -r requirements-ml.txt`
+(veja [`ml/README.md`](ml/README.md)). Ele não faz parte do runtime.
 
 ---
 
@@ -98,8 +84,9 @@ branch curta ──► PR ──► develop ──► PR de promoção ──►
 
 3. **Execute os testes** antes de abrir PR:
    ```bash
-   python scripts/check_runtime_profiles.py
-   python -m pytest -m "not slow and not ml"
+   node --test scripts/gates
+   (cd apps/heal_plus/web && npm run lint && npm test)
+   (cd services/interop && mvn -B verify)
    ```
 
 4. **Abra um Pull Request** com:
@@ -116,7 +103,7 @@ As regras completas de checks, revisão por risco, exceções e promoção estã
 
 ## 5. Padrões de Código
 
-### Python
+### Python (ferramentas de ML)
 
 - **Style**: PEP 8.
 - **Docstrings**: Google style, em português ou inglês (manter consistência dentro do módulo).
@@ -194,23 +181,23 @@ clinical(rag): adicionar protocolo de úlcera venosa (Cochrane 2012)
 
 ## 7. Testes
 
-### Executar a suite completa
+### Executar as suítes
 
 ```bash
-# Todos os testes
-pytest
+# Verificações do repositório (Node, sem dependências)
+node --test scripts/gates
 
-# Com cobertura
-pytest --cov=src --cov-report=html
+# App web: tipos, testes de unidade e componentes, build
+cd apps/heal_plus/web && npm run lint && npm test && npm run build
 
-# Apenas um módulo específico
-pytest tests/test_tissue_analyzer.py -v
+# Serviços Java (inclui a validação dos contratos por JSON Schema)
+cd services/interop && mvn -B verify
 
-# Apenas testes marcados como "rápidos"
-pytest -m "not slow"
+# Ferramentas de ML (Python, opcional; exige requirements-ml.txt)
+python -m pytest tests -q
 ```
 
-### Escrevendo testes
+### Escrevendo testes de ML (Python)
 
 - Testes ficam em `tests/`.
 - Nome do arquivo: `test_<modulo>.py`.
@@ -237,7 +224,6 @@ def test_resnet50_inference():
 | `clinical/` | Cálculos de escalas (PUSH, Braden), intervalos de risco | Alta |
 | `diagnosis/` | Formato de saída, serialização, fallbacks | Média |
 | `detection/` | Formato de Detection, preprocessamento, fallback OpenCV | Média |
-| `interoperability/` | Serialização FHIR, códigos SNOMED/LOINC/ICD-10 | Média |
 
 ---
 

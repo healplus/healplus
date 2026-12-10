@@ -18,7 +18,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * The Java gate must take the same decisions as {@code src/image_quality} on the synthetic fixtures
- * produced by {@code src/test/python/generate_quality_parity.py}, including the near-threshold one.
+ * produced by {@code generate_quality_parity.py}, removed with the Python runtime and kept in Git history, including the near-threshold one.
  */
 class QualityParityTest {
 

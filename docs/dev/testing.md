@@ -4,33 +4,19 @@ O objetivo da suíte é proteger o fluxo clínico principal:
 
 `paciente -> lesão -> imagem -> IA -> avaliação -> evolução -> plano -> acompanhamento`
 
-## Perfis de teste
+## Suítes
 
-- `unit`: regras puras, validações, serialização e utilitários.
-- `contract`: contratos HTTP, payloads de inferência, erros e schemas.
-- `fhir`: recursos e bundles HL7 FHIR R4.
-- `integration`: API, banco temporário, uploads e fluxo clínico.
-- `smoke`: entrypoints mínimos usados pela CI.
-- `security`: autenticação, autorização, RBAC e headers.
-- `e2e`: jornadas completas.
-- `ml`: testes que dependem de modelos, datasets ou treinamento.
-- `slow`: testes longos ou sensíveis a ambiente.
+| Suíte | Onde | Comando |
+|---|---|---|
+| Verificações do repositório | `scripts/gates` (Node, sem dependências) | `node --test scripts/gates` |
+| App web | `apps/heal_plus/web` | veja abaixo |
+| Serviços Java | `services/interop` | `mvn -B verify` |
+| Banco (RLS, pgTAP) | `supabase/tests` | `npx supabase test db` |
+| Ferramentas de ML (Python, opcional) | `tests/` | `python -m pytest tests -q` |
 
-## Comandos
-
-```powershell
-python scripts/check_runtime_profiles.py
-python -m ruff check apps packages src tests scripts main.py heal_platform.py realtime_app.py
-python -m ruff check --select E,F,I,UP,B,SIM apps packages src tests scripts main.py heal_platform.py realtime_app.py
-python -m ruff format --check apps packages src tests scripts main.py heal_platform.py realtime_app.py
-python -m pytest
-python -m pytest -m "not slow and not ml"
-python -m pytest -m contract
-python -m pytest -m fhir
-python -m pytest tests/test_clinical_api_contracts.py tests/test_fhir_client.py tests/test_risk_stratification.py tests/test_official_api_factory.py tests/test_api_security.py -q
-python -m pytest tests/test_runtime_profiles.py tests/test_pilot_gate.py -q
-python -m pytest --cov=apps --cov=packages --cov=src/interoperability --cov=src/risk --cov-report=term-missing --cov-report=xml
-```
+As verificações do repositório cobrem os contratos externos de `contracts/heal_plus`, o contrato de
+controle de acesso, o manifesto de prontidão do piloto e a evidência de usabilidade. A validação dos
+contratos clínicos por JSON Schema 2020-12 roda no Java (`ClinicalContractSchemaTest`).
 
 Frontend:
 
@@ -46,23 +32,14 @@ npm run test:e2e
 
 ## Cobertura
 
-Meta inicial:
-
-- 45% no smoke gate da CI, para não bloquear a limpeza inicial do repositório.
-- 60% após remover artefatos e estabilizar fixtures.
-- 80% nos módulos críticos: segurança, domínio clínico, contratos FHIR e validação de payloads.
-
-Cobertura baixa em código legado não deve bloquear a migração, mas código novo em API, segurança, FHIR e domínio clínico deve entrar com teste.
-
-## Lint e formatação
-
-O gate inicial da CI usa Ruff apenas para erros fatais de sintaxe/importação indefinida. O lint completo e a formatação ainda encontram dívida técnica histórica e devem ser tratados em PRs dedicados, para evitar um commit mecânico grande misturado com mudanças de governança.
+Código novo em API, segurança, FHIR e domínio clínico deve entrar com teste. Os módulos Java críticos
+(segurança, contratos FHIR e validação de payloads) têm testes de contrato e de regressão.
 
 ## Dados de teste
 
 Use fixtures sintéticas, imagens pequenas e bancos temporários. Dados clínicos reais, datasets completos e checkpoints não devem entrar em `tests/`.
 
-O Playwright usa `.env.e2e`, respostas de Auth e banco do Supabase
+O Playwright define as variáveis sintéticas em `playwright.config.ts` e usa respostas de Auth e banco do Supabase
 simuladas. As jornadas cobrem:
 
 - cancelamento do consentimento antes de contexto clínico;
@@ -75,7 +52,5 @@ contêm exclusivamente identidades e conteúdo sintéticos definidos na suíte.
 
 ## Ambientes limpos
 
-O job `CI Python / api-minimal` instala apenas `requirements-api.txt`, importa o
-analisador headless sem PyQt e chama `GET /api/v1/health`. Esse job protege a
-separação entre API, desktop e ML. O job Python principal usa
-`requirements-ci.txt`, que acrescenta pytest, cobertura, Ruff e mypy.
+A CI instala cada parte separadamente: `CI Web` usa Node, `CI Java` usa Maven, `Repository gates` usa
+apenas Node e `ML tooling` faz só verificação estática do Python (compilação e Ruff), sem PyTorch.

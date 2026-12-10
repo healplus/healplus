@@ -40,10 +40,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          python-version: "3.11"
+          node-version: "24"
 
       - name: Validate versioned evidence manifest
         shell: bash
@@ -66,7 +66,7 @@ jobs:
               "--expected-release-notes" "docs/operations/releases/${candidate}.md"
             )
           fi
-          python scripts/validate_pilot_gate.py "${args[@]}"
+          node scripts/gates/validate-pilot-gate.mjs "${args[@]}"
 
       - name: Block generated artifacts tracked by Git
         shell: bash

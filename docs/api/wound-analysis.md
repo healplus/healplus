@@ -54,7 +54,7 @@ O esquema de referência é
 [`wound-analysis-result.schema.json`](../../contracts/clinical/wound-analysis-result.schema.json) e o
 exemplo sintético compartilhado é
 [`wound-analysis-result.example.json`](../../contracts/clinical/examples/wound-analysis-result.example.json).
-A API Java, o teste de esquema (`tests/test_wound_analysis_contract.py`) e o app web
+A API Java, o teste de esquema (`ClinicalContractSchemaTest`, em `heal-clinical-mapping`) e o app web
 (`apps/heal_plus/web/src/lib/woundAnalysisContract.ts`) leem os mesmos arquivos: o teste Java compara a
 estrutura de um resultado real com o exemplo, e o teste web valida o exemplo com o esquema Zod.
 
@@ -88,13 +88,12 @@ estrutura de um resultado real com o exemplo, e o teste web valida o exemplo com
 
 ### Versionamento
 
-`contract_version` tem fonte única: `AI_RESULT_CONTRACT_VERSION` (Python),
-`WoundAnalysisContract.CONTRACT_VERSION` (Java) e a `const` do esquema precisam coincidir, e o teste
-de esquema falha se divergirem. `model_version` identifica o motor (`fallback-clinical-v1` = sem modelo
+`contract_version` tem fonte única: `WoundAnalysisContract.CONTRACT_VERSION` (Java) e a `const` do
+esquema precisam coincidir, e o teste de esquema falha se divergirem. `model_version` identifica o motor (`fallback-clinical-v1` = sem modelo
 aprendido).
 
 - **Compatível, mesma versão:** acrescentar campo opcional ou valor de campo aberto. Consumidores
   devem ignorar campos desconhecidos.
 - **Incompatível, nova versão:** remover ou renomear campo, mudar unidade ou significado, tornar
   obrigatório um campo opcional ou restringir um enum. Crie um novo arquivo de esquema ao lado deste,
-  novo exemplo e atualize os três pontos acima.
+  novo exemplo e atualize os pontos acima.

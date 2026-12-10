@@ -21,7 +21,7 @@ import tools.jackson.databind.ObjectMapper;
 
 /**
  * Compares every stage of the Java analyzer with outputs recorded from the Python analyzer
- * ({@code src/test/python/generate_analyzer_parity.py}, synthetic images only).
+ * ({@code generate_analyzer_parity.py}, removed with the Python runtime and kept in Git history, synthetic images only).
  *
  * <p>Decisions (validity, lighting corrections, detections, Fitzpatrick class) must match exactly.
  * Masks and percentages get small budgets: NumPy sums float32 arrays pairwise and the reference

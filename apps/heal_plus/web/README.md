@@ -32,7 +32,7 @@ Versão web do Heal+ reconstruída em React + TypeScript + Vite + Supabase. O ap
 1. Crie um projeto no Supabase.
 2. Ative Authentication com E-mail/Senha e Google Provider.
    - Adicione `${ORIGIN}/auth/callback` nas Redirect URLs de Auth.
-3. Copie `.env.example` para `.env.local` na raiz do repositório (o Vite lê esse diretório).
+3. Crie `.env.local` na raiz do repositório com as variáveis de [`docs/dev/environment.md`](../../../docs/dev/environment.md) (o Vite lê esse diretório).
 4. Preencha as variáveis `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY`.
 
 5. Prepare as migrações e buckets pelo [guia Supabase](../../../docs/operations/supabase.md).

@@ -37,7 +37,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Replays the answers recorded from the Flask API ({@code generate_api_parity.py}) against the
+ * Replays the answers recorded from the Flask API ({@code generate_api_parity.py}, removed with the Python runtime and kept in Git history) against the
  * Java API: same status, media type, cache policy and JSON body (request ids and timestamps vary).
  */
 @SpringBootTest(properties = {
