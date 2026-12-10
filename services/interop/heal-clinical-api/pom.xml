@@ -11,12 +11,16 @@
 
   <artifactId>heal-clinical-api</artifactId>
   <name>Heal+ clinical API</name>
-  <description>API clínica usada pelo app web (/api/v1): chat e análise generativa, PDF de relatório e encerramento de sessão, com autenticação Supabase.</description>
+  <description>API clínica usada pelo app web (/api/v1): chat e análise generativa, análise de feridas (wound-analyses), PDF de relatório e encerramento de sessão, com autenticação Supabase.</description>
 
   <dependencies>
     <dependency>
       <groupId>br.org.redisus.heal</groupId>
       <artifactId>heal-platform-support</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>br.org.redisus.heal</groupId>
+      <artifactId>heal-wound-analyzer</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>

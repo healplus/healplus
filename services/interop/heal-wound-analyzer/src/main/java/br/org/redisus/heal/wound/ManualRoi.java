@@ -24,7 +24,8 @@ public record ManualRoi(List<Mat> masks, List<Map<String, Object>> metadataList,
   public ManualRoi {
     masks = List.copyOf(masks);
     metadataList = List.copyOf(metadataList);
-    summary = summary == null ? Map.of() : Map.copyOf(summary);
+    // Not Map.copyOf: the report carries JSON nulls (e.g. an absent bounding box), which it rejects.
+    summary = summary == null ? Map.of() : java.util.Collections.unmodifiableMap(new java.util.LinkedHashMap<>(summary));
   }
 
   public static final ManualRoi NONE = new ManualRoi(List.of(), List.of(), Map.of());

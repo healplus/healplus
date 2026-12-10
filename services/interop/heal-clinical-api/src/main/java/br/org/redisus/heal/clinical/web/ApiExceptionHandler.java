@@ -4,6 +4,7 @@ import br.org.redisus.heal.clinical.security.AuthenticationFilter;
 import br.org.redisus.heal.clinical.security.RateLimiter;
 import br.org.redisus.heal.clinical.security.SecurityEvents;
 import jakarta.servlet.http.HttpServletRequest;
+import org.apache.tomcat.util.http.fileupload.impl.SizeLimitExceededException;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -14,6 +15,8 @@ import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** Turns every failure into the problem envelope; unexpected errors never echo their message. */
@@ -58,6 +61,17 @@ public class ApiExceptionHandler {
   @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
   ResponseEntity<Map<String, Object>> unsupportedMedia(HttpServletRequest request) {
     return handle(new ApiException(415, "content-type must be application/json"), request);
+  }
+
+  /** Upload limits are enforced by the servlet container before the controller runs. */
+  @ExceptionHandler({MaxUploadSizeExceededException.class, SizeLimitExceededException.class})
+  ResponseEntity<Map<String, Object>> tooLarge(HttpServletRequest request) {
+    return handle(new ApiException(413, "uploaded image exceeds maximum size"), request);
+  }
+
+  @ExceptionHandler(MultipartException.class)
+  ResponseEntity<Map<String, Object>> badMultipart(HttpServletRequest request) {
+    return handle(new ApiException(400, "malformed multipart request"), request);
   }
 
   @ExceptionHandler(Exception.class)
