@@ -16,7 +16,7 @@ A política obrigatória de branches, checks, revisão, exceções e promoção 
 
 Antes de criar uma tag:
 
-1. CI Python verde.
+1. CI Java, CI Web e Repository gates verdes.
 2. CI Web verde.
 3. Artifact Guard verde.
 4. CodeQL e Secret Scan sem achados críticos abertos.
@@ -38,7 +38,7 @@ Antes de criar uma tag:
 Antes da tag, valide localmente o pacote:
 
 ```powershell
-python scripts/validate_pilot_gate.py `
+node scripts/gates/validate-pilot-gate.mjs `
   docs/operations/release-evidence/v0.2.0.json `
   --require-go `
   --expected-candidate v0.2.0 `

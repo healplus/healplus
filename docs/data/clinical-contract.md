@@ -12,7 +12,7 @@ O resultado da análise por imagem tem contrato próprio, descrito em
 
 | Camada | Onde o contrato é usado | Verificação |
 |---|---|---|
-| Esquema | `contracts/clinical/clinical-case.schema.json` | `tests/test_clinical_case_contract.py` |
+| Esquema | `contracts/clinical/clinical-case.schema.json` | `ClinicalContractSchemaTest` (JSON Schema 2020-12, Java) |
 | Interface web | `apps/heal_plus/web/src/lib/clinicalCaseContract.ts` converte `Patient`/`Evaluation` | `clinical-case-contract.test.ts` (ida e volta) |
 | FHIR R4 | `WoundCaseMapper` consome o mesmo vocabulário | `CanonicalCaseContractTest` e `WoundCaseMapperTest` |
 

@@ -1,11 +1,10 @@
 # Apps
 
-Esta pasta concentra os entrypoints canônicos do projeto.
+Esta pasta concentra o app web do produto.
 
 ## Estrutura
 
-- `heal_plus/`: backend e frontend canônicos do produto Heal+.
-- `api/`: compatibilidade temporária com o import Python anterior.
-- `desktop/`: referência para a camada desktop legada.
+- `heal_plus/web/`: aplicação React/Vite do Heal+.
 
-Serviços externos do cluster não devem ser implementados nesta raiz. O contrato de integração do Heal+ fica em `contracts/heal_plus/`.
+A API clínica, o worker de ML e a interoperabilidade FHIR ficam em `services/interop/` (Java). O
+contrato de integração do Heal+ fica em `contracts/heal_plus/`.

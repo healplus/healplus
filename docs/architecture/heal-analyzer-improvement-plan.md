@@ -1,5 +1,7 @@
 # Plano de Melhoria do Heal Analyzer
 
+> Documento histórico: o código Python citado foi removido na fase 4; o analisador vive em `services/interop/heal-wound-analyzer`.
+
 ## Objetivo
 
 Evoluir o `heal_analyzer.py` de um entrypoint desktop monolítico para uma camada de análise reutilizável, testável e segura para uso no backend oficial.
@@ -31,7 +33,7 @@ Isso dificulta testes, reuso e operação headless no backend.
 
 ### 2. A API oficial ainda depende do módulo legado desktop
 
-A rota [`apps/heal_plus/api/routes/integration.py`](apps/heal_plus/api/routes/integration.py) importa `ClinicalWoundAnalyzer` diretamente de `heal_analyzer.py`.
+A rota `apps/heal_plus/api/routes/integration.py` importa `ClinicalWoundAnalyzer` diretamente de `heal_analyzer.py`.
 
 ### 3. O backend pode ficar sem análise por dependência de UI
 
@@ -39,7 +41,7 @@ No ambiente verificado, a importação falhou porque `PyQt6` não está instalad
 
 ### 4. O fluxo clínico oficial já tem um caminho estável alternativo
 
-O fluxo baseado em [`src/dashboard/clinical_dashboard.py`](src/dashboard/clinical_dashboard.py) e [`packages/clinical_domain/workflow.py`](packages/clinical_domain/workflow.py) funcionou em smoke test, retornando contrato `2026-04-07` com `model_version = fallback-clinical-v1`.
+O fluxo baseado em `src/dashboard/clinical_dashboard.py` e `packages/clinical_domain/workflow.py` funcionou em smoke test, retornando contrato `2026-04-07` com `model_version = fallback-clinical-v1`.
 
 ### 5. Existe cobertura boa para os blocos de CV, mas não para o entrypoint real da integração
 

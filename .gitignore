@@ -132,3 +132,6 @@ apps/heal_plus/web/.next/
 apps/heal_plus/web/out/
 apps/heal_plus/web/dist/
 apps/heal_plus/web/tsconfig.tsbuildinfo
+
+# No env file is versioned, examples included (see docs/dev/environment.md).
+.env*

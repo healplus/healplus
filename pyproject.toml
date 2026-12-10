@@ -22,7 +22,7 @@ line-ending = "auto"
 
 [tool.coverage.run]
 branch = true
-source = ["apps", "packages", "src"]
+source = ["src", "ml"]
 omit = [
   "tests/*",
   "scripts/*",

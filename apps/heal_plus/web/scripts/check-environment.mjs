@@ -203,7 +203,7 @@ export function runEnvironmentCheck(argumentsList = process.argv.slice(2)) {
     } catch (error) {
       if (error?.code === "ENOENT") {
         failures.push(
-          `âœ— ${options.envFile} was not found; copy .env.example to ${options.envFile} and fill the public values`,
+          `âœ— ${options.envFile} was not found; create ${options.envFile} with the variables listed in docs/dev/environment.md`,
         );
       } else {
         failures.push(`âœ— ${options.envFile} could not be read; check the file permissions and encoding`);

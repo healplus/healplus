@@ -7,7 +7,7 @@ O piloto não deve ser tratado como liberação assistencial irrestrita. Ele é 
 - Repositório sem datasets, checkpoints, runs e bancos versionados.
 - README alinhado com arquitetura real.
 - `SECURITY.md`, `CODEOWNERS`, templates e branch protection documentados.
-- CI Python, CI Web, CodeQL, Secret Scan e Artifact Guard ativos.
+- CI Java, CI Web, Repository gates, CodeQL, Secret Scan e Artifact Guard ativos.
 - Documentação de setup, testes, releases e política de artefatos.
 - Changelog e notas em `docs/operations/releases/v0.1.0-alpha.md`.
 - Aviso claro de que o release nao e liberacao assistencial.
@@ -44,7 +44,7 @@ O manifesto liga cada gate à sua evidência, registra limitações, rollback,
 aprovações obrigatórias e a decisão `GO` ou `NO-GO`.
 
 ```powershell
-python scripts/validate_pilot_gate.py `
+node scripts/gates/validate-pilot-gate.mjs `
   docs/operations/release-evidence/<tag>.json `
   --require-go `
   --expected-candidate <tag> `

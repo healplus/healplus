@@ -4,21 +4,18 @@ Esta é a raiz canônica do produto Heal+ neste repositório.
 
 ```text
 apps/heal_plus/
-├── api/    # composição e rotas do backend Flask
 └── web/    # aplicação React/Vite
 ```
 
-O domínio clínico, a inferência e utilitários reutilizáveis continuam em
-`packages/` e `src/`. Essa separação permite organizar o produto sem duplicar
-regras clínicas ou misturar o Heal+ com serviços do cluster que pertencem a
-outros repositórios.
+A API clínica usada pelo app (`/api/v1`) é o serviço Java `clinical-api`, em
+`services/interop/`.
 
 ## Execução local
 
-Backend:
+API clínica (Java, em `127.0.0.1:5000`):
 
 ```powershell
-python -m apps.heal_plus.api.app
+docker compose --env-file services/interop/.env -f docker-compose.interop.yml up --build clinical-api
 ```
 
 Frontend:
