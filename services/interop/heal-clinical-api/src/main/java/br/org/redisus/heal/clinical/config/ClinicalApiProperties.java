@@ -16,7 +16,8 @@ public record ClinicalApiProperties(
     @DefaultValue("http://localhost:3000") String allowedOrigin,
     @DefaultValue Gemini gemini,
     @DefaultValue RateLimits rateLimits,
-    @DefaultValue Pdf pdf) {
+    @DefaultValue Pdf pdf,
+    @DefaultValue Wound wound) {
 
   /**
    * Institutional Gemini keys used by the server-side chat and analysis. Each person can instead
@@ -42,6 +43,13 @@ public record ClinicalApiProperties(
       return value == null ? fallback : Math.max(1, value);
     }
   }
+
+  /** Limits of the wound analysis endpoint; the analysis is CPU and memory heavy. */
+  public record Wound(
+      @DefaultValue("2") int maxConcurrent,
+      @DefaultValue("10s") Duration acquireTimeout,
+      @DefaultValue("10485760") int maxUploadBytes,
+      @DefaultValue("12") int maxMegapixels) {}
 
   public record Pdf(
       @DefaultValue("pdflatex") String command,

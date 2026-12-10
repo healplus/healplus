@@ -1,0 +1,1695 @@
+{
+  "cases": [
+    {
+      "name": "mixed_light_skin",
+      "fixture": "mixed_light_skin",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 23526,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (44.3%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (26.5%), Necrose de Coagulação (Escara) (21.2%).",
+        "health_score": 31.652002040295844,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 21.231828615149194,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 44.32542718694211,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 26.48133979427017,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.1997789679503528,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": false,
+          "description": "Bordas irregulares/anfractuosas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 92.24,
+          "unclassified_pct": 7.76,
+          "final_tissue_percentages": {
+            "necrosis": 21.23,
+            "slough": 44.33,
+            "granulation": 26.48,
+            "epithelialization": 0.2
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 103.0,
+            "dark_v": 95.0,
+            "red_a": 175.0,
+            "yellow_b": 142.0,
+            "low_texture": 13.49,
+            "high_texture": 19.98,
+            "sat_soft": 125.0,
+            "pink_l": 187.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 4995,
+            "slough": 9822,
+            "granulation": 3396,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 23526,
+          "area_ratio": 0.242037,
+          "analysis_bounding_box": {
+            "x": 0.272981,
+            "y": 0.104089,
+            "width": 0.555556,
+            "height": 0.759259
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "granulation_dominant",
+      "fixture": "granulation_dominant",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 33118,
+        "primary_tissue": "Tecido de Granulação",
+        "primary_justification": "Classificação principal: Tecido de Granulação (38.1%). Presença predominante de tecido vermelho vivo/brilhante com aspecto granulado, indicando processo de cicatrização ativo (fase proliferativa). O leito apresenta neovascularização compatível com tecido de granulação saudável. Tecidos secundários: Esfacelo (Fibrina) (37.7%), Necrose de Coagulação (Escara) (13.1%).",
+        "health_score": 46.425010568271034,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 13.050304970106891,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 37.67135696600036,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 38.109185337278824,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": false,
+          "description": "Bordas irregulares/anfractuosas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 88.83,
+          "unclassified_pct": 11.17,
+          "final_tissue_percentages": {
+            "necrosis": 13.05,
+            "slough": 37.67,
+            "granulation": 38.11,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 107.0,
+            "dark_v": 95.0,
+            "red_a": 175.0,
+            "yellow_b": 142.0,
+            "low_texture": 104.41,
+            "high_texture": 171.53,
+            "sat_soft": 125.0,
+            "pink_l": 187.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 3961,
+            "slough": 12184,
+            "granulation": 4977,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 33118,
+          "area_ratio": 0.34072,
+          "analysis_bounding_box": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 1.0,
+            "height": 1.0
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "necrosis_dark_skin",
+      "fixture": "necrosis_dark_skin",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 25432,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (33.0%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Necrose de Coagulação (Escara) (27.2%), Tecido de Granulação (27.2%).",
+        "health_score": 31.811094290657437,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 27.150833595470274,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 32.98206983328091,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 27.150833595470274,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": true,
+          "regular_borders": true,
+          "description": "Sinais de inflamação perilesional (eritema)."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 87.28,
+          "unclassified_pct": 12.72,
+          "final_tissue_percentages": {
+            "necrosis": 27.15,
+            "slough": 32.98,
+            "granulation": 27.15,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 87.0,
+            "dark_v": 94.0,
+            "red_a": 144.0,
+            "yellow_b": 147.0,
+            "low_texture": 12.3,
+            "high_texture": 27.54,
+            "sat_soft": 123.0,
+            "pink_l": 165.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 7019,
+            "slough": 6264,
+            "granulation": 3391,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 25432,
+          "area_ratio": 0.261646,
+          "analysis_bounding_box": {
+            "x": 0.275766,
+            "y": 0.197026,
+            "width": 0.377778,
+            "height": 0.692593
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "blue_drape_background",
+      "fixture": "blue_drape_background",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 32038,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (62.1%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Necrose de Coagulação (Escara) (15.0%), Tecido de Granulação (15.0%).",
+        "health_score": 21.495138585429796,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 15.044634496535364,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 62.12934640114863,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 15.035270616143329,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": true,
+          "description": "Bordas sem alterações significativas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 92.21,
+          "unclassified_pct": 7.79,
+          "final_tissue_percentages": {
+            "necrosis": 15.04,
+            "slough": 62.13,
+            "granulation": 15.04,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 108.0,
+            "dark_v": 95.0,
+            "red_a": 144.0,
+            "yellow_b": 149.0,
+            "low_texture": 10.39,
+            "high_texture": 24.19,
+            "sat_soft": 125.0,
+            "pink_l": 183.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 4733,
+            "slough": 16824,
+            "granulation": 955,
+            "epithelialization": 607
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 32038,
+          "area_ratio": 0.329609,
+          "analysis_bounding_box": {
+            "x": 0.261838,
+            "y": 0.171004,
+            "width": 0.519444,
+            "height": 0.7
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "pink_rim_epithelialization",
+      "fixture": "pink_rim_epithelialization",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 23034,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (54.1%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (29.5%), Necrose de Coagulação (Escara) (14.2%).",
+        "health_score": 34.95465398975427,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 14.157332638707999,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 54.10697230181471,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 29.478162715985068,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": true,
+          "inflammation": false,
+          "regular_borders": true,
+          "description": "Maceração perilesional presente (pele esbranquiçada)."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 97.74,
+          "unclassified_pct": 2.26,
+          "final_tissue_percentages": {
+            "necrosis": 14.16,
+            "slough": 54.11,
+            "granulation": 29.48,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 100.0,
+            "dark_v": 95.0,
+            "red_a": 178.0,
+            "yellow_b": 142.0,
+            "low_texture": 11.49,
+            "high_texture": 18.23,
+            "sat_soft": 125.0,
+            "pink_l": 173.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 3261,
+            "slough": 11699,
+            "granulation": 3243,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 23034,
+          "area_ratio": 0.236975,
+          "analysis_bounding_box": {
+            "x": 0.267409,
+            "y": 0.104089,
+            "width": 0.558333,
+            "height": 0.744444
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "full_frame_close_up",
+      "fixture": "full_frame_close_up",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 57685,
+        "primary_tissue": "Tecido de Granulação",
+        "primary_justification": "Classificação principal: Tecido de Granulação (62.2%). Presença predominante de tecido vermelho vivo/brilhante com aspecto granulado, indicando processo de cicatrização ativo (fase proliferativa). O leito apresenta neovascularização compatível com tecido de granulação saudável. Tecidos secundários: Necrose de Coagulação (Escara) (26.8%), Esfacelo (Fibrina) (10.9%).",
+        "health_score": 64.19005807402272,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 26.83019849180896,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 10.94045245731126,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 62.229349050879776,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": true,
+          "description": "Bordas sem alterações significativas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 100.0,
+          "unclassified_pct": 0.0,
+          "final_tissue_percentages": {
+            "necrosis": 26.83,
+            "slough": 10.94,
+            "granulation": 62.23,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 108.0,
+            "dark_v": 95.0,
+            "red_a": 170.0,
+            "yellow_b": 142.0,
+            "low_texture": 16.05,
+            "high_texture": 20.27,
+            "sat_soft": 125.0,
+            "pink_l": 165.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 15477,
+            "slough": 6317,
+            "granulation": 13622,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 57685,
+          "area_ratio": 0.593467,
+          "analysis_bounding_box": {
+            "x": 0.0,
+            "y": 0.0,
+            "width": 0.597222,
+            "height": 1.0
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "large_resized",
+      "fixture": "large_resized",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 334836,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (67.8%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Necrose de Coagulação (Escara) (18.6%), Tecido de Granulação (8.4%).",
+        "health_score": 13.149711351228666,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 18.612096668219667,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 67.79796676581968,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 8.415164438710294,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.08571360307732741,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": false,
+          "description": "Bordas irregulares/anfractuosas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 94.91,
+          "unclassified_pct": 5.09,
+          "final_tissue_percentages": {
+            "necrosis": 18.61,
+            "slough": 67.8,
+            "granulation": 8.42,
+            "epithelialization": 0.09
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 108.0,
+            "dark_v": 95.0,
+            "red_a": 144.0,
+            "yellow_b": 142.0,
+            "low_texture": 11.73,
+            "high_texture": 19.67,
+            "sat_soft": 55.0,
+            "pink_l": 182.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 61665,
+            "slough": 204334,
+            "granulation": 0,
+            "epithelialization": 10
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 1024,
+          "analysis_height": 768,
+          "area_px": 334836,
+          "area_ratio": 0.425766,
+          "analysis_bounding_box": {
+            "x": 0.13001,
+            "y": 0.146023,
+            "width": 0.741211,
+            "height": 0.835938
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "specular_highlights",
+      "fixture": "specular_highlights",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 26820,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (51.0%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (30.6%), Necrose de Coagulação (Escara) (17.3%).",
+        "health_score": 34.91611670395227,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 17.34153616703952,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 50.99179716629381,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 30.61894108873975,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": true,
+          "regular_borders": true,
+          "description": "Sinais de inflamação perilesional (eritema)."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 98.95,
+          "unclassified_pct": 1.05,
+          "final_tissue_percentages": {
+            "necrosis": 17.34,
+            "slough": 50.99,
+            "granulation": 30.62,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 108.0,
+            "dark_v": 95.0,
+            "red_a": 153.0,
+            "yellow_b": 155.0,
+            "low_texture": 14.72,
+            "high_texture": 42.05,
+            "sat_soft": 125.0,
+            "pink_l": 175.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 4741,
+            "slough": 11414,
+            "granulation": 4130,
+            "epithelialization": 2196
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 26820,
+          "area_ratio": 0.275926,
+          "analysis_bounding_box": {
+            "x": 0.259053,
+            "y": 0.133829,
+            "width": 0.511111,
+            "height": 0.681481
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "jpeg_mixed_light_skin",
+      "fixture": "jpeg_mixed_light_skin",
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 22546,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (38.6%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (30.8%), Necrose de Coagulação (Escara) (20.4%).",
+        "health_score": 36.85208019160827,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 20.43821520447086,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 38.56116384281025,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 30.83917324580857,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.1508028031579881,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": false,
+          "description": "Bordas irregulares/anfractuosas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 89.99,
+          "unclassified_pct": 10.01,
+          "final_tissue_percentages": {
+            "necrosis": 20.44,
+            "slough": 38.56,
+            "granulation": 30.84,
+            "epithelialization": 0.15
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 103.0,
+            "dark_v": 95.0,
+            "red_a": 176.0,
+            "yellow_b": 142.0,
+            "low_texture": 15.01,
+            "high_texture": 24.41,
+            "sat_soft": 125.0,
+            "pink_l": 188.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 4608,
+            "slough": 7998,
+            "granulation": 3509,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 22546,
+          "area_ratio": 0.231955,
+          "analysis_bounding_box": {
+            "x": 0.236769,
+            "y": 0.104089,
+            "width": 0.594444,
+            "height": 0.774074
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    },
+    {
+      "name": "flat_gray_rejected",
+      "fixture": "flat_gray_rejected",
+      "expected": {
+        "valid": false,
+        "rejection_reason": "Input Inválido — A imagem fornecida não apresenta características compatíveis com ferida cutânea humana.",
+        "wound_area_px": 0
+      }
+    },
+    {
+      "name": "manual_polygon_mixed",
+      "fixture": "mixed_light_skin",
+      "manual_masks": [
+        "manual_polygon_mixed.roi0.png"
+      ],
+      "roi_metadata_list": [
+        {
+          "tool": "polygon",
+          "confirmed": true,
+          "version": "1"
+        }
+      ],
+      "roi_summary": {
+        "tool": "polygon",
+        "confirmed": true,
+        "version": "1"
+      },
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 22891,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (36.5%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (36.0%), Necrose de Coagulação (Escara) (20.4%).",
+        "health_score": 41.38797999213665,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 20.401030972871435,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 36.516534882704995,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 35.98794285963916,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.2795858634397798,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": true,
+          "description": "Bordas sem alterações significativas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 93.19,
+          "unclassified_pct": 6.81,
+          "final_tissue_percentages": {
+            "necrosis": 20.4,
+            "slough": 36.52,
+            "granulation": 35.99,
+            "epithelialization": 0.28
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 100.0,
+            "dark_v": 95.0,
+            "red_a": 175.0,
+            "yellow_b": 142.0,
+            "low_texture": 17.39,
+            "high_texture": 29.47,
+            "sat_soft": 125.0,
+            "pink_l": 177.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 4670,
+            "slough": 7336,
+            "granulation": 5292,
+            "epithelialization": 5
+          }
+        },
+        "roi": {
+          "tool": "polygon",
+          "confirmed": true,
+          "version": "1",
+          "source": "manual",
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 22891,
+          "area_ratio": 0.235504,
+          "analysis_bounding_box": {
+            "x": 0.284123,
+            "y": 0.197026,
+            "width": 0.491667,
+            "height": 0.611111
+          }
+        },
+        "rois": [
+          {
+            "tool": "polygon",
+            "confirmed": true,
+            "version": "1",
+            "source": "manual",
+            "analysis_width": 360,
+            "analysis_height": 270,
+            "area_px": 22891,
+            "area_ratio": 0.235504,
+            "analysis_bounding_box": {
+              "x": 0.284123,
+              "y": 0.197026,
+              "width": 0.491667,
+              "height": 0.611111
+            }
+          }
+        ],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "manual_roi",
+          "applied_to_analysis": false,
+          "final_mask_source": "manual_roi"
+        }
+      }
+    },
+    {
+      "name": "manual_two_rois_granulation",
+      "fixture": "granulation_dominant",
+      "manual_masks": [
+        "manual_two_rois_granulation.roi0.png",
+        "manual_two_rois_granulation.roi1.png"
+      ],
+      "roi_metadata_list": [
+        {
+          "tool": "polygon",
+          "confirmed": true,
+          "version": "1"
+        },
+        {
+          "tool": "polygon",
+          "confirmed": true,
+          "version": "1"
+        }
+      ],
+      "roi_summary": {
+        "confirmed": true,
+        "selection_count": 2,
+        "source": "manual",
+        "tools": [
+          "polygon",
+          "polygon"
+        ],
+        "version": "1"
+      },
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 12993,
+        "primary_tissue": "Tecido de Granulação",
+        "primary_justification": "Classificação principal: Tecido de Granulação (55.4%). Presença predominante de tecido vermelho vivo/brilhante com aspecto granulado, indicando processo de cicatrização ativo (fase proliferativa). O leito apresenta neovascularização compatível com tecido de granulação saudável. Tecidos secundários: Necrose de Coagulação (Escara) (19.3%), Esfacelo (Fibrina) (16.5%).",
+        "health_score": 61.649195720772724,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 19.34888016624336,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 16.547371661663973,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 55.42984684060648,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": true,
+          "regular_borders": true,
+          "description": "Sinais de inflamação perilesional (eritema)."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 91.33,
+          "unclassified_pct": 8.67,
+          "final_tissue_percentages": {
+            "necrosis": 19.35,
+            "slough": 16.55,
+            "granulation": 55.43,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 99.0,
+            "dark_v": 95.0,
+            "red_a": 177.0,
+            "yellow_b": 142.0,
+            "low_texture": 183.7,
+            "high_texture": 253.65,
+            "sat_soft": 125.0,
+            "pink_l": 165.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 2358,
+            "slough": 1859,
+            "granulation": 2121,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "confirmed": true,
+          "selection_count": 2,
+          "source": "manual",
+          "tools": [
+            "polygon",
+            "polygon"
+          ],
+          "version": "1",
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 12993,
+          "area_ratio": 0.133673,
+          "analysis_bounding_box": {
+            "x": 0.292479,
+            "y": 0.334572,
+            "width": 0.502778,
+            "height": 0.337037
+          }
+        },
+        "rois": [
+          {
+            "tool": "polygon",
+            "confirmed": true,
+            "version": "1",
+            "source": "manual",
+            "analysis_width": 360,
+            "analysis_height": 270,
+            "area_px": 6503,
+            "area_ratio": 0.066903,
+            "analysis_bounding_box": {
+              "x": 0.292479,
+              "y": 0.334572,
+              "width": 0.252778,
+              "height": 0.337037
+            }
+          },
+          {
+            "tool": "polygon",
+            "confirmed": true,
+            "version": "1",
+            "source": "manual",
+            "analysis_width": 360,
+            "analysis_height": 270,
+            "area_px": 6503,
+            "area_ratio": 0.066903,
+            "analysis_bounding_box": {
+              "x": 0.543175,
+              "y": 0.334572,
+              "width": 0.252778,
+              "height": 0.337037
+            }
+          }
+        ],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "manual_roi",
+          "applied_to_analysis": false,
+          "final_mask_source": "manual_roi"
+        }
+      }
+    },
+    {
+      "name": "manual_on_blue_drape",
+      "fixture": "blue_drape_background",
+      "manual_masks": [
+        "manual_on_blue_drape.roi0.png"
+      ],
+      "roi_metadata_list": [
+        {
+          "tool": "polygon",
+          "confirmed": true,
+          "version": "1"
+        }
+      ],
+      "roi_summary": {
+        "tool": "polygon",
+        "confirmed": true,
+        "version": "1"
+      },
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 22891,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (46.4%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (35.0%), Necrose de Coagulação (Escara) (15.7%).",
+        "health_score": 40.324647241273865,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 15.713599231138875,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 46.37193656895723,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 35.005023808483685,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": true,
+          "regular_borders": true,
+          "description": "Sinais de inflamação perilesional (eritema)."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 97.09,
+          "unclassified_pct": 2.91,
+          "final_tissue_percentages": {
+            "necrosis": 15.71,
+            "slough": 46.37,
+            "granulation": 35.01,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 99.0,
+            "dark_v": 95.0,
+            "red_a": 144.0,
+            "yellow_b": 150.0,
+            "low_texture": 19.86,
+            "high_texture": 49.76,
+            "sat_soft": 125.0,
+            "pink_l": 187.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 3594,
+            "slough": 8189,
+            "granulation": 4896,
+            "epithelialization": 25
+          }
+        },
+        "roi": {
+          "tool": "polygon",
+          "confirmed": true,
+          "version": "1",
+          "source": "manual",
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 22891,
+          "area_ratio": 0.235504,
+          "analysis_bounding_box": {
+            "x": 0.284123,
+            "y": 0.197026,
+            "width": 0.491667,
+            "height": 0.611111
+          }
+        },
+        "rois": [
+          {
+            "tool": "polygon",
+            "confirmed": true,
+            "version": "1",
+            "source": "manual",
+            "analysis_width": 360,
+            "analysis_height": 270,
+            "area_px": 22891,
+            "area_ratio": 0.235504,
+            "analysis_bounding_box": {
+              "x": 0.284123,
+              "y": 0.197026,
+              "width": 0.491667,
+              "height": 0.611111
+            }
+          }
+        ],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "manual_roi",
+          "applied_to_analysis": false,
+          "final_mask_source": "manual_roi"
+        }
+      }
+    },
+    {
+      "name": "manual_large_resized",
+      "fixture": "large_resized",
+      "manual_masks": [
+        "manual_large_resized.roi0.png"
+      ],
+      "roi_metadata_list": [
+        {
+          "tool": "polygon",
+          "confirmed": true,
+          "version": "1"
+        }
+      ],
+      "roi_summary": {
+        "tool": "polygon",
+        "confirmed": true,
+        "version": "1"
+      },
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 179522,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (45.2%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (33.0%), Necrose de Coagulação (Escara) (20.3%).",
+        "health_score": 36.63980598478181,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 20.31394480899277,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 45.24069473379308,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 33.016009179933384,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.0,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": true,
+          "description": "Bordas sem alterações significativas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 98.57,
+          "unclassified_pct": 1.43,
+          "final_tissue_percentages": {
+            "necrosis": 20.31,
+            "slough": 45.24,
+            "granulation": 33.02,
+            "epithelialization": 0.0
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 96.0,
+            "dark_v": 95.0,
+            "red_a": 169.0,
+            "yellow_b": 142.0,
+            "low_texture": 28.74,
+            "high_texture": 42.72,
+            "sat_soft": 125.0,
+            "pink_l": 183.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 36189,
+            "slough": 77121,
+            "granulation": 36185,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "tool": "polygon",
+          "confirmed": true,
+          "version": "1",
+          "source": "manual",
+          "analysis_width": 1024,
+          "analysis_height": 768,
+          "area_px": 179522,
+          "area_ratio": 0.228274,
+          "analysis_bounding_box": {
+            "x": 0.284457,
+            "y": 0.200782,
+            "width": 0.483398,
+            "height": 0.601562
+          }
+        },
+        "rois": [
+          {
+            "tool": "polygon",
+            "confirmed": true,
+            "version": "1",
+            "source": "manual",
+            "analysis_width": 1024,
+            "analysis_height": 768,
+            "area_px": 179522,
+            "area_ratio": 0.228274,
+            "analysis_bounding_box": {
+              "x": 0.284457,
+              "y": 0.200782,
+              "width": 0.483398,
+              "height": 0.601562
+            }
+          }
+        ],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "manual_roi",
+          "applied_to_analysis": false,
+          "final_mask_source": "manual_roi"
+        }
+      }
+    },
+    {
+      "name": "manual_empty_selection",
+      "fixture": "mixed_light_skin",
+      "manual_masks": [],
+      "roi_metadata_list": [],
+      "roi_summary": null,
+      "expected": {
+        "valid": true,
+        "rejection_reason": "",
+        "wound_area_px": 23526,
+        "primary_tissue": "Esfacelo (Fibrina)",
+        "primary_justification": "Classificação principal: Esfacelo (Fibrina) (44.3%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (26.5%), Necrose de Coagulação (Escara) (21.2%).",
+        "health_score": 31.652002040295844,
+        "tissues": [
+          {
+            "name": "Necrose de Coagulação (Escara)",
+            "name_en": "Coagulation Necrosis (Eschar)",
+            "percentage": 21.231828615149194,
+            "color_hex": "#3C1E1E",
+            "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+            "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+          },
+          {
+            "name": "Esfacelo (Fibrina)",
+            "name_en": "Slough (Fibrin)",
+            "percentage": 44.32542718694211,
+            "color_hex": "#DCC850",
+            "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+            "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+          },
+          {
+            "name": "Tecido de Granulação",
+            "name_en": "Granulation Tissue",
+            "percentage": 26.48133979427017,
+            "color_hex": "#DC3C3C",
+            "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+            "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+          },
+          {
+            "name": "Epitelização",
+            "name_en": "Epithelialization",
+            "percentage": 0.1997789679503528,
+            "color_hex": "#FFB4C8",
+            "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+            "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+          }
+        ],
+        "border_analysis": {
+          "maceration": false,
+          "inflammation": false,
+          "regular_borders": false,
+          "description": "Bordas irregulares/anfractuosas."
+        },
+        "tissue_analysis_trace": {
+          "coverage_pct": 92.24,
+          "unclassified_pct": 7.76,
+          "final_tissue_percentages": {
+            "necrosis": 21.23,
+            "slough": 44.33,
+            "granulation": 26.48,
+            "epithelialization": 0.2
+          },
+          "criteria": [
+            "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+            "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+            "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+            "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+            "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+          ],
+          "adaptive_thresholds": {
+            "dark_l": 103.0,
+            "dark_v": 95.0,
+            "red_a": 175.0,
+            "yellow_b": 142.0,
+            "low_texture": 13.49,
+            "high_texture": 19.98,
+            "sat_soft": 125.0,
+            "pink_l": 187.0
+          },
+          "adaptive_pixels": {
+            "necrosis": 4995,
+            "slough": 9822,
+            "granulation": 3396,
+            "epithelialization": 0
+          }
+        },
+        "roi": {
+          "source": "automatic",
+          "confirmed": false,
+          "analysis_width": 360,
+          "analysis_height": 270,
+          "area_px": 23526,
+          "area_ratio": 0.242037,
+          "analysis_bounding_box": {
+            "x": 0.272981,
+            "y": 0.104089,
+            "width": 0.555556,
+            "height": 0.759259
+          }
+        },
+        "rois": [],
+        "wound_segmentation": {
+          "available": false,
+          "source": "classical_cv_or_manual_roi",
+          "reason": "module_unavailable",
+          "initial_mask_source": "classical_cv",
+          "applied_to_analysis": false,
+          "final_mask_source": "classical_cv"
+        }
+      }
+    }
+  ]
+}

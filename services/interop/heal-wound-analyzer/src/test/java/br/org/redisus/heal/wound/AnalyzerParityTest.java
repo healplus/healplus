@@ -65,7 +65,7 @@ class AnalyzerParityTest {
     String name = c.get("name").asString();
     Mat image = read(c.get("image").asString(), Imgcodecs.IMREAD_COLOR);
     Mat wound = read(c.get("wound").asString(), Imgcodecs.IMREAD_GRAYSCALE);
-    TissueSegmenter.Segmentation segmentation = TissueSegmenter.segment(image, wound, WoundMasks.zones(wound));
+    TissueSegmenter.Segmentation segmentation = TissueSegmenter.segment(image, wound, WoundMasks.zones(wound), false);
     assertPercentages(name, segmentation, c.get("tissue_percentages"));
     assertThat(segmentation.percentages()[TissueSegmenter.EPITHELIALIZATION]).as(name).isGreaterThan(1.0);
     assertMask(name, "segmentation", segmentation.segmentationMap(),
