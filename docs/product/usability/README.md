@@ -18,7 +18,7 @@ assistencial, pesquisa com dados reais ou alegação de eficácia clínica.
 node scripts/gates/validate-usability-evidence.mjs `
   docs/product/usability/evidence/golden-path-pilot-rehearsal-2026-07-29.json
 
-node --test scripts/gates
+node --test "scripts/gates/*.test.mjs"
 ```
 
 O status `pilot-rehearsal-complete` significa que o material foi ensaiado sem

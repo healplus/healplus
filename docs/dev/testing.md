@@ -8,7 +8,7 @@ O objetivo da suíte é proteger o fluxo clínico principal:
 
 | Suíte | Onde | Comando |
 |---|---|---|
-| Verificações do repositório | `scripts/gates` (Node, sem dependências) | `node --test scripts/gates` |
+| Verificações do repositório | `scripts/gates` (Node, sem dependências) | `node --test "scripts/gates/*.test.mjs"` |
 | App web | `apps/heal_plus/web` | veja abaixo |
 | Serviços Java | `services/interop` | `mvn -B verify` |
 | Banco (RLS, pgTAP) | `supabase/tests` | `npx supabase test db` |

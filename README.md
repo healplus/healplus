@@ -45,7 +45,7 @@ O healthcheck da API fica em `http://localhost:5000/api/v1/health`.
 ## Verificar alterações
 
 ```bash
-node --test scripts/gates                          # contratos, acesso e evidências
+node --test "scripts/gates/*.test.mjs"                          # contratos, acesso e evidências
 cd apps/heal_plus/web && npm run lint && npm test && npm run build && npm run test:e2e
 cd services/interop && mvn -B verify               # inclui a validação dos contratos clínicos
 npx supabase test db                               # RLS e migrações

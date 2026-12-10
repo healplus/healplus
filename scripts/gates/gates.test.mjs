@@ -1,4 +1,4 @@
-// Run with: node --test scripts/gates
+// Run with: node --test "scripts/gates/*.test.mjs"
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

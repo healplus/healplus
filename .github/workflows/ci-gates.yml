@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: "24"
       - name: Contract and evidence tests
-        run: node --test scripts/gates
+        run: node --test "scripts/gates/*.test.mjs"
       - name: Current pilot readiness manifest
         run: node scripts/gates/validate-pilot-gate.mjs docs/operations/release-evidence/pilot-readiness-2026-07-27.json
       - name: Current usability evidence

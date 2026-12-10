@@ -56,7 +56,7 @@ cd apps/heal_plus/web && npm ci && cd ../../..
 cd services/interop && mvn -B verify && cd ../..
 
 # 4. Verificações do repositório (contratos, controle de acesso, evidências de piloto)
-node --test scripts/gates
+node --test "scripts/gates/*.test.mjs"
 ```
 
 O treino de modelos é opcional e usa Python: `python -m pip install -r requirements-ml.txt`
@@ -84,7 +84,7 @@ branch curta ──► PR ──► develop ──► PR de promoção ──►
 
 3. **Execute os testes** antes de abrir PR:
    ```bash
-   node --test scripts/gates
+   node --test "scripts/gates/*.test.mjs"
    (cd apps/heal_plus/web && npm run lint && npm test)
    (cd services/interop && mvn -B verify)
    ```
@@ -185,7 +185,7 @@ clinical(rag): adicionar protocolo de úlcera venosa (Cochrane 2012)
 
 ```bash
 # Verificações do repositório (Node, sem dependências)
-node --test scripts/gates
+node --test "scripts/gates/*.test.mjs"
 
 # App web: tipos, testes de unidade e componentes, build
 cd apps/heal_plus/web && npm run lint && npm test && npm run build

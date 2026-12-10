@@ -6,7 +6,7 @@ MVN ?= mvn
 .PHONY: gates pilot-gate java-test web-install web-lint web-test web-build ml-install ml-lint ml-test artifact-check
 
 gates:
-	node --test scripts/gates
+	node --test "scripts/gates/*.test.mjs"
 
 pilot-gate:
 	node scripts/gates/validate-pilot-gate.mjs docs/operations/release-evidence/pilot-readiness-2026-07-27.json
