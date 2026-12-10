@@ -10,6 +10,7 @@ import { FORM_OPTIONS } from '../../lib/constants';
 import { todayISO } from '../../lib/date';
 import type { Appointment, Patient } from '../../lib/types';
 import { appointmentSchema, type AppointmentFormValues } from './agendaService';
+import type { z } from 'zod';
 
 interface AppointmentFormProps {
   patients: Patient[];
@@ -27,7 +28,7 @@ export function AppointmentForm({ patients, appointment, defaultPatientId, onSub
     setValue,
     watch,
     formState: { errors, isSubmitting }
-  } = useForm<AppointmentFormValues>({
+  } = useForm<z.input<typeof appointmentSchema>, unknown, AppointmentFormValues>({
     resolver: zodResolver(appointmentSchema),
     defaultValues: {
       patientId: '',

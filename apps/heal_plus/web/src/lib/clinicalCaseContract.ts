@@ -70,7 +70,7 @@ export const canonicalEvaluationSchema = z
     border_characteristics: z.string().optional(),
     periwound_skin: z.string().optional(),
     infection_signs: z.array(z.string()).optional(),
-    timers: z.record(z.string().max(600)).optional(),
+    timers: z.record(z.string(), z.string().max(600)).optional(),
     images: z.array(z.object({ content_type: z.enum(['image/jpeg', 'image/png', 'image/webp']) })).max(20).optional(),
     // Fields owned by other sources (professional, scores, measurements) are not produced by the web adapter.
     case_id: z.string().max(80).optional(),

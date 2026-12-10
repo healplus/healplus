@@ -8,6 +8,7 @@ import { useAuth } from '../../app/providers/AuthProvider';
 import { BrandLogo } from '../../components/brand/BrandLogo';
 import { updateUserProfile } from './authService';
 import { onboardingSchema, type OnboardingFormValues } from './authSchema';
+import type { z } from 'zod';
 
 const areaOptions = ['Enfermagem', 'Medicina', 'Fisioterapia', 'Nutrição', 'Podologia', 'Outra área'];
 const themeOptions = ['light', 'dark'];
@@ -21,7 +22,7 @@ export function OnboardingPage() {
     reset,
     handleSubmit,
     formState: { errors, isSubmitting }
-  } = useForm<OnboardingFormValues>({
+  } = useForm<z.input<typeof onboardingSchema>, unknown, OnboardingFormValues>({
     resolver: zodResolver(onboardingSchema),
     defaultValues: {
       professionalName: '',

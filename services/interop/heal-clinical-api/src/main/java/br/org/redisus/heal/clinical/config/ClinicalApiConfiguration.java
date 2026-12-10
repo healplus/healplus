@@ -97,7 +97,8 @@ public class ClinicalApiConfiguration {
             .allowedHeaders("Content-Type", "Authorization", "Idempotency-Key", RequestIds.HEADER)
             .exposedHeaders("Location", "X-Idempotent-Replay", RequestIds.HEADER)
             .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-            .allowCredentials(true);
+            // Bearer tokens only, no cookies: credentialed CORS would widen exposure for nothing.
+            .allowCredentials(false);
       }
     };
   }

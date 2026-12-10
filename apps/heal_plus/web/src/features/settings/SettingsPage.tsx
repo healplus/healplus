@@ -33,6 +33,7 @@ import {
   uploadProfilePhoto,
   updateSettings
 } from '../profile/profileService';
+import type { z } from 'zod';
 
 type SettingsTabId = 'sua-conta' | 'aparencia' | 'preferencias' | 'acoes';
 type SettingsValues = UserProfile['settings'];
@@ -71,7 +72,7 @@ export function SettingsPage() {
     reset,
     handleSubmit,
     formState: { errors }
-  } = useForm<ProfileFormValues>({
+  } = useForm<z.input<typeof profileSchema>, unknown, ProfileFormValues>({
     resolver: zodResolver(profileSchema),
     defaultValues: { displayName: '', email: '', professionalArea: '', clinicName: '', phone: '' }
   });
