@@ -5,6 +5,10 @@ export function validateImageFile(file: File) {
     return `Formato inválido: ${file.name}. Use JPEG, PNG ou WebP.`;
   }
 
+  if (file.size === 0) {
+    return `O arquivo está vazio: ${file.name}. Escolha outra foto.`;
+  }
+
   if (file.size > MAX_IMAGE_UPLOAD_BYTES) {
     return `Arquivo maior que ${MAX_IMAGE_UPLOAD_MB} MB: ${file.name}.`;
   }

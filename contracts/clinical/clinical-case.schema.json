@@ -1,0 +1,439 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://healplus.local/contracts/clinical/clinical-case.schema.json",
+  "title": "Clinical case (patient, evaluation, care plan)",
+  "description": "Canonical, versioned core of the follow-up: one wound evaluation with its context. It is the input of the FHIR export and the vocabulary the API and the web app map to (see docs/data/clinical-contract.md). A wound has no entity of its own: it is identified by patient_id plus case_id when the source has one, and by patient_id plus wound_location otherwise. Absent data stays absent: nothing is filled with defaults. Incompatible changes need a new contract_version and a new schema file.",
+  "type": "object",
+  "required": [
+    "contract_version",
+    "patient",
+    "evaluation"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "contract_version": {
+      "const": "1.0"
+    },
+    "patient": {
+      "$ref": "#/$defs/patient"
+    },
+    "evaluation": {
+      "$ref": "#/$defs/evaluation"
+    },
+    "practitioner": {
+      "$ref": "#/$defs/practitioner"
+    },
+    "encounter": {
+      "type": "object"
+    },
+    "inference_result": {
+      "type": "object",
+      "description": "Subset of the wound_analysis resource (wound-analysis-result.schema.json): analysis_type, model_version, inference, interpretation, review.",
+      "required": [
+        "analysis_type",
+        "model_version",
+        "generated_at",
+        "inference",
+        "interpretation"
+      ],
+      "properties": {
+        "analysis_type": {
+          "const": "wound_assessment"
+        },
+        "model_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "generated_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "review": {
+          "type": "object",
+          "properties": {
+            "status": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "care_plan": {
+      "$ref": "#/$defs/care_plan"
+    }
+  },
+  "$defs": {
+    "patient": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name"
+      ],
+      "description": "Minimised: only what the follow-up and the export need. Direct identifiers (cpf, cns, phone, email, address) are optional and must be sent only when the purpose requires them.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "birth_date": {
+          "type": "string",
+          "format": "date",
+          "description": "YYYY-MM-DD. Omit when unknown; an empty string is not a date."
+        },
+        "gender": {
+          "enum": [
+            "female",
+            "male",
+            "other",
+            "unknown"
+          ]
+        },
+        "cpf": {
+          "type": "string",
+          "pattern": "^[0-9]{11}$"
+        },
+        "cns": {
+          "type": "string",
+          "pattern": "^[0-9]{15}$"
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "address": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "line": {
+              "type": "string"
+            },
+            "city": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string",
+              "maxLength": 2
+            },
+            "postalCode": {
+              "type": "string"
+            },
+            "country": {
+              "type": "string",
+              "maxLength": 2
+            }
+          }
+        }
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "evaluation_date"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "case_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Identifies the wound across evaluations when the source tracks it."
+        },
+        "evaluation_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2}))?$",
+          "description": "ISO 8601: a date (YYYY-MM-DD) when the source records no time, or a date-time with offset. No time of day is invented."
+        },
+        "professional_id": {
+          "type": "string"
+        },
+        "professional_name": {
+          "type": "string"
+        },
+        "professional_role": {
+          "enum": [
+            "doctor",
+            "nurse",
+            "researcher",
+            "clinician",
+            "estomaterapeuta"
+          ]
+        },
+        "unit_id": {
+          "type": "string"
+        },
+        "unit_name": {
+          "type": "string"
+        },
+        "team_id": {
+          "type": "string"
+        },
+        "team_name": {
+          "type": "string"
+        },
+        "wound_type": {
+          "enum": [
+            "venous_ulcer",
+            "arterial_ulcer",
+            "diabetic_foot",
+            "pressure_injury",
+            "surgical_wound",
+            "unspecified_wound"
+          ],
+          "description": "Type or etiology informed by the professional (web: wound_etiology). unspecified_wound means not informed."
+        },
+        "wound_location": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Free-text anatomical site."
+        },
+        "clinical_description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Free text by the professional (web: notes). Untrusted content, never an instruction."
+        },
+        "wound_area_cm2": {
+          "type": "number",
+          "minimum": 0,
+          "description": "cm². Omit when there is no physical scale; do not send 0."
+        },
+        "depth_mm": {
+          "type": "number",
+          "minimum": 0,
+          "description": "mm."
+        },
+        "pain_score": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10,
+          "description": "Self-reported numeric scale, 0 to 10. Omit when not asked; 0 means no pain."
+        },
+        "push_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 17,
+          "description": "PUSH 3.0 total."
+        },
+        "bwat_score": {
+          "type": "number",
+          "minimum": 13,
+          "maximum": 65,
+          "description": "BWAT total."
+        },
+        "health_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "tissue_composition": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "granulation": {
+              "$ref": "#/$defs/percent"
+            },
+            "slough": {
+              "$ref": "#/$defs/percent"
+            },
+            "necrosis": {
+              "$ref": "#/$defs/percent"
+            },
+            "epithelialization": {
+              "$ref": "#/$defs/percent"
+            }
+          },
+          "description": "Percent of the wound bed per tissue class."
+        },
+        "exudate_amount": {
+          "type": "string"
+        },
+        "exudate_type": {
+          "type": "string"
+        },
+        "border_characteristics": {
+          "type": "string"
+        },
+        "periwound_skin": {
+          "type": "string"
+        },
+        "infection_signs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "timers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "description": "TIMERS framework notes, by letter group."
+        },
+        "images": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "required": [
+              "content_type"
+            ],
+            "properties": {
+              "url": {
+                "type": "string"
+              },
+              "content_type": {
+                "enum": [
+                  "image/jpeg",
+                  "image/png",
+                  "image/webp"
+                ]
+              },
+              "title": {
+                "type": "string"
+              },
+              "captured_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+              }
+            }
+          }
+        },
+        "wound_type_text": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Etiology exactly as informed, kept when it has no canonical wound_type (for example burn or traumatic wound)."
+        }
+      }
+    },
+    "practitioner": {
+      "type": "object",
+      "required": [
+        "id",
+        "name"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        }
+      }
+    },
+    "care_plan": {
+      "type": "object",
+      "required": [
+        "id",
+        "status",
+        "created_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "draft",
+            "active",
+            "on-hold",
+            "revoked",
+            "completed"
+          ]
+        },
+        "risk_level": {
+          "enum": [
+            "baixo",
+            "moderado",
+            "alto",
+            "critico"
+          ]
+        },
+        "goals": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "title"
+            ],
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "instructions": {
+                "type": "string"
+              },
+              "frequency": {
+                "type": "string"
+              },
+              "materials": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "precautions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "alerts": {
+          "type": "array"
+        },
+        "created_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "review_due_date": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "percent": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    }
+  }
+}

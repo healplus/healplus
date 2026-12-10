@@ -1,4 +1,5 @@
 import { MAX_IMAGE_UPLOAD_BYTES, MAX_IMAGE_UPLOAD_MB } from './constants';
+import { validateImageSignature } from './clinicalValidation';
 import { validateImageFile } from './validators';
 
 export const CLINICAL_IMAGE_MAX_DIMENSION = 2560;
@@ -85,6 +86,8 @@ export async function prepareClinicalImage(
 ): Promise<File> {
   const validationError = validateImageFile(file);
   if (validationError) throw new Error(validationError);
+  const signatureError = await validateImageSignature(file);
+  if (signatureError) throw new Error(signatureError);
 
   const drawable = await loadDrawableImage(file, signal);
   try {
