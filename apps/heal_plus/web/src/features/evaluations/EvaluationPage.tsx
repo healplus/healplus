@@ -61,7 +61,13 @@ export function EvaluationPage() {
         
         <div className="p-4 sm:p-6">
           {patients.length ? (
-            <EvaluationForm key={user?.uid} patients={patients} defaultPatientId={searchParams.get('patientId') || undefined} onSubmit={handleSubmit} />
+            <EvaluationForm
+              key={user?.uid}
+              patients={patients}
+              defaultPatientId={searchParams.get('patientId') || undefined}
+              onCancel={() => navigate('/patients')}
+              onSubmit={handleSubmit}
+            />
           ) : (
             <Link to="/patients" className="font-semibold text-heal-blue underline">
               Cadastrar paciente para iniciar a avaliação

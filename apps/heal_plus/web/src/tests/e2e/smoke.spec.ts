@@ -238,6 +238,17 @@ test('stepper é acessível por tecnologia assistiva e respeita movimento reduzi
     getComputedStyle(element).transitionDuration
   );
   expect(transitionDuration).toBe('0s');
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const cancel = page.getByRole('button', { name: 'Cancelar avaliação' });
+  await cancel.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Sair da avaliação?' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Continuar preenchendo' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(cancel).toBeFocused();
+  await expect(progress.locator('[aria-current="step"]')).toContainText('Paciente');
 });
 
 test('sessão ausente em deep link não mostra nem mantém conteúdo da conta anterior', async ({ page }) => {

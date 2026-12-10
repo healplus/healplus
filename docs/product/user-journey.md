@@ -1,7 +1,7 @@
 # Jornada de atendimento no Heal+
 
 1. Entre na conta profissional e localize ou cadastre o paciente.
-2. Abra **Nova avaliação**. O formulário mostra o paciente, o progresso e o contexto clínico da ferida. Use **Voltar** para rever uma etapa e retomar o preenchimento durante a sessão.
+2. Abra **Nova avaliação**. O formulário mostra o paciente, o progresso e o contexto clínico da ferida. Use **Voltar** para rever uma etapa e retomar o preenchimento durante a sessão. Use **Cancelar avaliação** para voltar ao preenchimento ou descartar antes de salvar.
 3. Anexe a imagem clínica e, quando aplicável, marque a região de interesse (ROI). Registre dimensões somente quando houver medida em centímetros. Sem imagem, o registro clínico pode ser salvo e complementado depois.
 4. Confira os dados e os anexos na revisão do formulário e confirme o salvamento. Se o envio de um anexo falhar, a interface mantém o formulário aberto para nova tentativa.
 5. No prontuário, use **Continuar para análise** no registro recém-salvo. O analisador carrega a imagem e a ROI da avaliação. Confirme o uso do contexto clínico e revise o resultado antes de selecionar **Salvar resultado revisado**. Fechar o analisador deixa o prontuário sem a revisão confirmada.
