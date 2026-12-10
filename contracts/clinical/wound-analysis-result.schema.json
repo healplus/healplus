@@ -1,0 +1,582 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://healplus.local/contracts/clinical/wound-analysis-result.schema.json",
+  "title": "Wound analysis result (decision support)",
+  "description": "Resource returned by POST /api/v1/wound-analyses and GET /api/v1/wound-analyses/{id}. It is decision support for a health professional, never a diagnosis. Additive, optional fields do not change contract_version; removing or renaming a field, changing a unit or a meaning, or making an optional field required does, and needs a new schema file next to this one.",
+  "type": "object",
+  "required": [
+    "resource_type",
+    "api_version",
+    "contract_version",
+    "analysis_id",
+    "status",
+    "generated_at",
+    "model_version",
+    "subject",
+    "execution",
+    "safety",
+    "is_valid_wound",
+    "rejection_reason",
+    "processing_time_ms",
+    "wound_area_px",
+    "tissues",
+    "inference",
+    "interpretation",
+    "metadata",
+    "links",
+    "visuals"
+  ],
+  "properties": {
+    "resource_type": {
+      "const": "wound_analysis"
+    },
+    "api_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "contract_version": {
+      "const": "2026-04-07",
+      "description": "Version of this contract. Single source in the API (WoundAnalysisContract.CONTRACT_VERSION)."
+    },
+    "analysis_id": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "status": {
+      "const": "completed"
+    },
+    "generated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "UTC, ISO 8601 with offset."
+    },
+    "model_version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Identifies the engine that produced the numbers. 'fallback-clinical-v1' means no learned model took part."
+    },
+    "subject": {
+      "type": "object",
+      "required": [
+        "patient_id",
+        "evaluation_id"
+      ],
+      "properties": {
+        "patient_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "evaluation_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "execution": {
+      "$ref": "#/$defs/execution"
+    },
+    "safety": {
+      "type": "object",
+      "required": [
+        "intended_use",
+        "decision_support_only",
+        "clinician_review_required",
+        "regulatory_status",
+        "limitations"
+      ],
+      "properties": {
+        "intended_use": {
+          "type": "string"
+        },
+        "decision_support_only": {
+          "const": true
+        },
+        "clinician_review_required": {
+          "const": true
+        },
+        "regulatory_status": {
+          "type": "string"
+        },
+        "limitations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "is_valid_wound": {
+      "type": "boolean"
+    },
+    "rejection_reason": {
+      "type": "string",
+      "description": "Empty when is_valid_wound is true."
+    },
+    "processing_time_ms": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Milliseconds."
+    },
+    "wound_area_px": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Pixels of the analysed region. Not a physical area."
+    },
+    "tissues": {
+      "type": "array",
+      "description": "Empty when the image was rejected.",
+      "items": {
+        "$ref": "#/$defs/tissue"
+      }
+    },
+    "inference": {
+      "$ref": "#/$defs/inference"
+    },
+    "interpretation": {
+      "type": "object",
+      "required": [
+        "summary",
+        "risk_level",
+        "priority",
+        "follow_up_days",
+        "requires_expert_review",
+        "recommendations"
+      ],
+      "properties": {
+        "summary": {
+          "type": "string"
+        },
+        "risk_level": {
+          "enum": [
+            "baixo",
+            "moderado",
+            "alto",
+            "critico"
+          ]
+        },
+        "priority": {
+          "type": "string"
+        },
+        "follow_up_days": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Days until the suggested reassessment."
+        },
+        "requires_expert_review": {
+          "const": true
+        },
+        "recommendations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "metadata": {
+      "type": "object",
+      "required": [
+        "analysis_id",
+        "image_content_type",
+        "image_sha256",
+        "image_width",
+        "image_height"
+      ],
+      "properties": {
+        "analysis_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "image_content_type": {
+          "enum": [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+          ]
+        },
+        "image_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "image_width": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Pixels, after applying EXIF orientation."
+        },
+        "image_height": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "roi_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "links": {
+      "type": "object",
+      "required": [
+        "self",
+        "capabilities"
+      ],
+      "properties": {
+        "self": {
+          "type": "string"
+        },
+        "capabilities": {
+          "type": "string"
+        }
+      }
+    },
+    "primary_tissue": {
+      "type": "string"
+    },
+    "primary_justification": {
+      "type": "string"
+    },
+    "health_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "border_analysis": {
+      "type": [
+        "object",
+        "null"
+      ]
+    },
+    "review": {
+      "type": "object",
+      "required": [
+        "status"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "pending",
+            "reviewed"
+          ]
+        }
+      }
+    },
+    "roi": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "automatic",
+            "manual"
+          ]
+        },
+        "confirmed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "rois": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "maxItems": 10
+    },
+    "visuals": {
+      "type": "object",
+      "required": [
+        "detection",
+        "segmentation",
+        "combined",
+        "attention"
+      ],
+      "properties": {
+        "detection": {
+          "$ref": "#/$defs/visual"
+        },
+        "segmentation": {
+          "$ref": "#/$defs/visual"
+        },
+        "combined": {
+          "$ref": "#/$defs/visual"
+        },
+        "attention": {
+          "$ref": "#/$defs/visual"
+        }
+      }
+    },
+    "persistence": {
+      "type": "object",
+      "properties": {
+        "stored": {
+          "type": "boolean"
+        },
+        "backend": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "is_valid_wound": {
+            "const": true
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "rejection_reason": {
+            "const": ""
+          },
+          "tissues": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "rejection_reason": {
+            "minLength": 1
+          },
+          "tissues": {
+            "maxItems": 0
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "execution": {
+      "type": "object",
+      "required": [
+        "engine",
+        "mode",
+        "degraded",
+        "processing_time_ms",
+        "component_status",
+        "fallback_reason_codes",
+        "warnings"
+      ],
+      "properties": {
+        "engine": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "model_assisted",
+            "deterministic_fallback"
+          ],
+          "description": "deterministic_fallback = heuristics only. It is never equivalent to a learned-model result and always sets degraded."
+        },
+        "degraded": {
+          "type": "boolean"
+        },
+        "processing_time_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "component_status": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": [
+              "status",
+              "reason_code"
+            ],
+            "properties": {
+              "status": {
+                "type": "string"
+              },
+              "reason_code": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "fallback_reason_codes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "warnings": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "mode": {
+                "const": "deterministic_fallback"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "degraded": {
+                "const": true
+              },
+              "fallback_reason_codes": {
+                "minItems": 1
+              },
+              "warnings": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    "tissue": {
+      "type": "object",
+      "required": [
+        "name",
+        "name_en",
+        "percentage",
+        "color_hex"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "name_en": {
+          "type": "string"
+        },
+        "percentage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "Percent of the classified wound area."
+        },
+        "color_hex": {
+          "type": "string",
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "description": {
+          "type": "string"
+        },
+        "clinical_action": {
+          "type": "string"
+        }
+      }
+    },
+    "inference": {
+      "type": "object",
+      "required": [
+        "etiology",
+        "confidence",
+        "tissue_percentages",
+        "wound_area_cm2",
+        "fallback_used",
+        "needs_expert_review"
+      ],
+      "properties": {
+        "etiology": {
+          "type": "string"
+        },
+        "etiology_label": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Probability of a learned model, 0 to 1. With confidence_status 'unavailable_no_learned_model' it is a placeholder, not a measured 0%."
+        },
+        "confidence_status": {
+          "enum": [
+            "available",
+            "unavailable_no_learned_model"
+          ]
+        },
+        "tissue_percentages": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "description": "Percent per tissue class."
+        },
+        "wound_area_cm2": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Square centimetres. 0.0 together with wound_area_status 'unavailable_no_scale' means NOT MEASURED, not a wound of zero area."
+        },
+        "wound_area_status": {
+          "enum": [
+            "measured",
+            "unavailable_no_scale"
+          ]
+        },
+        "fallback_used": {
+          "type": "boolean"
+        },
+        "needs_expert_review": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "fallback_used": {
+                "const": true
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "needs_expert_review": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "visual": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "label",
+        "description",
+        "mime_type",
+        "data_url"
+      ],
+      "properties": {
+        "label": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "mime_type": {
+          "enum": [
+            "image/jpeg",
+            "image/png"
+          ]
+        },
+        "data_url": {
+          "type": "string",
+          "pattern": "^data:image/(jpeg|png);base64,[A-Za-z0-9+/=]+$"
+        }
+      }
+    }
+  }
+}

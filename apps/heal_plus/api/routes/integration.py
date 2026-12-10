@@ -171,36 +171,6 @@ def _call_gemini_with_key(api_key: str, prompt: Any, system_instruction: str) ->
         return None
 
 
-def _call_gemini_vision(image_bytes: bytes, prompt: str) -> Optional[str]:
-    keys = _get_active_keys()
-    if not keys:
-        return None
-
-    import io
-    from PIL import Image
-    try:
-        pil_image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-    except Exception as e:
-        import logging
-        logging.error("Image could not be loaded for Gemini Vision: %s", type(e).__name__)
-        return None
-
-    for key in keys:
-        try:
-            with _gemini_lock:
-                import google.generativeai as genai
-                genai.configure(api_key=key)
-                model = genai.GenerativeModel(model_name="gemini-2.5-flash")
-                response = model.generate_content([prompt, pil_image])
-                if response and response.text:
-                    return response.text
-        except Exception as e:
-            import logging
-            logging.error("Gemini Vision call failed: %s", type(e).__name__)
-            continue
-    return None
-
-
 def _generate_best_response(prompt: Any, system_instruction: str, is_json: bool = False) -> Optional[str]:
     keys = _get_active_keys()
     if not keys:
@@ -861,134 +831,12 @@ def analyze_image():
 
         analyzer = _get_wound_analyzer()
         if analyzer is None:
-            vision_prompt = """Você é um clínico especialista em estomaterapia e cicatrização de feridas crônicas.
-Analise a imagem da ferida fornecida e retorne um objeto JSON puríssimo que siga estritamente o esquema abaixo.
-
-Regras Clínicas de Análise:
-1. O campo "is_valid_wound" deve ser true se a imagem for de fato uma ferida/lesão cutânea humana. Se não for, defina como false e preencha "rejection_reason".
-2. Classifique os tecidos presentes na ferida ("tissues") em quatro categorias possíveis:
-   - "Necrose" (name_en: "necrosis", color_hex: "#18181b")
-   - "Esfacelo" (name_en: "slough_fibrin", color_hex: "#eab308")
-   - "Granulação" (name_en: "granulation", color_hex: "#dc2626")
-   - "Epitelização" (name_en: "epithelial", color_hex: "#10b981")
-   A soma das porcentagens dos tecidos deve ser exatamente 100%.
-3. Avalie as bordas da ferida ("border_analysis"): presença de maceração, inflamação, se são regulares ou não, e descreva-as.
-4. Identifique a provável etiologia ("inference"):
-   - "venosa" (Úlcera Venosa)
-   - "pressao" (Lesão por Pressão)
-   - "diabetica" (Pé Diabético)
-   - "arterial" (Úlcera Arterial)
-   - "cirurgica" (Ferida Cirúrgica)
-   - "traumatica" (Ferida Traumática)
-   Forneça a confiança estimada de 0.0 a 1.0.
-5. Indique as recomendações de tratamento e cuidados no campo "interpretation".
-
-Esquema JSON a retornar:
-{
-  "analysis_id": "UUID_DA_ANALISE",
-  "contract_version": "2.0",
-  "model_version": "gemini-2.0-flash-vision",
-  "generated_at": "ISO_TIMESTAMP_ATUAL",
-  "primary_tissue": "necrosis" | "slough_fibrin" | "granulation" | "epithelial",
-  "primary_justification": "Justificativa clínica para o tecido primário",
-  "processing_time_ms": 250,
-  "is_valid_wound": true,
-  "rejection_reason": "",
-  "health_score": 75,
-  "wound_area_px": 8000,
-  "tissues": [
-    {
-      "name": "Granulação",
-      "name_en": "granulation",
-      "percentage": 60,
-      "color_hex": "#dc2626",
-      "description": "Tecido vermelho e saudável de cicatrização",
-      "clinical_action": "Manter umidade adequada"
-    }
-  ],
-  "border_analysis": {
-    "maceration": false,
-    "inflammation": true,
-    "regular_borders": true,
-    "description": "Bordas bem definidas com leve eritema perilesional"
-  },
-  "metadata": {},
-  "inference": {
-    "colors": {},
-    "tissue_percentages": {
-      "granulation": 60,
-      "slough_fibrin": 30,
-      "necrosis": 10,
-      "epithelial": 0
-    },
-    "etiology": "venosa",
-    "etiology_label": "Úlcera Venosa",
-    "confidence": 0.9,
-    "wound_area_cm2": 15.4,
-    "fallback_used": false,
-    "needs_expert_review": false,
-    "confidence_level": "high",
-    "confidence_entropy": 0.15,
-    "confidence_margin": 0.75
-  },
-  "interpretation": {
-    "summary": "Ferida em fase de granulação predominante com presença de esfacelo leve.",
-    "risk_level": "medium",
-    "priority": "normal",
-    "follow_up_days": 7,
-    "requires_expert_review": false,
-    "recommendations": [
-      "Realizar limpeza com jato de soro fisiológico ou PHMB",
-      "Aplicar cobertura de hidrogel ou alginato de cálcio nas áreas de esfacelo"
-    ]
-  }
-}
-
-Importante: Responda APENAS com o JSON válido. Não inclua delimitadores markdown como ```json ... ```, nem cabeçalhos, introduções ou explicações.
-"""
-            vision_prompt = vision_prompt.replace("UUID_DA_ANALISE", str(uuid.uuid4()))
-            vision_prompt = vision_prompt.replace("ISO_TIMESTAMP_ATUAL", datetime.now(timezone.utc).isoformat())
-
-            gemini_response = _call_gemini_vision(validated_image.content, vision_prompt)
-            if not gemini_response:
-                return jsonify({"error": "analyzer_unavailable", "detail": "Modelo local indisponivel e falha ao chamar Gemini Vision"}), 503
-
-            try:
-                clean_text = gemini_response.strip()
-                if clean_text.startswith("```"):
-                    if clean_text.startswith("```json"):
-                        clean_text = clean_text[7:]
-                    else:
-                        clean_text = clean_text[3:]
-                    if clean_text.endswith("```"):
-                        clean_text = clean_text[:-3]
-                    clean_text = clean_text.strip()
-
-                analysis_result = json.loads(clean_text)
-
-                encoded_image = base64.b64encode(validated_image.content).decode("ascii")
-                analysis_result["visuals"] = {
-                    "detection": None,
-                    "segmentation": None,
-                    "combined": {
-                        "label": "Foto da ferida",
-                        "description": "Foto original da lesao enviada para analise.",
-                        "mime_type": validated_image.mime_type,
-                        "data_url": f"data:{validated_image.mime_type};base64,{encoded_image}",
-                    },
-                    "attention": None
-                }
-
-                if manual_roi_summary:
-                    analysis_result["roi"] = manual_roi_summary
-                if manual_roi_metadata_list:
-                    analysis_result["rois"] = manual_roi_metadata_list
-
-                return jsonify(analysis_result)
-            except Exception as e:
-                import logging
-                logging.error("Gemini Vision response could not be parsed: %s", type(e).__name__)
-                return jsonify({"error": "gemini_parse_failed", "detail": f"Erro ao processar resposta do Gemini: {str(e)}"}), 502
+            # No generative substitute: a second engine would build its own clinical reading, send the
+            # photo to a third party without the user's consent and carry its own contract version.
+            return jsonify({
+                "error": "analyzer_unavailable",
+                "detail": "O motor canonico do HEAL+ esta indisponivel. Tente novamente mais tarde.",
+            }), 503
 
         analysis_id = str(uuid.uuid4())
         owner_uid = user_uid(user)
@@ -1085,7 +933,10 @@ Importante: Responda APENAS com o JSON válido. Não inclua delimitadores markdo
             result["persisted"] = False
             result["persistence_warning"] = "Nao foi possivel salvar a analise. Tente novamente."
 
-        return jsonify(result)
+        legacy = jsonify(result)
+        legacy.headers["Deprecation"] = "true"
+        legacy.headers["Link"] = '</api/v1/wound-analyses>; rel="successor-version"'
+        return legacy
 
     except HTTPException:
         raise

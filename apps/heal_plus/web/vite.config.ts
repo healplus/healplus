@@ -13,6 +13,10 @@ export default defineConfig({
     }
   },
   server: {
+    fs: {
+      // Contract tests import the shared fixtures from outside the web app.
+      allow: [fileURLToPath(new URL('.', import.meta.url)), fileURLToPath(new URL('../../../contracts/clinical', import.meta.url))]
+    },
     proxy: {
       '/api/clinical': {
         target: process.env.CLINICAL_API_URL || 'http://127.0.0.1:5000/api/v1',

@@ -1,0 +1,242 @@
+{
+  "resource_type": "wound_analysis",
+  "api_version": "1.0.0",
+  "contract_version": "2026-04-07",
+  "analysis_id": "00000000-0000-4000-8000-000000000001",
+  "status": "completed",
+  "generated_at": "2026-01-01T12:00:00.000000+00:00",
+  "model_version": "fallback-clinical-v1",
+  "subject": {
+    "patient_id": null,
+    "evaluation_id": null
+  },
+  "execution": {
+    "engine": "heal-clinical-wound-analyzer",
+    "mode": "deterministic_fallback",
+    "degraded": true,
+    "processing_time_ms": 1.0,
+    "components": {
+      "wound_validation": "ready",
+      "roi": "automatic",
+      "tissue_segmentation": "ready",
+      "learned_classifier": "unavailable"
+    },
+    "component_status": {
+      "wound_validation": {
+        "status": "ready",
+        "reason_code": "required_component_ready"
+      },
+      "roi": {
+        "status": "ready",
+        "reason_code": "automatic_roi"
+      },
+      "tissue_segmentation": {
+        "status": "ready",
+        "reason_code": "deterministic_segmentation_ready"
+      },
+      "learned_classifier": {
+        "status": "unavailable",
+        "reason_code": "learned_model_missing_or_inconclusive"
+      }
+    },
+    "fallback_reason_codes": [
+      "learned_model_missing_or_inconclusive"
+    ],
+    "warnings": [
+      "O resultado exige revisão clínica e não substitui diagnóstico profissional.",
+      "Modelo aprendido indisponível ou inconclusivo; heurísticas determinísticas foram utilizadas."
+    ],
+    "engine_version": "heal-canonical-analyzer-java/1.0.0"
+  },
+  "safety": {
+    "intended_use": "Apoio à avaliação visual de feridas por profissional habilitado.",
+    "decision_support_only": true,
+    "clinician_review_required": true,
+    "regulatory_status": "not_declared",
+    "limitations": [
+      "A qualidade, iluminação, escala e enquadramento da imagem alteram o resultado.",
+      "Percentuais sem escala física não representam área em cm².",
+      "Etiologia e conduta não podem ser confirmadas apenas por fotografia."
+    ]
+  },
+  "is_valid_wound": true,
+  "rejection_reason": "",
+  "processing_time_ms": 1.0,
+  "wound_area_px": 18308,
+  "tissues": [
+    {
+      "name": "Necrose de Coagulação (Escara)",
+      "name_en": "Coagulation Necrosis (Eschar)",
+      "percentage": 19.77823902119292,
+      "color_hex": "#3C1E1E",
+      "description": "Tecido preto ou marrom-escuro, endurecido, seco ou úmido (couro), que indica morte celular por falta de suprimento sanguíneo. Pode estar aderido ou solto no leito da ferida.",
+      "clinical_action": "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+    },
+    {
+      "name": "Esfacelo (Fibrina)",
+      "name_en": "Slough (Fibrin)",
+      "percentage": 33.72842473235744,
+      "color_hex": "#DCC850",
+      "description": "Tecido amarelado, esbranquiçado ou acinzentado, de consistência viscosa ou fibrosa, que adere ao leito da ferida. Composto por fibrina, leucócitos, bactérias e restos celulares.",
+      "clinical_action": "Avaliar necessidade de desbridamento autolítico (hidrogel) ou enzimático. Manter o leito úmido para facilitar a remoção fisiológica."
+    },
+    {
+      "name": "Tecido de Granulação",
+      "name_en": "Granulation Tissue",
+      "percentage": 33.07843565654359,
+      "color_hex": "#DC3C3C",
+      "description": "Tecido vermelho vivo/brilhante, úmido, com aspecto granulado ('em amora'). Rico em neovasos e fibroblastos, indicando processo de cicatrização ativo na fase proliferativa.",
+      "clinical_action": "Proteger o tecido neoformado. Utilizar coberturas que mantenham meio úmido (espuma, alginato, hidrofibra). Evitar trauma na troca de curativos."
+    },
+    {
+      "name": "Epitelização",
+      "name_en": "Epithelialization",
+      "percentage": 0.9613283810356128,
+      "color_hex": "#FFB4C8",
+      "description": "Tecido rosa claro ou translúcido que avança das bordas para o centro da ferida, selando a superfície. Indica fase final da cicatrização com migração de queratinócitos.",
+      "clinical_action": "Proteger o epitélio neoformado com coberturas não aderentes. Evitar qualquer trauma. Monitorar fechamento completo."
+    }
+  ],
+  "inference": {
+    "etiology": "UNSPECIFIED_WOUND",
+    "etiology_label": "Unspecified Wound",
+    "confidence": 0.0,
+    "tissue_percentages": {
+      "granulation": 33.08,
+      "slough": 33.73,
+      "necrosis": 19.78
+    },
+    "wound_area_cm2": 0.0,
+    "wound_area_status": "unavailable_no_scale",
+    "confidence_status": "unavailable_no_learned_model",
+    "fallback_used": true,
+    "needs_expert_review": true,
+    "confidence_level": "",
+    "confidence_entropy": 0.0,
+    "confidence_margin": 0.0
+  },
+  "interpretation": {
+    "summary": "Classificação principal: Esfacelo (Fibrina) (33.7%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (33.1%), Necrose de Coagulação (Escara) (19.8%).",
+    "risk_level": "alto",
+    "priority": "alto",
+    "follow_up_days": 3,
+    "requires_expert_review": true,
+    "recommendations": [
+      "Necessita de desbridamento (autolítico, enzimático, instrumental ou cirúrgico) para remoção do tecido desvitalizado e promoção da cicatrização."
+    ]
+  },
+  "metadata": {
+    "source": "integration_headless_analyzer",
+    "evaluation_date": "2026-01-01T12:00:00.000000+00:00",
+    "wound_area_px": 18308,
+    "primary_tissue": "Esfacelo (Fibrina)",
+    "is_valid_wound": true,
+    "analysis_id": "00000000-0000-4000-8000-000000000001",
+    "image_filename": "image.jpg",
+    "image_content_type": "image/jpeg",
+    "image_sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+    "image_width": 360,
+    "image_height": 270,
+    "roi_count": 0
+  },
+  "links": {
+    "self": "/api/v1/wound-analyses/00000000-0000-4000-8000-000000000001",
+    "capabilities": "/api/v1/wound-analyses/capabilities"
+  },
+  "analysis_type": "wound_assessment",
+  "patient_id": "",
+  "case_id": "00000000-0000-4000-8000-000000000001",
+  "evaluation_id": "",
+  "review": {
+    "status": "pending"
+  },
+  "primary_tissue": "Esfacelo (Fibrina)",
+  "primary_justification": "Classificação principal: Esfacelo (Fibrina) (33.7%). Presença predominante de tecido amarelado/esbranquiçado aderido ao leito, característico de esfacelo (fibrina). A consistência viscosa e a coloração indicam acúmulo de fibrina, leucócitos e restos celulares. Tecidos secundários: Tecido de Granulação (33.1%), Necrose de Coagulação (Escara) (19.8%).",
+  "health_score": 40.86,
+  "border_analysis": {
+    "maceration": false,
+    "inflammation": false,
+    "regular_borders": true,
+    "description": "Bordas sem alterações significativas."
+  },
+  "tissue_analysis_trace": {
+    "coverage_pct": 87.55,
+    "unclassified_pct": 12.45,
+    "final_tissue_percentages": {
+      "necrosis": 19.78,
+      "slough": 33.73,
+      "granulation": 33.08,
+      "epithelialization": 0.96
+    },
+    "criteria": [
+      "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+      "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+      "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+      "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+      "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida."
+    ],
+    "adaptive_thresholds": {
+      "dark_l": 99.0,
+      "dark_v": 95.0,
+      "red_a": 178.0,
+      "yellow_b": 142.0,
+      "low_texture": 14.92,
+      "high_texture": 28.08,
+      "sat_soft": 125.0,
+      "pink_l": 196.0
+    },
+    "adaptive_pixels": {
+      "necrosis": 3602,
+      "slough": 5587,
+      "granulation": 2608,
+      "epithelialization": 10
+    }
+  },
+  "wound_segmentation": {
+    "available": false,
+    "source": "classical_cv_or_manual_roi",
+    "reason": "module_unavailable",
+    "initial_mask_source": "classical_cv",
+    "applied_to_analysis": false,
+    "final_mask_source": "classical_cv"
+  },
+  "roi": {
+    "source": "automatic",
+    "confirmed": false,
+    "analysis_width": 360,
+    "analysis_height": 270,
+    "area_px": 18308,
+    "area_ratio": 0.188354,
+    "analysis_bounding_box": {
+      "x": 0.181058,
+      "y": 0.085502,
+      "width": 0.627778,
+      "height": 0.788889
+    }
+  },
+  "visuals": {
+    "detection": {
+      "label": "Região analisada",
+      "description": "Contorno e área considerada pelo motor clínico.",
+      "mime_type": "image/jpeg",
+      "data_url": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
+    },
+    "segmentation": {
+      "label": "Mapa de tecidos",
+      "description": "Distribuição segmentada; azul-ardósia representa região interna incerta.",
+      "mime_type": "image/png",
+      "data_url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+    },
+    "combined": {
+      "label": "Visualização combinada",
+      "description": "Imagem original combinada com a leitura do motor clínico.",
+      "mime_type": "image/jpeg",
+      "data_url": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA="
+    },
+    "attention": null
+  },
+  "persistence": {
+    "stored": true,
+    "backend": "supabase"
+  }
+}
