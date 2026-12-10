@@ -1,7 +1,12 @@
 package br.org.redisus.heal.wound;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.opencv.core.Core;
 import org.opencv.core.CvType;
 import org.opencv.core.Mat;
@@ -23,8 +28,11 @@ final class TissueSegmenter {
   static final int GRANULATION = 2;
   static final int EPITHELIALIZATION = 3;
 
-  /** Percentages over the wound area and the colour segmentation map (BGR). */
-  record Segmentation(double[] percentages, Mat segmentationMap, String fitzpatrick) {}
+  /**
+   * Percentages over the wound area, the colour segmentation map (BGR), the wound overlaid on the
+   * image and the trace of how the percentages were obtained.
+   */
+  record Segmentation(double[] percentages, Mat segmentationMap, String fitzpatrick, Mat overlay, Map<String, Object> trace) {}
 
   /** Python's {@code CLINICAL_HSV_RANGES}, in priority order. */
   private static final int[][][][] HSV_RANGES = {
@@ -78,7 +86,11 @@ final class TissueSegmenter {
     return new SkinTone(l, a, b, fitz);
   }
 
-  static Segmentation segment(Mat image, Mat wound, WoundMasks.Zones zones) {
+  /**
+   * With a manual ROI the wound bed is authoritative: grey and olive tones inside it can be slough
+   * or necrosis, so the chromatic drape exclusion applies only to an automatically detected ROI.
+   */
+  static Segmentation segment(Mat image, Mat wound, WoundMasks.Zones zones, boolean manualRoi) {
     int h = image.rows();
     int w = image.cols();
     int n = h * w;
@@ -165,9 +177,16 @@ final class TissueSegmenter {
     masks[EPITHELIALIZATION] = Cv.and(Cv.or(epiColour, epiGradient), zones.peripheral());
 
     float[] localVar = WoundMasks.localVariance(grayNorm, 15, true);
-    Mat notDrape = Cv.not(Cv.inRanges(Cv.cvt(image, Imgproc.COLOR_BGR2HSV), DRAPE));
+    Mat notDrape = manualRoi
+        ? new Mat(h, w, CvType.CV_8UC1, new org.opencv.core.Scalar(255))
+        : Cv.not(Cv.inRanges(Cv.cvt(image, Imgproc.COLOR_BGR2HSV), DRAPE));
 
-    Mat[] adaptive = adaptiveMasks(norm, hsv, lab, wound, zones, skinExclude, notDrape, localVar, ks, km);
+    double[] thresholds = new double[THRESHOLD_KEYS.length];
+    Mat[] adaptive = adaptiveMasks(norm, hsv, lab, wound, zones, skinExclude, notDrape, localVar, ks, km, thresholds);
+    int[] adaptivePixels = new int[4];
+    for (int t = 0; t < 4; t++) {
+      adaptivePixels[t] = Cv.countNonZero(adaptive[t]);
+    }
     for (int t = 0; t < 4; t++) {
       masks[t] = Cv.and(Cv.or(masks[t], adaptive[t]), notDrape);
     }
@@ -218,8 +237,60 @@ final class TissueSegmenter {
     for (int t = 0; t < 4; t++) {
       map.setTo(new org.opencv.core.Scalar(TISSUE_BGR[t]), masks[t]);
     }
-    return new Segmentation(pcts, map, skin.fitzpatrick());
+
+    // Wound bed blended over the photo, wound outline in green and core zone outline in light blue.
+    Mat overlay = image.clone();
+    Mat blended = new Mat();
+    Core.addWeighted(map, 0.45, image, 0.55, 0, blended);
+    blended.copyTo(overlay, wound);
+    Imgproc.drawContours(overlay, Cv.externalContours(wound), -1, new org.opencv.core.Scalar(0, 255, 0), 2);
+    Imgproc.drawContours(overlay, Cv.externalContours(zones.core()), -1, new org.opencv.core.Scalar(255, 200, 100), 1);
+
+    return new Segmentation(pcts, map, skin.fitzpatrick(), overlay, trace(pcts, thresholds, adaptivePixels));
   }
+
+  private static final String[] THRESHOLD_KEYS = {
+      "dark_l", "dark_v", "red_a", "yellow_b", "low_texture", "high_texture", "sat_soft", "pink_l"};
+  private static final String[] TISSUE_KEYS = {"necrosis", "slough", "granulation", "epithelialization"};
+
+  /** Python's rounding: the exact binary value, rounded half to even. */
+  static double round2(double value) {
+    return new BigDecimal(value).setScale(2, RoundingMode.HALF_EVEN).doubleValue();
+  }
+
+  private static Map<String, Object> trace(double[] pcts, double[] thresholds, int[] adaptivePixels) {
+    double coverage = Math.min(pcts[0] + pcts[1] + pcts[2] + pcts[3], 100.0);
+    Map<String, Object> trace = new LinkedHashMap<>();
+    trace.put("coverage_pct", round2(coverage));
+    trace.put("unclassified_pct", round2(Math.max(0.0, 100.0 - coverage)));
+    Map<String, Object> finals = new LinkedHashMap<>();
+    Map<String, Object> pixels = new LinkedHashMap<>();
+    for (int t = 0; t < 4; t++) {
+      finals.put(TISSUE_KEYS[t], round2(pcts[t]));
+      pixels.put(TISSUE_KEYS[t], adaptivePixels[t]);
+    }
+    trace.put("final_tissue_percentages", finals);
+    boolean adaptive = !Double.isNaN(thresholds[0]);
+    trace.put("criteria", adaptive ? CRITERIA : List.of("ROI pequena: sem reforco adaptativo de cores."));
+    Map<String, Object> limits = new LinkedHashMap<>();
+    if (adaptive) {
+      for (int i = 0; i < THRESHOLD_KEYS.length; i++) {
+        limits.put(THRESHOLD_KEYS[i], round2(thresholds[i]));
+      }
+    }
+    trace.put("adaptive_thresholds", limits);
+    if (adaptive) {
+      trace.put("adaptive_pixels", pixels);
+    }
+    return trace;
+  }
+
+  private static final List<String> CRITERIA = List.of(
+      "Granulacao: vermelho relativo + a* alto + textura mais vascular dentro do leito.",
+      "Esfacelo: amarelo/branco + brilho intermediario + textura menos vascular.",
+      "Esfacelo oliva/acinzentado: tons amarelo-esverdeados ou cinza-oliva ainda contam como tecido desvitalizado.",
+      "Necrose: baixa luminosidade + tons castanho/oliva escuros + exclusao de pele saudavel.",
+      "Epitelizacao: rosa claro + baixa textura + restrita a borda interna da ferida.");
 
   private static Mat clahe(Mat plane, double clip) {
     CLAHE clahe = Imgproc.createCLAHE(clip, new org.opencv.core.Size(8, 8));
@@ -310,13 +381,14 @@ final class TissueSegmenter {
 
   /** {@code _build_adaptive_tissue_masks}: thresholds from the wound's own colour distribution. */
   private static Mat[] adaptiveMasks(Mat norm, Mat hsv, Mat lab, Mat wound, WoundMasks.Zones zones, Mat skinExclude,
-      Mat notDrape, float[] localVar, Mat ks, Mat km) {
+      Mat notDrape, float[] localVar, Mat ks, Mat km, double[] thresholdsOut) {
     int h = wound.rows();
     int w = wound.cols();
     int n = h * w;
     Mat[] out = new Mat[4];
     int[] roi = Arrays2.u8(wound);
     if (Arrays2.count(roi) < 80) {
+      Arrays.fill(thresholdsOut, Double.NaN);
       for (int t = 0; t < 4; t++) {
         out[t] = Cv.zeros(h, w);
       }
@@ -370,6 +442,9 @@ final class TissueSegmenter {
     double pinkL = Math.max(165.0, safePercentile(Arrays2.select(light, roi), 66, 170.0));
     double pinkSig = safePercentile(Arrays2.select(pink, border), 55, 6.0);
     double darkSig = safePercentile(Arrays2.select(darkSignal, roi), 72, 120.0);
+
+    double[] reported = {darkL, darkV, redA, yellowB, lowTexture, highTexture, satSoft, pinkL};
+    System.arraycopy(reported, 0, thresholdsOut, 0, reported.length);
 
     // NumPy compares float32 arrays with Python floats in float32.
     float fDarkL = (float) darkL;
