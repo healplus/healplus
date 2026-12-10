@@ -10,6 +10,7 @@ assistencial, pesquisa com dados reais ou alegação de eficácia clínica.
 - [Caso e imagem sintéticos](golden-path-synthetic-case.md)
 - [Ensaio piloto e revisão de acessibilidade](golden-path-pilot-rehearsal-2026-07-29.md)
 - [Backlog priorizado](golden-path-action-backlog.md)
+- [Ficha de sessão](golden-path-session-sheet.md), [verificação com leitor de tela](golden-path-screen-reader-check.md) e [registro dos resultados](golden-path-results-howto.md)
 - [Evidência legível por máquina](evidence/golden-path-pilot-rehearsal-2026-07-29.json)
 
 ## Validação

@@ -40,8 +40,8 @@ efêmero, de `P01` a `P08`, e uma faixa de experiência profissional.
 
 ## Pré-condições para iniciar sessões
 
-- [ ] #53 encerrada com evidência de consentimento e minimização;
-- [ ] #66 encerrada com revisão profissional obrigatória antes do salvamento;
+- [x] #53 encerrada com evidência de consentimento e minimização;
+- [x] #66 encerrada com revisão profissional obrigatória antes do salvamento;
 - [ ] riscos conhecidos de #59 e #60 apresentados à moderação;
 - [ ] responsável clínico e responsável de privacidade autorizam a sessão;
 - [ ] ambiente isolado sem integração produtiva;
