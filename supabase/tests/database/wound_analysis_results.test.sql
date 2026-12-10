@@ -29,7 +29,7 @@ select throws_ok($$insert into public.wound_analysis_results(id, owner_uid, requ
 select set_config('request.jwt.claims', '{"sub":"00000000-0000-0000-0000-0000000000b2","role":"authenticated","session_id":"10000000-0000-0000-0000-0000000000b2"}', true);
 select is((select count(*) from public.wound_analysis_results where id = '40000000-0000-0000-0000-0000000000a1'), 0::bigint, 'Other user cannot read a known analysis');
 select lives_ok($$insert into public.wound_analysis_results(id, owner_uid, request_hash, idempotency_key, payload) values ('40000000-0000-0000-0000-0000000000b1','00000000-0000-0000-0000-0000000000b2', repeat('d', 64), 'retry-key-0001', '{}')$$, 'The same key under another owner does not collide');
-select is((with removed as (delete from public.wound_analysis_results where id = '40000000-0000-0000-0000-0000000000a1' returning 1) select count(*) from removed), 0::bigint, 'Other user cannot delete a foreign analysis');
+select is_empty($$delete from public.wound_analysis_results where id = '40000000-0000-0000-0000-0000000000a1' returning 1$$, 'Other user cannot delete a foreign analysis');
 
 reset role;
 delete from auth.sessions where id = '10000000-0000-0000-0000-0000000000b2';
