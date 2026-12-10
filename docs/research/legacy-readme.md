@@ -649,8 +649,9 @@ pip install -r requirements.txt
 # Baixar dataset Medetec (~594 imagens, 16 categorias)
 python scripts/medetec_scraper.py
 
-# Criar estrutura de diretórios para treinamento
-python scripts/setup_dataset_structure.py
+# Criar estrutura de diretórios para treinamento com JDK 21 e Maven
+mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am package
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar setup-dataset-structure
 
 # Preparar dataset YOLO (gera bounding boxes automáticos)
 python scripts/prepare_yolo_dataset.py \

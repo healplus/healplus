@@ -18,6 +18,7 @@ profissional e não representam validação para uso assistencial em produção.
 | Dados e autenticação | `supabase/` | Supabase Auth, PostgreSQL com RLS, Storage |
 | API clínica, worker de ML, FHIR | `services/interop` | Java 21, Spring Boot 4, HAPI FHIR, OpenCV |
 | Contratos | `contracts/` | JSON Schema 2020-12 versionado |
+| Ferramentas offline | `services/interop/heal-offline-tools` | Java 21, Maven |
 | Treino de modelos (offline) | `src/`, `ml/`, `tests/` | Python, PyTorch; fora do runtime |
 
 ## Executar localmente
@@ -59,6 +60,7 @@ npx supabase test db                               # RLS e migrações
 - [Contrato clínico canônico](docs/data/clinical-contract.md) e [análise de feridas](docs/api/wound-analysis.md)
 - [Segurança](SECURITY.md) e [privacidade](docs/compliance/LGPD.md)
 - [Treino de modelos](ml/README.md)
+- [Ferramentas Java para datasets, artefatos e esquema FHIR](services/interop/heal-offline-tools/README.md)
 
 ## Contribuir
 

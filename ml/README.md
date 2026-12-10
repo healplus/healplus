@@ -6,7 +6,7 @@ Pipeline offline para treino e avaliacao de modelos de feridas cronicas. O front
 
 - `datasets/`: manifestos e datasets locais nao versionados.
 - `notebooks/`: exploracao e auditoria.
-- `scripts/`: preparacao, treino, avaliacao, exportacao e inferencia.
+- `scripts/`: preparação, treino, auditoria multiclasse, exportação e inferência.
 - `models/`: pesos locais nao versionados.
 - `configs/`: configuracoes de treino.
 - `outputs/`: metricas, predicoes e relatorios.
@@ -26,6 +26,23 @@ Pipeline offline para treino e avaliacao de modelos de feridas cronicas. O front
 
 Nao coloque imagens clinicas identificaveis no Git. Remova EXIF, nomes, documentos, rosto e metadados sensiveis. Exija consentimento e revisao profissional antes de exportar ROIs internas.
 
+## Ferramentas Java para datasets
+
+Execute a partir da raiz com JDK 21 e Maven. Compile uma vez para usar os comandos de preparo,
+auditoria, avaliação e divisão de datasets.
+
+```bash
+mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am package
+```
+
+Consulte as [opções e os formatos de saída](../services/interop/heal-offline-tools/README.md).
+
+Para criar um manifesto binário local de um dataset licenciado e desidentificado:
+
+```bash
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar prepare-dataset --images IMAGENS --masks MASCARAS --dataset-name NOME --license LICENCA
+```
+
 ## CO2Wounds-V2
 
 Uso permitido neste projeto: pesquisa, TCC, prova de conceito e treinamento experimental inicial de segmentacao ferida vs. fundo. Nao usar o modelo resultante como IA clinica validada nem em produto comercial sem autorizacao formal dos autores.
@@ -34,7 +51,7 @@ Fluxo esperado depois de baixar o dataset fora do Git:
 
 ```bash
 python ml/scripts/prepare_co2wounds_v2.py --root data/external/co2wounds-v2 --accept-non-commercial-research-license
-python ml/scripts/validate_masks.py --manifest ml/datasets/co2wounds_v2_train.jsonl
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar validate-masks --manifest ml/datasets/co2wounds_v2_train.jsonl
 python ml/scripts/train_segmentation.py --accept-experimental-non-commercial-use --image-size 128 --epochs 8 --scheduler cosine
 ```
 
@@ -48,7 +65,7 @@ qualquer hash de imagem repetido entre treino e validacao.
 Antes de treinar classificacao etiologica, audite o acervo local:
 
 ```bash
-python ml/scripts/audit_classification_dataset.py --root dataset/medetec_consolidated --fail-on-cross-label-conflict
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar audit-classification --root dataset/medetec_consolidated --fail-on-cross-label-conflict
 ```
 
 Imagens identicas com rotulos diferentes bloqueiam o treino. Imagens do mesmo
@@ -82,7 +99,7 @@ Depois de tratar os bloqueios da auditoria, gere cinco folds agrupados por
 paciente e balanceados pelo conteudo das mascaras:
 
 ```bash
-python ml/scripts/create_multiclass_folds.py --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --folds 5 --seed 42
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar create-multiclass-folds --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --folds 5 --seed 42
 ```
 
 O gerador exige identificadores pseudonimizados de paciente e ferida para todas

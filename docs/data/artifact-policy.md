@@ -44,9 +44,10 @@ Enquanto o storage externo não for definido, use `artifact_uri: pending://...` 
 O inventário dos blobs históricos e o plano reversível de migração estão em
 [`artifact-history-inventory.md`](artifact-history-inventory.md).
 
-Downloads devem usar `scripts/fetch_verified_artifact.py`, que aceita apenas
-`https://` ou `file://`, limita tamanho, verifica SHA-256 e só então promove o
-arquivo temporário ao cache. URI com credencial embutida é rejeitada.
+Use o comando [`fetch-artifact`](../../services/interop/heal-offline-tools/README.md)
+para baixar artefatos. Ele aceita HTTPS ou um arquivo local, limita o tamanho recebido
+e só promove o arquivo temporário ao cache após verificar o SHA-256. URIs com credenciais,
+parâmetros ou fragmentos são rejeitadas, inclusive em redirecionamentos.
 
 ## Registro de datasets
 

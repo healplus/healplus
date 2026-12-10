@@ -206,7 +206,10 @@ Não é cientificamente válido “executar” as fases 3–12 sem dados, taxono
 aprovada e splits. Os artefatos preparatórios não serão apresentados como
 resultados de treinamento.
 
-# 8. Estrutura dos arquivos
+# 8. Estrutura dos arquivos na fase 0
+
+A concordância entre anotadores e a divisão por paciente passaram para os
+[comandos Java de ferramentas offline](../../services/interop/heal-offline-tools/README.md).
 
 ```text
 ml/

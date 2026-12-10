@@ -106,10 +106,10 @@ sample_id,mask_a,mask_b
 sample-pseudonimo,masks/a/sample.png,masks/b/sample.png
 ```
 
-Execução:
+Compile o [JAR de ferramentas offline](../../services/interop/heal-offline-tools/README.md) e execute na raiz do repositório.
 
 ```powershell
-python ml/scripts/evaluate_annotation_agreement.py `
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar evaluate-annotation-agreement `
   --dataset-root C:\caminho\autorizado `
   --manifest C:\caminho\autorizado\dupla_anotacao.csv `
   --output-dir ml/outputs/annotation_agreement `
