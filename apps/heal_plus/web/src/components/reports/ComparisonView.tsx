@@ -1,11 +1,13 @@
 import { useEffect } from 'react';
-import { ArrowDown, ArrowRight, ArrowUp, Camera, Image as ImageIcon, LineChart, TrendingDown, TrendingUp, BrainCircuit, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
+import { ArrowDown, ArrowRight, ArrowUp, Image as ImageIcon, LineChart, BrainCircuit, Loader2, Sparkles, AlertTriangle } from 'lucide-react';
 import { useAuth } from '../../app/providers/AuthProvider';
 import { AiAnalysisDialogs } from '../../features/ai-analysis/AiAnalysisDialogs';
 import { buildComparisonAnalysisPrompt } from '../../features/ai-analysis/analysisPrompts';
 import { useClinicalAiAnalysis, type AnalysisSource } from '../../features/ai-analysis/useClinicalAiAnalysis';
 
-import { buildEvolutionText } from '../../features/reports/reportService';
+import { EvaluationRevisionHistory } from '../../features/patients/EvaluationRevisionHistory';
+import { sameWoundRegion } from '../../services/heal-analyzer/woundEvolutionService';
+import { formatRecordedDimensions } from '../../services/heal-analyzer/woundEvolutionService';
 import { formatDate } from '../../lib/date';
 import { estimateRoisAreaPercent } from '../../lib/roi';
 import type { Evaluation, Patient } from '../../lib/types';
@@ -25,9 +27,11 @@ interface ComparisonViewProps {
 export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluations = [] }: ComparisonViewProps) {
   const areaA = estimateRoisAreaPercent(evaluationA.images[0]?.rois || []);
   const areaB = estimateRoisAreaPercent(evaluationB.images[0]?.rois || []);
-  const areaDelta = areaA && areaB ? areaB - areaA : null;
-  const painDelta = evaluationB.painLevel - evaluationA.painLevel;
-  const sequence = allEvaluations.length ? allEvaluations : [evaluationA, evaluationB];
+  const comparable = sameWoundRegion(evaluationA, evaluationB);
+  const painDelta = comparable && Number.isFinite(evaluationA.painLevel) && Number.isFinite(evaluationB.painLevel)
+    ? evaluationB.painLevel - evaluationA.painLevel : null;
+  const sequence = (allEvaluations.length ? allEvaluations : [evaluationA, evaluationB])
+    .filter(item => sameWoundRegion(evaluationA, item));
 
   const { user } = useAuth();
   const ai = useClinicalAiAnalysis(user?.id);
@@ -38,8 +42,9 @@ export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluatio
   }, [evaluationA.id, evaluationB.id, resetAnalysis]);
 
   const handleGenerateAnalysis = () => {
+    if (!comparable) return;
     ai.generate({
-      prompt: buildComparisonAnalysisPrompt(evaluationA, evaluationB, areaA, areaB)
+      prompt: buildComparisonAnalysisPrompt(evaluationA, evaluationB, null, null)
     });
   };
 
@@ -50,18 +55,18 @@ export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluatio
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-heal-muted dark:text-zinc-500">Comparativo clínico</p>
             <h2 className="mt-1 text-2xl font-black text-heal-ink dark:text-white">{patient.name}</h2>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-heal-muted dark:text-zinc-400">{buildEvolutionText(evaluationA, evaluationB)}</p>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-heal-muted dark:text-zinc-400">{comparable
+              ? 'Confirme se os registros são da mesma ferida. A cobertura da ROI depende do enquadramento de cada foto.'
+              : 'Selecione registros do mesmo paciente e da mesma região para comparar a evolução.'}</p>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:min-w-[260px]">
-            <DeltaPill label="Dor" value={formatDelta(painDelta, ' ponto')} trend={painDelta} />
-            <DeltaPill label="Área" value={areaDelta === null ? 'sem ROI' : formatDelta(areaDelta, '%')} trend={areaDelta || 0} />
+            <DeltaPill label="Variação de dor" value={painDelta === null ? 'Indisponível' : formatDelta(painDelta, ' ponto')} trend={painDelta ?? 0} />
           </div>
         </div>
 
-        <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
-          <CompareCard title="Antes" evaluation={evaluationA} area={areaA} />
-          <ProgressBridge areaA={areaA} areaB={areaB} painDelta={painDelta} />
-          <CompareCard title="Agora" evaluation={evaluationB} area={areaB} />
+        <div className="mt-5 grid gap-5 lg:grid-cols-2 lg:items-stretch">
+          <CompareCard title="Antes" evaluation={evaluationA} area={areaA} ownerId={user?.uid} />
+          <CompareCard title="Agora" evaluation={evaluationB} area={areaB} ownerId={user?.uid} />
         </div>
       </Card>
 
@@ -79,11 +84,14 @@ export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluatio
           <div className="mt-5 flex flex-grow h-auto items-end gap-3 overflow-x-auto rounded-2xl bg-heal-canvas p-4 dark:bg-zinc-950 min-h-[176px] pb-5">
             {sequence.map(evaluation => {
               const area = estimateRoisAreaPercent(evaluation.images[0]?.rois || []);
-              const height = area ? Math.max(14, Math.min(100, area)) : 8;
+              const height = Math.min(100, area);
               const selected = evaluation.id === evaluationA.id || evaluation.id === evaluationB.id;
               return (
                 <div key={evaluation.id} className="flex min-w-20 flex-1 flex-col items-center justify-end gap-2 h-[180px]">
-                  <div className={`w-full rounded-t-2xl ${selected ? 'bg-heal-blue' : 'bg-heal-teal'}`} style={{ height: `${height}%` }} />
+                  {area > 0 ? (
+                    <div aria-hidden="true" className={`w-full rounded-t-2xl ${selected ? 'bg-heal-blue' : 'bg-heal-teal'}`} style={{ height: `${height}%` }} />
+                  ) : null}
+                  <p className="text-xs">{area > 0 ? `${area.toFixed(1)}% da foto` : 'Sem ROI'}</p>
                   <p className="text-center text-[11px] font-black text-heal-muted dark:text-zinc-400">{formatDate(evaluation.date)}</p>
                 </div>
               );
@@ -103,7 +111,7 @@ export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluatio
         </Card>
       </section>
 
-      {/* AI Comparative Analysis Section */}
+      {comparable ? (
       <Card className="no-print">
         <div className="rounded-2xl border border-heal-blue/20 bg-heal-softBlue/10 p-5 dark:border-blue-500/20 dark:bg-blue-950/20">
           <div className="flex items-center gap-3">
@@ -184,12 +192,13 @@ export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluatio
           )}
         </div>
       </Card>
+      ) : null}
       <AiAnalysisDialogs analysis={ai} />
     </div>
   );
 }
 
-function CompareCard({ title, evaluation, area }: { title: string; evaluation: Evaluation; area: number }) {
+function CompareCard({ title, evaluation, area, ownerId }: { title: string; evaluation: Evaluation; area: number; ownerId?: string }) {
   const image = evaluation.images[0];
 
   return (
@@ -214,34 +223,18 @@ function CompareCard({ title, evaluation, area }: { title: string; evaluation: E
       </div>
       <dl className="mt-4 grid gap-2 text-sm">
         <InfoRow label="Local" value={evaluation.woundLocation} />
-        <InfoRow label="Exsudato" value={`${evaluation.exudateAmount} - ${evaluation.exudateType}`} />
-        <InfoRow label="Area ROI" value={area ? `${area.toFixed(1)}% da imagem` : 'Sem ROI suficiente'} />
+        <InfoRow label="Exsudato" value={[evaluation.exudateAmount, evaluation.exudateType].filter(Boolean).join(' · ') || 'Não informado'} />
+        <InfoRow label="Origem" value="Registro profissional" />
+        <InfoRow label="Medidas" value={formatRecordedDimensions(evaluation.timers?.tissue)} />
+        <InfoRow label="Cobertura ROI" value={area ? `${area.toFixed(1)}% da imagem` : 'Sem ROI suficiente'} />
       </dl>
+      {ownerId ? <EvaluationRevisionHistory ownerId={ownerId} evaluationId={evaluation.id} /> : null}
     </article>
   );
 }
 
-function ProgressBridge({ areaA, areaB, painDelta }: { areaA: number; areaB: number; painDelta: number }) {
-  const trend = areaA && areaB ? areaB - areaA : painDelta;
-  const TrendIcon = trend < 0 ? TrendingDown : trend > 0 ? TrendingUp : ArrowRight;
-
-  return (
-    <div className="flex items-center justify-center lg:w-24">
-      <div className="flex w-full flex-row items-center gap-3 lg:flex-col">
-        <Camera className="h-5 w-5 text-heal-muted" />
-        <div className="h-1 flex-1 rounded-full bg-heal-line dark:bg-zinc-800 lg:h-24 lg:w-1 lg:flex-none">
-          <div className={`h-full rounded-full ${trend <= 0 ? 'bg-heal-teal' : 'bg-heal-warning'} lg:w-full`} />
-        </div>
-        <div className={`flex h-10 w-10 items-center justify-center rounded-full ${trend <= 0 ? 'bg-emerald-50 text-heal-teal dark:bg-emerald-950/40' : 'bg-amber-50 text-heal-warning dark:bg-amber-950/40'}`}>
-          <TrendIcon className="h-5 w-5" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function ClinicalRow({ label, title, before, after }: { label: string; title: string; before: string; after: string }) {
-  const changed = summarize(before) !== summarize(after);
+  const changed = Boolean(before?.trim() && after?.trim() && summarize(before) !== summarize(after));
   return (
     <div className="rounded-2xl border border-heal-line bg-heal-canvas p-3 dark:border-zinc-800 dark:bg-zinc-950">
       <div className="mb-2 flex items-center justify-between gap-2">
@@ -249,7 +242,7 @@ function ClinicalRow({ label, title, before, after }: { label: string; title: st
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-heal-softBlue text-sm font-black text-heal-blue dark:bg-blue-950/40">{label}</span>
           <p className="text-sm font-black text-heal-ink dark:text-white">{title}</p>
         </div>
-        {changed ? <ArrowRight className="h-4 w-4 text-heal-blue" /> : <span className="text-xs font-black text-heal-muted">Estável</span>}
+        {changed ? <ArrowRight aria-hidden="true" className="h-4 w-4 text-heal-blue" /> : null}
       </div>
       <p className="text-xs leading-5 text-heal-muted dark:text-zinc-400">
         <strong>Antes:</strong> {summarize(before)}

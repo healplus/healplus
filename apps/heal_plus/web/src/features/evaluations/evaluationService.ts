@@ -25,12 +25,13 @@ export interface EvaluationUploadProgress {
 
 export interface EvaluationWriteOptions {
   signal?: AbortSignal;
+  requireAllImages?: boolean;
   onUploadProgress?: (progress: EvaluationUploadProgress) => void;
 }
 
 interface EvaluationAuditOptions {
-  previousData?: Record<string, unknown>;
-  updatedBy?: string;
+  reason: string;
+  expectedUpdatedAt?: string;
 }
 
 function validateEvaluationImages(images: ImageDraft[]) {
@@ -50,6 +51,7 @@ function isAbortError(error: unknown) {
 }
 
 function existingImageFromDraft(image: ImageDraft): WoundImage | null {
+  if (image.existingImage) return image.existingImage;
   if (!image.existingDownloadURL || !image.existingStoragePath) return null;
 
   return {
@@ -84,6 +86,7 @@ async function mapEvaluationRow(row: any): Promise<Evaluation> {
     comorbidities: row.comorbidities || [],
     medications: row.medications || [],
     notes: row.notes || '',
+    carePlan: row.care_plan || '',
     images,
     signature: row.signature || '',
     createdAt: row.created_at,
@@ -92,8 +95,9 @@ async function mapEvaluationRow(row: any): Promise<Evaluation> {
 }
 
 function newlyUploadedPaths(images: ImageDraft[], uploadedImages: WoundImage[]) {
-  const newImageIds = new Set(images.filter(image => image.file).map(image => image.id));
-  return uploadedImages.filter(image => newImageIds.has(image.id)).map(image => image.storagePath);
+  return uploadedImages
+    .filter(upload => images.some(image => image.file && image.id === upload.id && image.existingStoragePath !== upload.storagePath))
+    .map(image => image.storagePath);
 }
 
 export function subscribeEvaluations(
@@ -176,6 +180,7 @@ async function uploadEvaluationImages(
     const error = validateImageFile(image.file);
     if (error) throw new Error(error);
 
+    let storagePath: string | undefined;
     try {
       options.onUploadProgress?.({
         phase: 'preparing',
@@ -185,7 +190,7 @@ async function uploadEvaluationImages(
         currentFileName: image.fileName
       });
       const preparedFile = await prepareClinicalImage(image.file, { signal: options.signal });
-      const storagePath = uid + '/' + patientId + '/' + evaluationId + '/' + generateUUID() + '.' + getFileExtension(preparedFile);
+      storagePath = uid + '/' + patientId + '/' + evaluationId + '/' + generateUUID() + '.' + getFileExtension(preparedFile);
       uploadedPaths.push(storagePath);
 
       await uploadClinicalImage(storagePath, preparedFile, {
@@ -231,9 +236,8 @@ async function uploadEvaluationImages(
         }
         throw uploadError;
       }
-      const failedPath = uploadedPaths.pop();
-      if (failedPath) {
-        await supabase.storage.from('wound-images').remove([failedPath]);
+      if (storagePath) {
+        await supabase.storage.from('wound-images').remove([storagePath]);
       }
       if (existingImage) uploaded.push(existingImage);
       return { uploadedImages: uploaded, imageUploadError: friendlyImageUploadError(uploadError) };
@@ -261,6 +265,12 @@ export async function createEvaluation(
     options
   );
 
+  if (options.requireAllImages && imageUploadError) {
+    const paths = newlyUploadedPaths(images, uploadedImages);
+    if (paths.length) await supabase.storage.from('wound-images').remove(paths);
+    throw new Error('Uma imagem não pôde ser enviada. Confira o arquivo e tente salvar novamente.');
+  }
+
   const { error } = await supabase
     .from('evaluations')
     .insert({
@@ -281,6 +291,7 @@ export async function createEvaluation(
       comorbidities: values.comorbidities || [],
       medications: values.medications || [],
       notes: values.notes || '',
+      care_plan: values.carePlan || '',
       images: persistableImages(uploadedImages),
       signature: values.signature || ''
     });
@@ -304,7 +315,7 @@ export async function updateEvaluation(
   values: EvaluationFormValues,
   evaluationId: string,
   images: ImageDraft[],
-  auditOptions: EvaluationAuditOptions = {},
+  auditOptions: EvaluationAuditOptions,
   options: EvaluationWriteOptions = {}
 ): Promise<EvaluationWriteResult> {
   const requestedImageCount = images.filter(image => image.file || image.existingDownloadURL).length;
@@ -318,7 +329,13 @@ export async function updateEvaluation(
     options
   );
 
-  const { error } = await supabase
+  if (imageUploadError) {
+    const paths = newlyUploadedPaths(images, uploadedImages);
+    if (paths.length) await supabase.storage.from('wound-images').remove(paths);
+    throw new Error('Uma imagem não pôde ser enviada. Confira o arquivo e tente salvar novamente.');
+  }
+
+  let update = supabase
     .from('evaluations')
     .update({
       patient_name: values.patientName || '',
@@ -335,17 +352,26 @@ export async function updateEvaluation(
       comorbidities: values.comorbidities || [],
       medications: values.medications || [],
       notes: values.notes || '',
+      care_plan: values.carePlan || '',
       images: persistableImages(uploadedImages),
       signature: values.signature || '',
+      correction_reason: auditOptions.reason,
       updated_at: new Date().toISOString()
     })
     .eq('id', evaluationId)
+    .eq('patient_id', values.patientId)
     .eq('user_id', uid);
 
-  if (error) {
+  if (auditOptions.expectedUpdatedAt) update = update.eq('updated_at', auditOptions.expectedUpdatedAt);
+  const { data, error } = await update.select('id').maybeSingle();
+
+  if (error || !data) {
     const paths = newlyUploadedPaths(images, uploadedImages);
     if (paths.length) await supabase.storage.from('wound-images').remove(paths);
-    throw new Error(error.message);
+    throw new Error(
+      error ? 'Não foi possível salvar a correção. Confira os dados e tente novamente.'
+        : 'O registro mudou ou está indisponível. Recarregue a página antes de corrigir.'
+    );
   }
 
   const replacedPaths = images

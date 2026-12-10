@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 import { useAuth } from '../../app/providers/AuthProvider';
 import { LoadingState } from '../../components/ui/LoadingState';
@@ -28,7 +28,7 @@ export function EvaluationPage() {
 
   const handleSubmit = async (values: EvaluationFormValues, images: ImageDraft[]) => {
     if (!user) return;
-    const result = await createEvaluation(user.uid, values, images);
+    const result = await createEvaluation(user.uid, values, images, { requireAllImages: true });
     navigate(`/patients/${values.patientId}`, {
       state: result.imageUploadError
         ? {
@@ -40,6 +40,7 @@ export function EvaluationPage() {
         : {
             evaluationNotice: {
               type: 'success',
+              evaluationId: result.id,
               message: 'Avaliação salva com sucesso.'
             }
           }
@@ -59,7 +60,19 @@ export function EvaluationPage() {
         />
         
         <div className="p-4 sm:p-6">
-          <EvaluationForm patients={patients} defaultPatientId={searchParams.get('patientId') || undefined} onSubmit={handleSubmit} />
+          {patients.length ? (
+            <EvaluationForm
+              key={user?.uid}
+              patients={patients}
+              defaultPatientId={searchParams.get('patientId') || undefined}
+              onCancel={() => navigate('/patients')}
+              onSubmit={handleSubmit}
+            />
+          ) : (
+            <Link to="/patients" className="font-semibold text-heal-blue underline">
+              Cadastrar paciente para iniciar a avaliação
+            </Link>
+          )}
         </div>
       </div>
     </div>

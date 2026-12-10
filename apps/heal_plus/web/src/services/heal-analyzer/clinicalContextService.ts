@@ -65,16 +65,21 @@ export async function saveAssessmentImageRois(options: {
       : image
   );
 
-  const { error } = await supabase
+  let update = supabase
     .from('evaluations')
     .update({
       images: persistableImages(images),
+      correction_reason: 'Correção da região de interesse no analisador',
       updated_at: new Date().toISOString()
     })
     .eq('id', options.assessment.id)
+    .eq('patient_id', options.assessment.patientId)
     .eq('user_id', options.uid);
 
-  if (error) throw new Error(error.message);
+  if (options.assessment.updatedAt) update = update.eq('updated_at', options.assessment.updatedAt);
+  const { data, error } = await update.select('updated_at').maybeSingle();
+  if (error || !data) throw new Error('Não foi possível corrigir a ROI. Reabra a avaliação e tente novamente.');
+  return data.updated_at as string;
 }
 
 function cleanUndefined(obj: any): any {
@@ -97,7 +102,11 @@ function cleanUndefined(obj: any): any {
 export async function saveClinicalAnalysisResult(options: {
   uid: string;
   result: ClinicalAnalysisResult;
+  reviewed: true;
 }) {
+  if (!options.result.assessmentId || !options.result.patientId || !options.result.imageId) {
+    throw new Error('Vincule uma imagem da avalia\u00e7\u00e3o para salvar.');
+  }
   const { maskUrl: _maskUrl, overlayUrl: _overlayUrl, ...persistableSegmentation } = options.result.segmentation;
   const persistableResult: ClinicalAnalysisResult = {
     ...options.result,
@@ -111,10 +120,11 @@ export async function saveClinicalAnalysisResult(options: {
       patient_id: options.result.patientId || null,
       assessment_id: options.result.assessmentId || null,
       user_id: options.uid,
-      result_data: cleanUndefined(persistableResult)
+      result_data: cleanUndefined(persistableResult),
+      review_confirmed: options.reviewed
     });
 
-  if (error) throw new Error(error.message);
+  if (error && error.code !== '23505') throw new Error('N\u00e3o foi poss\u00edvel salvar o resultado revisado. Tente novamente.');
 
   return options.result.id;
 }

@@ -6,9 +6,9 @@ import type { ImageDraft } from '../../lib/types';
 
 const supabaseMocks = vi.hoisted(() => {
   const insert = vi.fn((_payload: Record<string, unknown>) => Promise.resolve({ error: null }));
-  const finalEq = vi.fn((_column: string, _value: string) => Promise.resolve({ error: null }));
-  const firstEq = vi.fn((_column: string, _value: string) => ({ eq: finalEq }));
-  const update = vi.fn((_payload: Record<string, unknown>) => ({ eq: firstEq }));
+  const select = vi.fn(() => ({ maybeSingle: async () => ({ data: { id: 'evaluation-9' }, error: null }) }));
+  const eq = vi.fn((_column: string, _value: string) => ({ eq, select }));
+  const update = vi.fn((_payload: Record<string, unknown>) => ({ eq, select }));
   const createSignedUrl = vi.fn().mockResolvedValue({
     data: { signedUrl: 'https://example.invalid/signed-synthetic.jpg' },
     error: null
@@ -17,8 +17,7 @@ const supabaseMocks = vi.hoisted(() => {
 
   return {
     insert,
-    finalEq,
-    firstEq,
+    eq,
     update,
     createSignedUrl,
     remove,
@@ -81,8 +80,7 @@ describe('evaluationService', () => {
   beforeEach(() => {
     supabaseMocks.insert.mockReset().mockResolvedValue({ error: null });
     supabaseMocks.update.mockClear();
-    supabaseMocks.firstEq.mockClear();
-    supabaseMocks.finalEq.mockReset().mockResolvedValue({ error: null });
+    supabaseMocks.eq.mockClear();
     supabaseMocks.createSignedUrl.mockClear();
     supabaseMocks.remove.mockReset().mockResolvedValue({ error: null });
     clinicalImageMocks.prepare.mockReset().mockImplementation(async (file: File) => (
@@ -108,6 +106,9 @@ describe('evaluationService', () => {
 
     const result = await createEvaluation('user-1', evaluationValues, images);
 
+    await expect(createEvaluation('user-1', evaluationValues, images, { requireAllImages: true }))
+      .rejects.toThrow(/confira o arquivo/i);
+    expect(supabaseMocks.insert).toHaveBeenCalledTimes(1);
     expect(result.imageUploadError).toMatch(/Supabase Storage não está disponível/i);
     expect(supabaseMocks.insert).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -170,18 +171,21 @@ describe('evaluationService', () => {
 
   it('atualiza a avaliação no escopo do usuário sem replicar snapshot clínico', async () => {
     await updateEvaluation('user-1', evaluationValues, 'evaluation-9', [], {
-      updatedBy: 'user-1',
-      previousData: { id: 'evaluation-9', painLevel: 2 }
+      reason: 'Correction confirmed',
+      expectedUpdatedAt: '2026-04-29T00:00:00Z'
     });
 
     expect(supabaseMocks.update).toHaveBeenCalledWith(
       expect.objectContaining({
         patient_name: 'Paciente Teste',
-        pain_level: 2
+        pain_level: 2,
+        correction_reason: 'Correction confirmed'
       })
     );
-    expect(supabaseMocks.firstEq).toHaveBeenCalledWith('id', 'evaluation-9');
-    expect(supabaseMocks.finalEq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(supabaseMocks.eq).toHaveBeenCalledWith('id', 'evaluation-9');
+    expect(supabaseMocks.eq).toHaveBeenCalledWith('patient_id', 'patient-1');
+    expect(supabaseMocks.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(supabaseMocks.eq).toHaveBeenCalledWith('updated_at', '2026-04-29T00:00:00Z');
     expect(supabaseMocks.update.mock.calls[0][0]).not.toHaveProperty('previousData');
     expect(supabaseMocks.update.mock.calls[0][0]).not.toHaveProperty('auditLog');
   });

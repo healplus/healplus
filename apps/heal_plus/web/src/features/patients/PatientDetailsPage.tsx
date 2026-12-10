@@ -35,6 +35,7 @@ import { formatDate } from '../../lib/date';
 import type { Evaluation, ImageDraft, Patient } from '../../lib/types';
 import { listEvaluations, updateEvaluation } from '../evaluations/evaluationService';
 import type { EvaluationFormValues } from '../evaluations/evaluationSchema';
+import { EvaluationRevisionHistory } from './EvaluationRevisionHistory';
 import { ClinicalEvaluationEditModal } from './ClinicalEvaluationEditModal';
 import { getPatient, updatePatient } from './patientService';
 import { PatientForm } from './PatientForm';
@@ -43,26 +44,6 @@ import { WoundEvolutionChart } from '../../components/charts/WoundEvolutionChart
 
 const CLINICAL_EDIT_WARNING =
   'Este registro contém informações clínicas sensíveis. Alterações incorretas podem comprometer o acompanhamento da evolução da ferida, a segurança do paciente e a integridade do histórico assistencial. Edite apenas se tiver certeza e mantenha as informações fiéis ao atendimento realizado.';
-
-function clinicalAuditSnapshot(evaluation: Evaluation): Record<string, unknown> {
-  return {
-    id: evaluation.id,
-    date: evaluation.date,
-    woundLocation: evaluation.woundLocation,
-    woundEtiology: evaluation.woundEtiology,
-    painLevel: evaluation.painLevel,
-    exudateAmount: evaluation.exudateAmount,
-    exudateType: evaluation.exudateType,
-    notes: evaluation.notes,
-    imageCount: evaluation.images.length,
-    images: evaluation.images.map(image => ({
-      id: image.id,
-      storagePath: image.storagePath,
-      fileName: image.fileName,
-      roiCount: image.rois.length
-    }))
-  };
-}
 
 export function PatientDetailsPage() {
   const { patientId = '' } = useParams();
@@ -77,7 +58,7 @@ export function PatientDetailsPage() {
   const [savingClinicalEdit, setSavingClinicalEdit] = useState(false);
   const [clinicalEditError, setClinicalEditError] = useState('');
   const [clinicalEditNotice, setClinicalEditNotice] = useState('');
-  const notice = (location.state as { evaluationNotice?: { type: 'success' | 'warning'; message: string } } | null)?.evaluationNotice;
+  const notice = (location.state as { evaluationNotice?: { type: 'success' | 'warning'; message: string; evaluationId?: string } } | null)?.evaluationNotice;
 
   const EVALUATIONS_PAGE_SIZE = 5;
   const [visibleCount, setVisibleCount] = useState(EVALUATIONS_PAGE_SIZE);
@@ -122,7 +103,7 @@ export function PatientDetailsPage() {
     setClinicalEditError('');
   };
 
-  const saveClinicalEdit = async (values: EvaluationFormValues, images: ImageDraft[]) => {
+  const saveClinicalEdit = async (values: EvaluationFormValues, images: ImageDraft[], reason: string) => {
     if (!user || !editingEvaluation) return;
     setSavingClinicalEdit(true);
     setClinicalEditError('');
@@ -130,8 +111,8 @@ export function PatientDetailsPage() {
 
     try {
       await updateEvaluation(user.uid, values, editingEvaluation.id, images, {
-        updatedBy: user.uid,
-        previousData: clinicalAuditSnapshot(editingEvaluation)
+        reason,
+        expectedUpdatedAt: editingEvaluation.updatedAt
       });
       const nextEvaluations = await listEvaluations(user.uid, patientId);
       setEvaluations(nextEvaluations);
@@ -339,6 +320,18 @@ export function PatientDetailsPage() {
                         </div>
                       )}
 
+                      {evaluation.carePlan ? (
+                        <div className="mt-3">
+                          <h4 className="text-sm font-semibold">Plano de cuidado registrado pelo profissional</h4>
+                          <p className="whitespace-pre-wrap break-words text-sm">{evaluation.carePlan}</p>
+                        </div>
+                      ) : null}
+                      <EvaluationRevisionHistory
+                        key={evaluation.updatedAt}
+                        ownerId={user?.uid || ''}
+                        evaluationId={evaluation.id}
+                      />
+
                       {/* Attachment image with ROI */}
                       <div className="relative aspect-[16/9] w-full max-w-xl overflow-hidden rounded-xl bg-zinc-950 border border-zinc-200 dark:border-zinc-800 mt-3">
                         {evaluation.images[0] ? (
@@ -378,7 +371,7 @@ export function PatientDetailsPage() {
                           className="flex items-center gap-1.5 py-1.5 px-3 rounded-full border border-heal-teal/20 bg-heal-tealSoft hover:bg-heal-teal text-heal-teal hover:text-white transition text-xs font-bold dark:border-teal-400/20 dark:bg-teal-950/40 dark:text-teal-300 dark:hover:bg-heal-teal dark:hover:text-white select-none"
                         >
                           <ScanSearch className="h-3.5 w-3.5" />
-                          Analisar IA
+                          {notice?.evaluationId === evaluation.id ? 'Continuar para análise' : 'Analisar imagem'}
                         </Link>
                         <button
                           type="button"

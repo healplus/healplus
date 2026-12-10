@@ -83,6 +83,12 @@ jobs:
       - name: Run API regression tests
         run: |
           python -m pytest \
+            tests/test_clinical_case_contract.py \
+            tests/test_wound_analysis_contract.py \
+            tests/test_integration_analyze_route.py \
+            tests/test_audit_contract.py \
+            tests/test_pilot_gate.py \
+            tests/test_usability_evidence.py \
             tests/test_clinical_api_contracts.py \
             tests/test_fhir_client.py \
             tests/test_fhir_publication.py \

@@ -1,7 +1,7 @@
 /* eslint-disable @next/next/no-img-element */
 import type { ChangeEvent, ReactNode, RefObject } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   AlertTriangle,
   BadgeCheck,
@@ -118,6 +118,10 @@ export function AnalyzerWorkbench({
   const [roiFeedback, setRoiFeedback] = useState('');
   const [analysis, setAnalysis] = useState<ClinicalAnalysisResult | null>(null);
   const [analysisLoading, setAnalysisLoading] = useState(false);
+  const [savingReview, setSavingReview] = useState(false);
+  const [savedAnalysisId, setSavedAnalysisId] = useState<string>();
+  const [reviewConfirmed, setReviewConfirmed] = useState(false);
+  const contextGeneration = useRef(0);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
   const [error, setError] = useState('');
@@ -156,11 +160,18 @@ export function AnalyzerWorkbench({
   }, [previewUrl]);
 
   useEffect(() => {
-    if (!user || !queryPatientId) return;
+    const generation = ++contextGeneration.current;
+    setAnalysis(null);
+    setReviewConfirmed(false);
+    if (!user || !queryPatientId) {
+      setContextLoading(false);
+      return;
+    }
     setContextLoading(true);
     setError('');
     void loadClinicalAnalysisContext({ uid: user.uid, patientId: queryPatientId, assessmentId: queryAssessmentId })
       .then(nextContext => {
+        if (generation !== contextGeneration.current) return;
         const image = firstAssessmentImage(nextContext.assessment);
         setContext(nextContext);
         setPatientIdInput(queryPatientId);
@@ -172,8 +183,12 @@ export function AnalyzerWorkbench({
         setAnalysis(null);
         setActiveMobilePanel(image ? 'roi' : 'context');
       })
-      .catch(loadError => setError(loadError instanceof Error ? loadError.message : 'Nao foi possivel carregar a avaliacao.'))
-      .finally(() => setContextLoading(false));
+      .catch(() => {
+        if (generation === contextGeneration.current) setError('Não foi possível carregar a avaliação. Atualize a página.');
+      })
+      .finally(() => {
+        if (generation === contextGeneration.current) setContextLoading(false);
+      });
   }, [queryAssessmentId, queryPatientId, user]);
 
   const linkedAssessment = Boolean(context.assessment);
@@ -192,7 +207,9 @@ export function AnalyzerWorkbench({
   };
 
   const resetResult = () => {
+    contextGeneration.current += 1;
     setAnalysis(null);
+    setReviewConfirmed(false);
     setError('');
     setNotice('');
   };
@@ -284,7 +301,7 @@ export function AnalyzerWorkbench({
     }
 
     try {
-      await saveAssessmentImageRois({
+      const updatedAt = await saveAssessmentImageRois({
         uid: user.uid,
         assessment: context.assessment,
         imageId: linkedImageId,
@@ -293,6 +310,7 @@ export function AnalyzerWorkbench({
       });
       const nextAssessment: Evaluation = {
         ...context.assessment,
+        updatedAt,
         images: context.assessment.images.map(image => (image.id === linkedImageId ? { ...image, rois } : image))
       };
       setContext(current => ({ ...current, assessment: nextAssessment }));
@@ -321,7 +339,10 @@ export function AnalyzerWorkbench({
   };
 
   const runAnalysis = async () => {
-    if (!imageSource) return;
+    if (!imageSource || analysisLoading) return;
+    const generation = contextGeneration.current;
+    setReviewConfirmed(false);
+    setAnalysis(null);
     setConfirmOpen(false);
     setAnalysisLoading(true);
     setError('');
@@ -341,22 +362,30 @@ export function AnalyzerWorkbench({
         rois,
         createdBy: actorId
       });
-      setAnalysis(result);
-
-      if (user && isSupabaseConfigured) {
-        try {
-          await saveClinicalAnalysisResult({ uid: user.uid, result });
-          setNotice('Análise assistiva gerada e salva com rastreabilidade.');
-        } catch (saveError) {
-          setNotice(saveError instanceof Error ? `Análise gerada, mas não salva: ${saveError.message}` : 'Análise gerada, mas não salva.');
-        }
-      } else {
-        setNotice('Análise assistiva concluída em modo avulso. Vincule uma avaliação para salvar no histórico clínico.');
-      }
+      if (generation === contextGeneration.current) setAnalysis(result);
     } catch (analysisError) {
-      setError(analysisError instanceof Error ? analysisError.message : 'Falha ao gerar analise assistiva.');
+      if (generation === contextGeneration.current) {
+        setError(analysisError instanceof Error ? analysisError.message : 'Falha ao gerar análise assistiva.');
+      }
     } finally {
       setAnalysisLoading(false);
+    }
+  };
+
+  const saveReviewedAnalysis = async () => {
+    if (!user || !reviewConfirmed || !analysis?.canAnalyze || !analysis.assessmentId || !analysis.imageId || savingReview) return;
+    const generation = contextGeneration.current;
+    setSavingReview(true);
+    setError('');
+    try {
+      const id = await saveClinicalAnalysisResult({ uid: user.uid, result: analysis, reviewed: true });
+      if (generation !== contextGeneration.current) return;
+      setSavedAnalysisId(id);
+      setNotice('Resultado revisado salvo no prontuário.');
+    } catch {
+      if (generation === contextGeneration.current) setError('Não foi possível salvar o resultado revisado. Tente novamente.');
+    } finally {
+      setSavingReview(false);
     }
   };
 
@@ -675,6 +704,35 @@ export function AnalyzerWorkbench({
           </button>
         </div>
 
+        {inspectorTab === 'result' && analysis?.canAnalyze && analysis.assessmentId && analysis.imageId && isSupabaseConfigured && user ? (
+          <section aria-label="Revisão profissional" className="space-y-3 border-b border-heal-line p-4 dark:border-zinc-800">
+            <label className="flex items-start gap-2 text-sm font-semibold">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-heal-blue"
+                checked={reviewConfirmed}
+                disabled={savingReview || savedAnalysisId === analysis.id}
+                onChange={event => setReviewConfirmed(event.currentTarget.checked)}
+              />
+              Revisei o resultado assistivo desta imagem.
+            </label>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                type="button"
+                onClick={() => void saveReviewedAnalysis()}
+                disabled={!reviewConfirmed || savedAnalysisId === analysis.id}
+                isLoading={savingReview}
+              >
+                {savedAnalysisId === analysis.id ? 'Revisão salva' : 'Salvar resultado revisado'}
+              </Button>
+              {savedAnalysisId === analysis.id ? (
+                <Link to={`/patients/${analysis.patientId}`} className="text-sm font-semibold text-heal-blue underline">
+                  Voltar ao prontuário e registrar plano
+                </Link>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
         {inspectorTab === 'result' ? (
           <ClinicalResultPanel
             analysis={analysis}

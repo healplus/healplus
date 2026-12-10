@@ -115,6 +115,9 @@ describe('PatientDetailsPage', () => {
     await user.clear(screen.getByLabelText(/observações clínicas/i));
     await user.type(screen.getByLabelText(/observações clínicas/i), 'Evolução ajustada');
     await user.click(screen.getByRole('button', { name: /salvar alterações/i }));
+    expect(mocks.updateEvaluation).not.toHaveBeenCalled();
+    await user.type(screen.getByLabelText(/motivo da correção/i), 'Conferência do registro');
+    await user.click(screen.getByRole('button', { name: /salvar alterações/i }));
 
     await waitFor(() => {
       expect(mocks.updateEvaluation).toHaveBeenCalledWith(
@@ -127,8 +130,7 @@ describe('PatientDetailsPage', () => {
         'eval-1',
         expect.any(Array),
         expect.objectContaining({
-          updatedBy: 'alice',
-          previousData: expect.objectContaining({ id: 'eval-1', woundLocation: 'Perna Direita' })
+          reason: 'Conferência do registro'
         })
       );
     });

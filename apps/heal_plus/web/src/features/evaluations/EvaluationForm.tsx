@@ -11,6 +11,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Button } from '../../components/ui/button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/input';
+import { Textarea } from '../../components/ui/textarea';
 import { Select } from '../../components/ui/Select';
 import { FORM_OPTIONS } from '../../lib/constants';
 import { todayISO } from '../../lib/date';
@@ -22,6 +23,7 @@ import { evaluationSchema, type EvaluationFormValues } from './evaluationSchema'
 interface EvaluationFormProps {
   patients: Patient[];
   defaultPatientId?: string;
+  onCancel?: () => void;
   onSubmit: (values: EvaluationFormValues, images: ImageDraft[]) => Promise<void>;
 }
 
@@ -52,8 +54,9 @@ const defaultValues: EvaluationFormValues = {
   notes: ''
 };
 
-export function EvaluationForm({ patients, defaultPatientId, onSubmit }: EvaluationFormProps) {
+export function EvaluationForm({ patients, defaultPatientId, onCancel, onSubmit }: EvaluationFormProps) {
   const [step, setStep] = useState(0);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const [images, setImages] = useState<ImageDraft[]>([]);
   const [imageError, setImageError] = useState('');
   const [submitError, setSubmitError] = useState('');
@@ -64,6 +67,7 @@ export function EvaluationForm({ patients, defaultPatientId, onSubmit }: Evaluat
   const [editingImageId, setEditingImageId] = useState<string | null>(null);
   const [timersDraft, setTimersDraft] = useState<TimersDraft>(defaultTimersDraft);
 
+  const cancelDialogRef = useRef<HTMLDialogElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const stepHeadingRef = useRef<HTMLHeadingElement>(null);
@@ -72,6 +76,18 @@ export function EvaluationForm({ patients, defaultPatientId, onSubmit }: Evaluat
   const submitErrorRef = useRef<HTMLDivElement>(null);
   const submitLockRef = useRef(false);
   const [isDrawing, setIsDrawing] = useState(false);
+
+  useEffect(() => {
+    const dialog = cancelDialogRef.current;
+    if (!cancelOpen || !dialog) return;
+    const opener = document.activeElement;
+    if (dialog.showModal) dialog.showModal();
+    else dialog.open = true;
+    return () => {
+      dialog.close?.();
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, [cancelOpen]);
 
   const getCoordinates = (e: React.PointerEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
@@ -437,10 +453,10 @@ export function EvaluationForm({ patients, defaultPatientId, onSubmit }: Evaluat
             <Camera className="mx-auto h-9 w-9 text-heal-blue" />
             <p className="mt-3 text-sm font-black text-heal-ink dark:text-white">Arraste imagens da ferida ou envie pelo botão</p>
             <p className="mt-1 text-xs text-heal-muted dark:text-zinc-400">Somente imagens, limite configurável em VITE_MAX_IMAGE_UPLOAD_MB.</p>
-            <label className="mt-5 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-heal-blue px-4 py-2 text-sm font-bold text-slate-950 hover:bg-heal-blueDark">
+            <label className="focus-within:ring-2 focus-within:ring-heal-blue mt-5 inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-heal-blue px-4 py-2 text-sm font-bold text-slate-950 hover:bg-heal-blueDark">
               <Upload className="h-4 w-4" />
               Enviar imagem
-              <input type="file" accept="image/*" multiple className="hidden" onChange={event => addFiles(event.target.files)} />
+              <input type="file" accept="image/*" multiple className="sr-only" onChange={event => addFiles(event.target.files)} />
             </label>
           </div>
 
@@ -492,6 +508,13 @@ export function EvaluationForm({ patients, defaultPatientId, onSubmit }: Evaluat
             As imagens serão enviadas ao Supabase Storage e as ROIs normalizadas ficarão salvas na avaliação.
           </div>
 
+          <Textarea
+            className="mt-5"
+            label="Plano de cuidado (opcional)"
+            maxLength={2000}
+            helperText="Registre a conduta definida pelo profissional. Você pode completá-la depois, pelo prontuário."
+            {...register('carePlan')}
+          />
           <div className="mt-5 rounded-2xl border border-heal-line p-4 dark:border-zinc-800">
             <label className="flex items-start gap-3" htmlFor="professional-review-confirmation">
               <input
@@ -554,9 +577,16 @@ export function EvaluationForm({ patients, defaultPatientId, onSubmit }: Evaluat
       ) : null}
 
       <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
-        <Button type="button" variant="secondary" onClick={previousStep} disabled={step === 0 || isSubmitting}>
-          Voltar
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" onClick={previousStep} disabled={step === 0 || isSubmitting}>
+            Voltar
+          </Button>
+          {onCancel ? (
+            <Button type="button" variant="secondary" onClick={() => setCancelOpen(true)} disabled={isSubmitting}>
+              Cancelar avaliação
+            </Button>
+          ) : null}
+        </div>
         {step < steps.length - 1 ? (
           <Button type="button" onClick={() => void nextStep()}>
             Continuar
@@ -572,6 +602,25 @@ export function EvaluationForm({ patients, defaultPatientId, onSubmit }: Evaluat
         <div ref={submitErrorRef} role="alert" tabIndex={-1} className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm font-bold text-red-700">
           {submitError}
         </div>
+      ) : null}
+
+      {onCancel && cancelOpen ? (
+        <dialog
+          ref={cancelDialogRef}
+          aria-labelledby="cancel-evaluation-heading"
+          className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl border border-heal-line bg-white p-5 text-heal-ink backdrop:bg-slate-950/45 dark:border-zinc-800 dark:bg-zinc-900 dark:text-white"
+          onCancel={event => {
+            event.preventDefault();
+            setCancelOpen(false);
+          }}
+        >
+          <h2 id="cancel-evaluation-heading" className="mb-2 text-lg font-bold">Sair da avaliação?</h2>
+          <p className="text-sm">Os dados desta avaliação ainda estão no formulário.</p>
+          <div className="mt-4 flex flex-wrap justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setCancelOpen(false)}>Continuar preenchendo</Button>
+            <Button type="button" variant="danger" onClick={onCancel}>Descartar avaliação</Button>
+          </div>
+        </dialog>
       ) : null}
 
       {editingImage ? (

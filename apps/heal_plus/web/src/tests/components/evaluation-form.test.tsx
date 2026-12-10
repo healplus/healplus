@@ -51,6 +51,26 @@ describe('EvaluationForm', () => {
     expect(await screen.findByRole('heading', { name: /etapa 1 de 4/i })).toHaveFocus();
   });
 
+  it('retoma a etapa ao voltar do diálogo de cancelamento', async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    const onSubmit = vi.fn();
+    const patient = { id: 'p1', name: 'Paciente Sintético', phone: '', email: '', birthDate: '', notes: '', archived: false };
+    render(<EvaluationForm patients={[patient]} defaultPatientId={patient.id} onCancel={onCancel} onSubmit={onSubmit} />);
+
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+    const nextStep = await screen.findByRole('heading', { name: /etapa 2/i });
+    await user.click(screen.getByRole('button', { name: /cancelar avaliação/i }));
+    await user.click(screen.getByRole('button', { name: /continuar preenchendo/i }));
+    expect(nextStep).toBeVisible();
+    expect(onCancel).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole('button', { name: /cancelar avaliação/i }));
+    await user.click(screen.getByRole('button', { name: /descartar avaliação/i }));
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('exige revisão profissional e evita salvamento duplicado', async () => {
     const user = userEvent.setup();
     const onSubmit = vi.fn().mockResolvedValue(undefined);

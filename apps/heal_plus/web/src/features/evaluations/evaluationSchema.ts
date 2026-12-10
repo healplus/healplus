@@ -40,6 +40,7 @@ export const evaluationSchema = z.object({
   comorbidities: listOfText('Comorbidades'),
   medications: listOfText('Medicamentos'),
   notes: z.string().max(2000).optional().default(''),
+  carePlan: z.string().trim().max(2000).optional(),
   signature: z.string().optional()
 });
 
