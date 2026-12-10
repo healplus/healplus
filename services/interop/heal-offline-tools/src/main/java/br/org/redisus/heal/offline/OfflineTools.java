@@ -2,6 +2,7 @@ package br.org.redisus.heal.offline;
 
 import java.io.IOException;
 import java.io.PrintStream;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
@@ -16,6 +17,7 @@ public final class OfflineTools {
   static final JsonMapper JSON = JsonMapper.builder()
       .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
       .build();
+  private static final String DEFAULT_TAXONOMY = "ml/configs/tissue_taxonomy_v0.json";
   private static final String USAGE = """
       Comandos disponíveis:
         fetch-artifact --uri URI --output ARQUIVO --sha256 HASH [--max-bytes N]
@@ -24,6 +26,13 @@ public final class OfflineTools {
         validate-masks [--manifest JSONL] [--min-positive-ratio N] [--max-positive-ratio N]
         evaluate-segmentation --ground-truth DIR --predictions DIR [--output JSON]
         vendor-fhir-schema [--archive ZIP] [--output JSON]
+        evaluate-annotation-agreement --dataset-root DIR --manifest ARQUIVO
+          [--taxonomy JSON] [--output-dir DIR] [--fail-on-invalid-pairs]
+        create-multiclass-folds --dataset-root DIR --manifest ARQUIVO
+          [--taxonomy JSON] [--folds N] [--seed N] [--output-dir DIR]
+        setup-dataset-structure [--root DIR] [--no-test]
+        prepare-dataset --images DIR --masks DIR --dataset-name NOME --license TEXTO
+          [--split NOME] [--output JSONL]
       """;
 
   private OfflineTools() {}
@@ -48,6 +57,13 @@ public final class OfflineTools {
         case "evaluate-segmentation" -> evaluate(Options.parse(args,
             Set.of("ground-truth", "predictions", "output"), Set.of()), out);
         case "vendor-fhir-schema" -> vendor(Options.parse(args, Set.of("archive", "output"), Set.of()), out);
+        case "evaluate-annotation-agreement" -> agreement(Options.parse(args,
+            Set.of("dataset-root", "manifest", "taxonomy", "output-dir"), Set.of("fail-on-invalid-pairs")), out);
+        case "create-multiclass-folds" -> folds(Options.parse(args,
+            Set.of("dataset-root", "manifest", "taxonomy", "output-dir", "folds", "seed"), Set.of()), out);
+        case "setup-dataset-structure" -> setup(Options.parse(args, Set.of("root"), Set.of("no-test")), out);
+        case "prepare-dataset" -> prepare(Options.parse(args,
+            Set.of("images", "masks", "dataset-name", "license", "split", "output"), Set.of()), out);
         default -> throw new ToolException("Comando desconhecido. Consulte --help.");
       };
     } catch (ToolException failure) {
@@ -102,6 +118,48 @@ public final class OfflineTools {
     int count = FhirSchemaVendor.vendor(options.value("archive", null),
         Path.of(options.value("output", "heal_plus_redisus/config/fhir-export.schema.json")));
     out.printf("%d definições oficiais do FHIR R4 com SHA-256 verificado.%n", count);
+    return 0;
+  }
+
+  private static int agreement(Options options, PrintStream out) throws IOException {
+    var taxonomy = MaskTaxonomy.load(Path.of(options.value("taxonomy", DEFAULT_TAXONOMY)));
+    var report = AnnotationAgreement.evaluate(Path.of(options.required("dataset-root")),
+        Path.of(options.required("manifest")), taxonomy);
+    var files = AnnotationAgreement.write(Path.of(options.value("output-dir", "ml/outputs/annotation_agreement")), report);
+    Reports.print(out, Map.of("summary", report.summary(), "blockers", report.blockers(), "outputs", files));
+    return options.has("fail-on-invalid-pairs") && !report.blockers().isEmpty() ? 2 : 0;
+  }
+
+  private static int folds(Options options, PrintStream out) throws IOException {
+    var taxonomy = MaskTaxonomy.load(Path.of(options.value("taxonomy", DEFAULT_TAXONOMY)));
+    long count = options.integer("folds", 5);
+    if (count < 2 || count > Integer.MAX_VALUE) {
+      throw new ToolException("Informe um número de folds entre 2 e " + Integer.MAX_VALUE + ".");
+    }
+    BigInteger seed;
+    try {
+      seed = new BigInteger(options.value("seed", "42"));
+    } catch (NumberFormatException failure) {
+      throw new ToolException("Informe um inteiro para --seed.");
+    }
+    var report = GroupedFolds.create(Path.of(options.required("dataset-root")), Path.of(options.required("manifest")),
+        taxonomy, (int) count, seed);
+    var files = GroupedFolds.write(Path.of(options.value("output-dir", "ml/outputs/multiclass_folds")), report);
+    Reports.print(out, Map.of("summary", report.summary(), "warnings", report.warnings(), "outputs", files));
+    return 0;
+  }
+
+  private static int setup(Options options, PrintStream out) throws IOException {
+    TrainingLayout.create(Path.of(options.value("root", "dataset")), !options.has("no-test"));
+    out.println("Estrutura de datasets YOLO e U-Net criada.");
+    return 0;
+  }
+
+  private static int prepare(Options options, PrintStream out) throws IOException {
+    var counts = BinaryDatasetManifest.write(Path.of(options.required("images")), Path.of(options.required("masks")),
+        Path.of(options.value("output", "ml/datasets/manifest.jsonl")), options.required("dataset-name"),
+        options.required("license"), options.value("split", "unsplit"));
+    Reports.print(out, counts);
     return 0;
   }
 

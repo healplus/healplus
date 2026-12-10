@@ -28,14 +28,20 @@ Nao coloque imagens clinicas identificaveis no Git. Remova EXIF, nomes, document
 
 ## Ferramentas Java para datasets
 
-Execute a partir da raiz com JDK 21 e Maven. Compile uma vez para usar `validate-masks`,
-`audit-classification` e `evaluate-segmentation`.
+Execute a partir da raiz com JDK 21 e Maven. Compile uma vez para usar os comandos de preparo,
+auditoria, avaliação e divisão de datasets.
 
 ```bash
 mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am package
 ```
 
 Consulte as [opções e os formatos de saída](../services/interop/heal-offline-tools/README.md).
+
+Para criar um manifesto binário local de um dataset licenciado e desidentificado:
+
+```bash
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar prepare-dataset --images IMAGENS --masks MASCARAS --dataset-name NOME --license LICENCA
+```
 
 ## CO2Wounds-V2
 
@@ -93,7 +99,7 @@ Depois de tratar os bloqueios da auditoria, gere cinco folds agrupados por
 paciente e balanceados pelo conteudo das mascaras:
 
 ```bash
-python ml/scripts/create_multiclass_folds.py --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --folds 5 --seed 42
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar create-multiclass-folds --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --folds 5 --seed 42
 ```
 
 O gerador exige identificadores pseudonimizados de paciente e ferida para todas

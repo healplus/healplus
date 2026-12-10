@@ -52,7 +52,8 @@ dataset/
 ### 2.1 Criar a estrutura de pastas
 
 ```bash
-python scripts/setup_dataset_structure.py
+mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am package
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar setup-dataset-structure
 ```
 
 ### 2.2 Popular o dataset YOLO (auto-detecção a partir do medetec)
@@ -261,7 +262,7 @@ com fallback para OpenCV caso contrário (comportamento atual).
 
 ## 7. Checklist Rápido
 
-- [ ] Rodar `setup_dataset_structure.py` para criar pastas
+- [ ] Rodar `setup-dataset-structure` no JAR de ferramentas offline para criar as pastas
 - [ ] Popular YOLO: `prepare_yolo_dataset.py` (ou anotar manualmente)
 - [ ] Popular U-Net: anotar máscaras com LabelMe/CVAT (valores 0-4)
 - [ ] Pré-processar: `preprocess_dataset.py --task both`
