@@ -10,12 +10,8 @@
 
 ## Ações abertas
 
-| Prioridade | Achado | Issue | Responsável por função | Evidência para encerrar |
-|---|---|---|---|---|
-| P0 | Consentimento, destino e minimização antes de provedor externo | [#53](https://github.com/healplus/healplus/issues/53) | privacidade e frontend | teste de negação, cancelamento, troca de provedor e payload mínimo |
-| P0 | Revisão profissional obrigatória antes do salvamento | [#66](https://github.com/healplus/healplus/issues/66) | produto clínico e frontend | E2E com origem IA, alteração/rejeição e histórico |
-| P1 | Stepper, foco em erro, teclado, leitor de tela e movimento reduzido | [#59](https://github.com/healplus/healplus/issues/59) | acessibilidade e frontend | teste por teclado, leitor de tela, axe e redução de movimento |
-| P1 | Estados de loading, vazio, erro, consentimento e retry | [#60](https://github.com/healplus/healplus/issues/60) | frontend | latência, timeout, duplo clique, retry e anúncio por leitor de tela |
+Nenhum bloqueio técnico aberto. Os P0 #53 e #66 e os P1 #59 e #60 foram encerrados em 2026-08-03 e
+liberam as sessões moderadas, que dependem agora da aprovação clínica e de privacidade (épico #32).
 
 ## Ações concluídas neste pacote
 
@@ -26,10 +22,15 @@
 | P2 | Ensaiar consentimento, tarefas, métricas e condições de parada | `golden-path-pilot-rehearsal-2026-07-29.md` |
 | P2 | Separar achados de usabilidade e segurança | relatório e evidência JSON versionada |
 | P2 | Revisar acessibilidade do material de pesquisa | checklist do relatório de ensaio |
+| P0 | Consentimento, destino e minimização antes de provedor externo (#53) | issue encerrada em 2026-08-03 |
+| P0 | Revisão profissional obrigatória antes do salvamento (#66) | issue encerrada em 2026-08-03 |
+| P1 | Stepper, foco, teclado, leitor de tela e movimento reduzido (#59) | issue encerrada em 2026-08-03 |
+| P1 | Estados de loading, vazio, erro, consentimento e retry (#60) | issue encerrada em 2026-08-03 |
+| P2 | Kit de execução: ficha, leitor de tela e registro | `golden-path-session-sheet.md`, `golden-path-screen-reader-check.md`, `golden-path-results-howto.md` |
 
 ## Próxima execução
 
-Após os P0:
+Com os P0 encerrados:
 
 1. obter aprovação clínica e de privacidade;
 2. executar de 5 a 8 sessões;
