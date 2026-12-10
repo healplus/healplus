@@ -75,6 +75,10 @@ final class WoundAnalysisContract {
     inference.put("confidence", 0.0);
     inference.put("tissue_percentages", tissuePercentages);
     inference.put("wound_area_cm2", 0.0);
+    // 0.0 is a placeholder, not a measurement: the photo has no physical scale. Likewise the
+    // confidence of the heuristic engine is not a probability. The status fields say so explicitly.
+    inference.put("wound_area_status", "unavailable_no_scale");
+    inference.put("confidence_status", "unavailable_no_learned_model");
     inference.put("fallback_used", true);
     inference.put("needs_expert_review", true);
     inference.put("confidence_level", "");

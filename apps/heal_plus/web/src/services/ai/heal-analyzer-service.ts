@@ -6,6 +6,7 @@ import {
   type HealAnalyzerRoiSelection,
 } from "../../lib/heal-analyzer-roi";
 import { deepRepairMojibake } from "../../lib/text-normalization";
+import { parseWoundAnalysisResult } from "../../lib/woundAnalysisContract";
 
 const ANALYZER_API_BASE =
   import.meta.env.VITE_CLINICAL_API_URL ?? "/api/clinical";
@@ -197,10 +198,15 @@ export async function analyzeWithHealAnalyzer(
     throw new Error(detail || `Falha ao executar a análise (${response.status}).`);
   }
 
-  if (!payload || typeof payload !== "object" || !("analysis_id" in payload)) {
-    throw new Error("Resposta inesperada do HEAL analyzer.");
+  // The response is validated against the shared contract before the interface reads it: a result
+  // that hides its fallback or drops the review requirement is refused instead of displayed.
+  const repaired = deepRepairMojibake(payload);
+  if (!parseWoundAnalysisResult(repaired)) {
+    throw new Error(
+      "A resposta do HEAL analyzer não segue o contrato esperado. Atualize a página e tente novamente; se persistir, avise o suporte.",
+    );
   }
 
-  return deepRepairMojibake(payload as HealAnalyzerResult);
+  return repaired as HealAnalyzerResult;
 }
 

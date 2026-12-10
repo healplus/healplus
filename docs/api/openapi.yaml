@@ -224,7 +224,10 @@ paths:
     post:
       deprecated: true
       summary: Endpoint legado de análise
-      description: Use POST /api/v1/wound-analyses.
+      description: >-
+        Sem análise própria: executa o mesmo pipeline, contrato e persistência de
+        POST /api/v1/wound-analyses. Responde 200 com Deprecation e Link para o sucessor.
+        Use POST /api/v1/wound-analyses.
       security:
         - bearerAuth: []
       responses:

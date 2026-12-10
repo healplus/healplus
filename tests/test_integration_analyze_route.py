@@ -528,3 +528,47 @@ def test_integration_analyze_route_accepts_multiple_manual_rois(tmp_path, monkey
     assert payload["roi"]["selection_count"] == 2
     assert len(payload["rois"]) == 2
     assert payload["visuals"]["detection"]["label"] == "2 ROIs manuais confirmadas"
+
+
+def test_integration_analyze_route_has_no_generative_substitute(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLINICAL_API_REQUIRE_AUTH", "0")
+    monkeypatch.setenv("REDISUS_DB_PATH", str(tmp_path / "integration-analyze-unavailable.db"))
+
+    from apps.heal_plus.api.app import create_app
+    from apps.heal_plus.api.routes import integration as integration_routes
+
+    monkeypatch.setattr(integration_routes, "_get_wound_analyzer", lambda: None)
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        response = client.post(
+            "/api/v1/analyze",
+            data={"image": (io.BytesIO(_png_bytes()), "wound.png")},
+            content_type="multipart/form-data",
+        )
+
+    assert response.status_code == 503
+    assert response.get_json()["error"] == "analyzer_unavailable"
+    assert not hasattr(integration_routes, "_call_gemini_vision")
+
+
+def test_integration_analyze_route_announces_its_successor(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLINICAL_API_REQUIRE_AUTH", "0")
+    monkeypatch.setenv("REDISUS_DB_PATH", str(tmp_path / "integration-analyze-deprecation.db"))
+
+    from apps.heal_plus.api.app import create_app
+
+    app = create_app()
+    app.config["TESTING"] = True
+
+    with app.test_client() as client:
+        response = client.post(
+            "/api/v1/analyze",
+            data={"image": (io.BytesIO(_png_bytes()), "wound.png")},
+            content_type="multipart/form-data",
+        )
+
+    assert response.status_code == 200
+    assert response.headers["Deprecation"] == "true"
+    assert "/api/v1/wound-analyses" in response.headers["Link"]

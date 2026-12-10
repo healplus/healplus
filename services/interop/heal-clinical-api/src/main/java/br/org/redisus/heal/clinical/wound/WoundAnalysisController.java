@@ -74,6 +74,31 @@ public class WoundAnalysisController {
     }
   }
 
+  /**
+   * Legacy route kept for existing consumers. It has no analysis of its own: it runs the same
+   * pipeline, contract and persistence as {@code POST /wound-analyses} and only changes the status
+   * code ({@code 200}, as before) and announces the successor.
+   */
+  @PostMapping("/api/v1/analyze")
+  public ResponseEntity<?> legacyAnalyze(HttpServletRequest request) throws IOException {
+    ResponseEntity<?> answer = create(request);
+    if (!answer.getStatusCode().is2xxSuccessful()) {
+      return answer;
+    }
+    ResponseEntity.BodyBuilder legacy = ResponseEntity.ok()
+        .header("Deprecation", "true")
+        .header(HttpHeaders.LINK, "</api/v1/wound-analyses>; rel=\"successor-version\"");
+    String replay = answer.getHeaders().getFirst("X-Idempotent-Replay");
+    if (replay != null) {
+      legacy.header("X-Idempotent-Replay", replay);
+    }
+    String location = answer.getHeaders().getFirst(HttpHeaders.LOCATION);
+    if (location != null) {
+      legacy.header(HttpHeaders.LOCATION, location);
+    }
+    return legacy.body(answer.getBody());
+  }
+
   @PostMapping("/api/v1/wound-analyses")
   public ResponseEntity<?> create(HttpServletRequest request) throws IOException {
     ClinicalUser user = AuthenticationFilter.current(request);

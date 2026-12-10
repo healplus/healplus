@@ -489,6 +489,103 @@ class WoundAnalysisApiTest {
     assertThat(last).isEqualTo(429);
   }
 
+  // ---- shared contract ---------------------------------------------------------------------
+
+  private static final java.nio.file.Path EXAMPLE =
+      java.nio.file.Path.of("..", "..", "..", "contracts", "heal_plus", "examples", "wound-analysis-result.example.json");
+  /** 1x1 PNG: the example keeps the shape of the visuals without carrying an image. */
+  private static final String PIXEL = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+  /** Structure of a JSON value: key sets, array element shape and scalar kinds; null matches anything. */
+  static Object shape(JsonNode node) {
+    if (node == null || node.isNull()) {
+      return null;
+    }
+    if (node.isObject()) {
+      java.util.TreeMap<String, Object> keys = new java.util.TreeMap<>();
+      node.properties().forEach(entry -> keys.put(entry.getKey(), shape(entry.getValue())));
+      return keys;
+    }
+    if (node.isArray()) {
+      return node.isEmpty() ? List.of() : List.of(shape(node.get(0)));
+    }
+    return node.isBoolean() ? "boolean" : node.isNumber() ? "number" : "string";
+  }
+
+  static void assertSameShape(Object actual, Object expected, String path) {
+    if (actual == null || expected == null) {
+      return;
+    }
+    if (actual instanceof Map<?, ?> a && expected instanceof Map<?, ?> e) {
+      assertThat(a.keySet()).as("keys at " + path).isEqualTo(e.keySet());
+      a.forEach((key, value) -> assertSameShape(value, e.get(key), path + "/" + key));
+    } else if (actual instanceof List<?> a && expected instanceof List<?> e) {
+      if (!a.isEmpty() && !e.isEmpty()) {
+        assertSameShape(a.get(0), e.get(0), path + "[]");
+      }
+    } else {
+      assertThat(actual).as("type at " + path).isEqualTo(expected);
+    }
+  }
+
+  @Test
+  void theResultKeepsTheShapeOfTheSharedContractExample() throws Exception {
+    JsonNode result = body(send(upload(jpeg(), "image/jpeg", "a.jpg")));
+
+    String dump = System.getProperty("heal.contract.dump");
+    if (dump != null) {
+      var copy = (tools.jackson.databind.node.ObjectNode) result.deepCopy();
+      for (String visual : List.of("detection", "segmentation", "combined")) {
+        var node = (tools.jackson.databind.node.ObjectNode) copy.at("/visuals/" + visual);
+        node.put("data_url", "data:" + node.get("mime_type").asString() + ";base64," + PIXEL);
+      }
+      copy.put("analysis_id", "00000000-0000-4000-8000-000000000001");
+      copy.put("case_id", "00000000-0000-4000-8000-000000000001");
+      copy.put("generated_at", "2026-01-01T12:00:00.000000+00:00");
+      copy.put("processing_time_ms", 1.0);
+      var links = (tools.jackson.databind.node.ObjectNode) copy.get("links");
+      links.put("self", "/api/v1/wound-analyses/00000000-0000-4000-8000-000000000001");
+      var metadata = (tools.jackson.databind.node.ObjectNode) copy.get("metadata");
+      metadata.put("analysis_id", "00000000-0000-4000-8000-000000000001");
+      metadata.put("evaluation_date", "2026-01-01T12:00:00.000000+00:00");
+      metadata.put("image_sha256", "0".repeat(64));
+      ((tools.jackson.databind.node.ObjectNode) copy.get("execution")).put("processing_time_ms", 1.0);
+      java.nio.file.Files.writeString(java.nio.file.Path.of(dump), JSON.writerWithDefaultPrettyPrinter().writeValueAsString(copy) + System.lineSeparator());
+    }
+
+    JsonNode example = JSON.readTree(java.nio.file.Files.readString(EXAMPLE));
+    assertSameShape(shape(result), shape(example), "");
+    assertThat(result.get("contract_version").asString()).isEqualTo(example.get("contract_version").asString())
+        .isEqualTo(WoundAnalysisContract.CONTRACT_VERSION);
+    assertThat(result.get("model_version").asString()).isEqualTo(WoundAnalysisContract.MODEL_VERSION);
+    assertThat(result.at("/inference/wound_area_status").asString()).isEqualTo("unavailable_no_scale");
+    assertThat(result.at("/inference/confidence_status").asString()).isEqualTo("unavailable_no_learned_model");
+    assertThat(body(mvc.perform(get("/api/v1/wound-analyses/capabilities").header("Authorization", "Bearer " + token))
+        .andReturn().getResponse()).get("contract_version").asString()).isEqualTo(result.get("contract_version").asString());
+  }
+
+  @Test
+  void theLegacyAnalyzeRouteRunsTheSamePipelineAndAnnouncesItsSuccessor() throws Exception {
+    byte[] image = jpeg();
+    MockHttpServletResponse legacy = mvc.perform(
+            multipart(HttpMethod.POST, "/api/v1/analyze").part(new MockPart("image", "a.jpg", image))
+                .header("Authorization", "Bearer " + token))
+        .andReturn().getResponse();
+    JsonNode result = body(legacy);
+
+    assertThat(legacy.getStatus()).isEqualTo(200);
+    assertThat(legacy.getHeader("Deprecation")).isEqualTo("true");
+    assertThat(legacy.getHeader("Link")).contains("/api/v1/wound-analyses").contains("successor-version");
+    assertThat(result.get("resource_type").asString()).isEqualTo("wound_analysis");
+    assertThat(result.get("contract_version").asString()).isEqualTo(WoundAnalysisContract.CONTRACT_VERSION);
+    assertThat(result.at("/execution/mode").asString()).isEqualTo("deterministic_fallback");
+    assertThat(stored).hasSize(1);
+
+    MockHttpServletResponse unauthenticated = mvc.perform(multipart(HttpMethod.POST, "/api/v1/analyze")
+        .part(new MockPart("image", "a.jpg", image))).andReturn().getResponse();
+    assertThat(unauthenticated.getStatus()).isEqualTo(401);
+  }
+
   /** The route takes uploads only: a JSON body has no image. */
   private static final class MockHttpServletRequestBuilderHolder {
     static void assertJsonIsRefused(MockMvc mvc, String token) throws Exception {
