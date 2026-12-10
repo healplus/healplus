@@ -23,7 +23,8 @@ create index if not exists wound_analysis_results_owner_created on public.wound_
 create index if not exists wound_analysis_results_patient_owner on public.wound_analysis_results(patient_id, owner_uid);
 
 alter table public.wound_analysis_results enable row level security;
-revoke all on public.wound_analysis_results from anon;
+-- Supabase default privileges grant everything to these roles, so remove it before granting back.
+revoke all on public.wound_analysis_results from anon, authenticated;
 grant select, insert, delete on public.wound_analysis_results to authenticated;
 create policy own_records on public.wound_analysis_results for all to authenticated
   using ((select auth.uid()) = owner_uid) with check ((select auth.uid()) = owner_uid);
