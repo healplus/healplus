@@ -28,6 +28,10 @@ describe('prepareClinicalImage', () => {
     vi.unstubAllGlobals();
   });
 
+  // The preparation step checks the real format first, so synthetic files carry a valid signature.
+  const JPEG_SIGNATURE = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
+  const PNG_SIGNATURE = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
   const readFile = (file: File) => new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
@@ -36,7 +40,7 @@ describe('prepareClinicalImage', () => {
   });
 
   it('redimensiona, reencoda em WebP e troca o nome de origem', async () => {
-    const source = new File(['EXIF:synthetic-sensitive-metadata'], 'patient-name.jpg', { type: 'image/jpeg' });
+    const source = new File([JPEG_SIGNATURE, 'EXIF:synthetic-sensitive-metadata'], 'patient-name.jpg', { type: 'image/jpeg' });
 
     const prepared = await prepareClinicalImage(source);
 
@@ -52,7 +56,7 @@ describe('prepareClinicalImage', () => {
     controller.abort();
 
     await expect(prepareClinicalImage(
-      new File(['synthetic'], 'synthetic.png', { type: 'image/png' }),
+      new File([PNG_SIGNATURE, 'synthetic'], 'synthetic.png', { type: 'image/png' }),
       { signal: controller.signal }
     )).rejects.toMatchObject({ name: 'AbortError' });
   });

@@ -11,6 +11,9 @@ Supabase é gerado em
 Esse complemento não remove as entidades do backend, Heal Analyzer ou
 interoperabilidade descritas abaixo.
 
+O vocabulário canônico entre Supabase, API, interface e FHIR, com unidades e a tabela de
+mapeamento campo a campo, está em [clinical-contract.md](./clinical-contract.md).
+
 ## Entidades Principais
 
 ### Patient
