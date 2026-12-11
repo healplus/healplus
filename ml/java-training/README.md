@@ -1,4 +1,4 @@
-# Treino experimental da U-Net em Java
+# Treino, inferência e exportação da U-Net em Java
 
 O módulo executa o modelo `small_unet_gn_v2` em CPU com Java 21, DJL e PyTorch 2.7.1 nativo.
 Usa a mesma topologia, a perda média de entropia cruzada binária e Dice e o passo do AdamW do
@@ -37,15 +37,41 @@ scheduler cosseno. Nos checkpoints criados pelo Java, a retomada confere os hash
 opções de ordenação e aumento registradas na primeira execução.
 
 O carregador aceita os arquivos ZIP de estado do `torch.save` no protocolo 2 do treinador Small U-Net.
-Lê apenas estruturas de dados e tensores `float32` contíguos de uma lista permitida. A exportação
-gera arquivos aceitos por `torch.load(..., weights_only=True)`. Os formatos de modelo inteiro,
-TorchScript e checkpoints de outras arquiteturas ficam fora desse contrato.
+Lê apenas estruturas de dados e tensores `float32` contíguos de uma lista permitida. Os checkpoints
+salvos pelo treinador Java são aceitos por `torch.load(..., weights_only=True)`. Arquivos de modelo
+inteiro, TorchScript e checkpoints de outras arquiteturas ficam fora do contrato de retomada.
 
 Os testes sintéticos verificaram a retomada Python → Java → Python com aumento e embaralhamento
 desativados e restauraram os momentos, o contador de passos e a taxa do AdamW. Com a versão Java,
 a retomada reproduz o treino contínuo mesmo com aumento ativo. A sequência de aumentos e a ordem
 dos lotes do Python e do Java são próprias de cada implementação. A comparação com o treino histórico
 do CO2Wounds-V2 depende dos dados e pesos de referência autorizados.
+
+## Inferir uma imagem e exportar um checkpoint
+
+Execute a partir da raiz do repositório. Use `--allow-non-commercial-research` com um checkpoint
+restrito à pesquisa não comercial, após revisar os termos de uso.
+
+```bash
+java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar infer-image --image caminho/imagem.png --model caminho/best_small_unet.pt --output-mask ml/outputs/inference_mask.png --allow-non-commercial-research
+java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar export-model --checkpoint caminho/best_small_unet.pt --format onnx --output ml/models/wound_segmentation.onnx --allow-non-commercial-research
+java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar export-model --checkpoint caminho/best_small_unet.pt --format torchscript --output ml/models/wound_segmentation.ts --allow-non-commercial-research
+```
+
+A inferência mantém as dimensões da imagem original e aceita uma região de interesse com `--roi-mask`.
+Use checkpoints com os canais e as dimensões de entrada aceitos pelo treinador Java.
+Use PNG para preservar os pixels binários. O JSON da máscara inclui limiar, cobertura, confiança,
+entropia, motivo de abstenção e versão do modelo. O JSON e a saída do terminal omitem caminhos de
+imagens e máscaras. Use `--output-metadata` para selecionar outro destino e `--device cpu` ou
+`--device auto` para a execução em CPU.
+
+A exportação exige um model card legível. O padrão é `ml/model_cards/wound_segmentation.md`. Use
+`--model-card` para indicar outro arquivo. Os modelos exportados recebem um tensor RGB `float32` NCHW
+com preenchimento e normalização em [0, 1], e devolvem logits no tamanho de entrada do checkpoint.
+O ONNX usa opset 17, lote dinâmico, entrada `image` e saída `logits`. O Java só publica o artefato
+depois de comparar os logits com os do checkpoint em CPU com lotes sintéticos de uma e duas imagens.
+Cada exportação grava o erro absoluto máximo e a proveniência em um JSON ao lado do artefato.
+O fluxo é experimental e assistivo.
 
 ## Treinar sobre tensores fixos
 
