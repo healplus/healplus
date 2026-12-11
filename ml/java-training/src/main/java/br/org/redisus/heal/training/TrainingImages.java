@@ -48,35 +48,49 @@ final class TrainingImages {
         colorJitter(image, augment);
       }
 
-      double scale = Math.min((double) size / width, (double) size / height);
-      int outWidth = Math.clamp((int) Math.rint(width * scale), 1, size);
-      int outHeight = Math.clamp((int) Math.rint(height * scale), 1, size);
-      int left = (size - outWidth) / 2;
-      int top = (size - outHeight) / 2;
-      int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
-      boolean verticalFirst = height - outHeight > 0 && height - outHeight > 2 * (width - outWidth);
-      if (verticalFirst) {
-        pixels = axis(axis(pixels, width, height, outHeight, false), width, outHeight, outWidth, true);
-      } else {
-        pixels = axis(axis(pixels, width, height, outWidth, true), outWidth, height, outHeight, false);
-      }
-
+      Frame frame = placeImage(image, size, images, i * 3 * plane);
       var raster = mask.getRaster();
-      for (int y = 0; y < outHeight; y++) {
-        int sourceY = (int) ((y + 0.5) * height / outHeight);
-        for (int x = 0; x < outWidth; x++) {
-          int sourceX = (int) ((x + 0.5) * width / outWidth);
-          int target = (y + top) * size + x + left;
-          int pixel = pixels[y * outWidth + x];
-          for (int c = 0; c < 3; c++) {
-            images[(i * 3 + c) * plane + target] = ((pixel >>> ((2 - c) * 8)) & 255) / 255f;
-          }
+      for (int y = 0; y < frame.height(); y++) {
+        int sourceY = (int) ((y + 0.5) * height / frame.height());
+        for (int x = 0; x < frame.width(); x++) {
+          int sourceX = (int) ((x + 0.5) * width / frame.width());
+          int target = (y + frame.top()) * size + x + frame.left();
           masks[i * plane + target] = raster.getSample(sourceX, sourceY, 0) > 0 ? 1 : 0;
         }
       }
     }
     return new TrainingExperiment.Batch(samples.size(), images, masks);
   }
+
+  static Frame placeImage(BufferedImage image, int size, float[] target, int offset) {
+    int width = image.getWidth();
+    int height = image.getHeight();
+    double scale = Math.min((double) size / width, (double) size / height);
+    int outWidth = Math.clamp((int) Math.rint(width * scale), 1, size);
+    int outHeight = Math.clamp((int) Math.rint(height * scale), 1, size);
+    int left = (size - outWidth) / 2;
+    int top = (size - outHeight) / 2;
+    int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
+    boolean verticalFirst = height - outHeight > 0 && height - outHeight > 2 * (width - outWidth);
+    if (verticalFirst) {
+      pixels = axis(axis(pixels, width, height, outHeight, false), width, outHeight, outWidth, true);
+    } else {
+      pixels = axis(axis(pixels, width, height, outWidth, true), outWidth, height, outHeight, false);
+    }
+    int plane = size * size;
+    for (int y = 0; y < outHeight; y++) {
+      for (int x = 0; x < outWidth; x++) {
+        int index = offset + (y + top) * size + x + left;
+        int pixel = pixels[y * outWidth + x];
+        for (int c = 0; c < 3; c++) {
+          target[c * plane + index] = ((pixel >>> ((2 - c) * 8)) & 255) / 255f;
+        }
+      }
+    }
+    return new Frame(outWidth, outHeight, left, top);
+  }
+
+  record Frame(int width, int height, int left, int top) {}
 
   private static int[] axis(int[] source, int width, int height, int target, boolean horizontal) {
     int original = horizontal ? width : height;

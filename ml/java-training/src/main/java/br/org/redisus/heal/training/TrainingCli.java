@@ -19,12 +19,16 @@ public final class TrainingCli {
   }
 
   static int run(String[] args) {
+    if (args.length > 0 && (args[0].equals("infer-image") || args[0].equals("export-model"))) {
+      return ModelArtifactsCli.run(args);
+    }
     if (args.length > 0 && args[0].equals("train-manifest")) {
       return runManifest(args);
     }
     if (args.length == 1 && args[0].equals("--help")) {
       System.out.println("Uso: java -jar heal-java-training.jar --accept-experimental-non-commercial-use ENTRADA.json SAIDA.json");
       System.out.println(ManifestOptions.HELP);
+      ModelArtifactsCli.help();
       return 0;
     }
     if (args.length != 3 || !args[0].equals("--accept-experimental-non-commercial-use")) {

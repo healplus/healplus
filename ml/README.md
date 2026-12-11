@@ -144,9 +144,11 @@ O fluxo e retomavel e nao usa frontend web. Consulte
 ## Inferencia e exportacao
 
 ```bash
-python ml/scripts/infer_single_image.py --image caminho/ferida.jpg --model ml/outputs/co2wounds_v2_unet_v2_final/best_small_unet.pt --allow-non-commercial-research
-python ml/scripts/export_model.py --checkpoint ml/outputs/co2wounds_v2_unet_v2_final/best_small_unet.pt --format torchscript --output ml/models/wound_segmentation.ts --allow-non-commercial-research
+java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar infer-image --image caminho/ferida.jpg --model ml/outputs/co2wounds_v2_unet_v2_final/best_small_unet.pt --allow-non-commercial-research
+java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar export-model --checkpoint ml/outputs/co2wounds_v2_unet_v2_final/best_small_unet.pt --format torchscript --output ml/models/wound_segmentation.ts --allow-non-commercial-research
 ```
+
+Consulte as [opções de inferência e exportação em Java](java-training/README.md#inferir-uma-imagem-e-exportar-um-checkpoint), incluindo ROI e ONNX.
 
 Para usar o checkpoint de pesquisa no analisador headless, configure
 `HEAL_ENABLE_EXPERIMENTAL_WOUND_SEGMENTER=1`, o caminho do checkpoint e

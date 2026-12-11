@@ -107,7 +107,7 @@ final class ImageManifest {
         HexFormat.of().formatHex(fingerprint.digest()), report);
   }
 
-  private static byte[] imageBytes(Path path) throws IOException {
+  static byte[] imageBytes(Path path) throws IOException {
     int limit = 64 * 1024 * 1024;
     if (Files.size(path) > limit) {
       throw new IOException("Imagem acima do limite de tamanho.");
@@ -132,13 +132,17 @@ final class ImageManifest {
         reader.setInput(stream, true, true);
         int width = reader.getWidth(0);
         int height = reader.getHeight(0);
-        if (width < 1 || height < 1 || width > 16_384 || height > 16_384 || (long) width * height > 40_000_000) {
-          throw new IOException("Dimensões de imagem acima do limite.");
-        }
+        checkDimensions(width, height);
         return reader.read(0);
       } finally {
         reader.dispose();
       }
+    }
+  }
+
+  static void checkDimensions(int width, int height) throws IOException {
+    if (width < 1 || height < 1 || width > 16_384 || height > 16_384 || (long) width * height > 40_000_000) {
+      throw new IOException("Dimensões de imagem acima do limite.");
     }
   }
 

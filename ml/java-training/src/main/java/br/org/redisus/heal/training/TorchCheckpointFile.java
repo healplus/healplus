@@ -112,7 +112,7 @@ final class TorchCheckpointFile {
     }
   }
 
-  private static void stored(ZipOutputStream archive, String name, byte[] bytes) throws IOException {
+  static void stored(ZipOutputStream archive, String name, byte[] bytes) throws IOException {
     var checksum = new CRC32();
     checksum.update(bytes);
     var entry = new ZipEntry(name);

@@ -25,6 +25,17 @@ final class TorchPickleWriter {
     out.write('.');
   }
 
+  void writeScriptModule(Map<String, Object> attributes) throws IOException {
+    out.write(0x80);
+    out.write(2);
+    global("__torch__", "SmallUNet");
+    out.write(')');
+    out.write(0x81);
+    value(attributes);
+    out.write('b');
+    out.write('.');
+  }
+
   private void value(Object data) throws IOException {
     switch (data) {
       case null -> out.write('N');
