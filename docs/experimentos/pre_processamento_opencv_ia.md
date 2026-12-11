@@ -14,30 +14,26 @@ Filtros passa-baixa, como mediana e gaussiano, podem reduzir ruídos, mas també
 
 ## 3. Biblioteca utilizada
 
-O experimento usa OpenCV em Python:
-
-```python
-import cv2
-```
-
-Também são usados `numpy` e módulos da biblioteca padrão para manipulação de arquivos e geração de CSV. Quando `matplotlib` está instalado, ele é usado para gerar grades visuais; quando não está disponível, o script usa um fallback com OpenCV puro. O projeto já declara OpenCV em `requirements.txt` e `requirements-ci.txt`.
+O comando Java 21 usa o OpenCV já empacotado no analisador do repositório. O OpenCV gera as variantes
+e a grade comparativa, com as dimensões do layout OpenCV da implementação anterior.
 
 ## 4. Filtros aplicados
 
-As funções ficam em `src/processing/preprocessing_filters.py`.
+Os filtros estão no módulo [`heal-offline-tools`](../../services/interop/heal-offline-tools/README.md).
 
-- Mediana: `cv2.medianBlur()`.
-- Gaussiano: `cv2.GaussianBlur()`.
-- Equalização global em cinza: `cv2.equalizeHist()` após conversão BGR para escala de cinza.
+- Mediana com `Imgproc.medianBlur()`.
+- Gaussiano com `Imgproc.GaussianBlur()`.
+- Equalização global com `Imgproc.equalizeHist()` após conversão BGR para escala de cinza.
 - Equalização global colorida: equalização apenas do canal de luminância no espaço YCrCb.
-- CLAHE colorido: equalização adaptativa no canal L do espaço LAB com `cv2.createCLAHE()`.
+- CLAHE colorido no canal L do espaço LAB com `Imgproc.createCLAHE()`.
 - Combinações: mediana + equalização, gaussiano + equalização, mediana + CLAHE e gaussiano + CLAHE.
 
 Para imagens coloridas, a equalização é aplicada sobre luminância para reduzir distorção artificial das cores da ferida.
 
 ## 5. Metodologia dos testes
 
-O script `scripts/run_preprocessing_experiments.py` recebe uma pasta de imagens, gera variantes processadas e executa o analisador clínico do projeto quando disponível.
+O comando `preprocess-experiment` recebe uma pasta de imagens e gera as variantes processadas.
+Por padrão, também executa o analisador canônico Java e inclui sua versão no CSV.
 
 Para cada imagem, são geradas as versões:
 
@@ -132,16 +128,16 @@ Limitações principais:
 
 ## Como executar
 
-Instalar dependências, se necessário:
+Compile com JDK 21 e Maven a partir da raiz do repositório.
 
 ```powershell
-pip install opencv-python numpy matplotlib
+mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am package
 ```
 
 Executar com uma pasta de imagens:
 
 ```powershell
-python scripts/run_preprocessing_experiments.py `
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar preprocess-experiment `
   --input examples `
   --output outputs/preprocessing_experiments
 ```
@@ -149,7 +145,7 @@ python scripts/run_preprocessing_experiments.py `
 Para uma execução rápida sem IA:
 
 ```powershell
-python scripts/run_preprocessing_experiments.py `
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar preprocess-experiment `
   --input examples `
   --output outputs/preprocessing_experiments `
   --skip-ai
@@ -158,7 +154,7 @@ python scripts/run_preprocessing_experiments.py `
 Para limitar a quantidade de imagens:
 
 ```powershell
-python scripts/run_preprocessing_experiments.py `
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar preprocess-experiment `
   --input dataset/piid/raw `
   --output outputs/preprocessing_experiments `
   --max-images 5

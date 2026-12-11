@@ -1,8 +1,6 @@
 name: ML tooling
 
-# Offline training and dataset tooling (Python). It has no runtime role: it produces the ONNX model
-# that the Java ML worker verifies and loads. Only syntax-level checks run here; the training tests
-# need PyTorch and are run locally with requirements-ml.txt.
+# Offline research in Python and the Java CPU PyTorch experiment.
 on:
   pull_request:
     paths:
@@ -12,6 +10,7 @@ on:
       - 'tests/**'
       - 'retrain.py'
       - 'pyproject.toml'
+      - 'services/interop/pom.xml'
       - '.github/workflows/ci-ml-tooling.yml'
   push:
     branches: [main, develop]
@@ -21,6 +20,8 @@ on:
       - 'scripts/**.py'
       - 'tests/**'
       - 'retrain.py'
+      - 'services/interop/pom.xml'
+      - '.github/workflows/ci-ml-tooling.yml'
 
 permissions:
   contents: read
@@ -39,3 +40,21 @@ jobs:
         run: python -m compileall -q src ml scripts tests retrain.py
       - name: Lint
         run: python -m ruff check src ml scripts tests retrain.py
+
+  java-training:
+    runs-on: ubuntu-latest
+    env:
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+          cache-dependency-path: |
+            ml/java-training/pom.xml
+            services/interop/pom.xml
+      - name: Verify the CPU PyTorch experiment and package the CLI
+        run: mvn -B -ntp -f ml/java-training/pom.xml -Dai.djl.offline=true verify

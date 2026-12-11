@@ -20,6 +20,7 @@ Use o mesmo JAR com os comandos abaixo. Os caminhos relativos são interpretados
 | `create-multiclass-folds` | `--dataset-root DIR --manifest ARQUIVO`, com `--taxonomy JSON`, `--folds 5`, `--seed 42` e `--output-dir DIR` opcionais | Divisão por paciente em JSON e CSV. O CSV conserva as colunas `sample_id,fold` consumidas pelo treino. |
 | `setup-dataset-structure` | `--root DIR` e `--no-test` opcionais | Cria a estrutura YOLO e U-Net em `dataset/` por padrão e preserva arquivos de configuração já existentes. |
 | `prepare-dataset` | `--images DIR --masks DIR --dataset-name NOME --license TEXTO`, com `--split unsplit` e `--output JSONL` opcionais | Cria um manifesto binário local a partir de pares com o mesmo nome-base e bloqueia nomes-base ambíguos. Informe um conjunto já autorizado e desidentificado. |
+| `preprocess-experiment` | `--input DIR`, com `--output DIR`, `--skip-ai` e `--max-images N` opcionais | Gera dez variantes OpenCV, grade comparativa e CSV local. Quando habilitada, a análise usa o analisador Java e identifica sua versão no CSV. |
 
 Os comandos de anotação e divisão aceitam manifestos CSV, JSONL e JSON. Seu padrão de taxonomia é
 `ml/configs/tissue_taxonomy_v0.json`. Os relatórios publicam IDs de amostra derivados por hash e totais.

@@ -7,6 +7,7 @@ Pipeline offline para treino e avaliacao de modelos de feridas cronicas. O front
 - `datasets/`: manifestos e datasets locais nao versionados.
 - `notebooks/`: exploracao e auditoria.
 - `scripts/`: preparação, treino, auditoria multiclasse, exportação e inferência.
+- `java-training/`: [treino experimental da U-Net em Java com PyTorch nativo](java-training/README.md).
 - `models/`: pesos locais nao versionados.
 - `configs/`: configuracoes de treino.
 - `outputs/`: metricas, predicoes e relatorios.
@@ -36,6 +37,9 @@ mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am package
 ```
 
 Consulte as [opções e os formatos de saída](../services/interop/heal-offline-tools/README.md).
+
+O [experimento de pré-processamento](../docs/experimentos/pre_processamento_opencv_ia.md) também
+roda pelo JAR e gera as dez variantes OpenCV, a grade e o CSV de comparação.
 
 Para criar um manifesto binário local de um dataset licenciado e desidentificado:
 
