@@ -165,7 +165,7 @@ final class DatasetImages {
     return value;
   }
 
-  private static void validateSize(int width, int height) throws IOException {
+  static void validateSize(int width, int height) throws IOException {
     if (width <= 0 || height <= 0 || width > MAX_SIDE || height > MAX_SIDE || (long) width * height > MAX_PIXELS) {
       throw new IOException("image_limit");
     }

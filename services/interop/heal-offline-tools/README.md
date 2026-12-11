@@ -20,6 +20,7 @@ Use o mesmo JAR com os comandos abaixo. Os caminhos relativos são interpretados
 | `create-multiclass-folds` | `--dataset-root DIR --manifest ARQUIVO`, com `--taxonomy JSON`, `--folds 5`, `--seed 42` e `--output-dir DIR` opcionais | Divisão por paciente em JSON e CSV. O CSV conserva as colunas `sample_id,fold` consumidas pelo treino. |
 | `setup-dataset-structure` | `--root DIR` e `--no-test` opcionais | Cria a estrutura YOLO e U-Net em `dataset/` por padrão e preserva arquivos de configuração já existentes. |
 | `prepare-dataset` | `--images DIR --masks DIR --dataset-name NOME --license TEXTO`, com `--split unsplit` e `--output JSONL` opcionais | Cria um manifesto binário local a partir de pares com o mesmo nome-base e bloqueia nomes-base ambíguos. Informe um conjunto já autorizado e desidentificado. |
+| `prepare-co2wounds-v2` | `--accept-non-commercial-research-license`, com `--root data/external/co2wounds-v2`, `--output-dir ml/datasets`, `--val-ratio 0.20` e `--seed 42` opcionais | Prepara os manifestos locais de treino, validação e teste sem rótulos. Aceita o split oficial e anotações COCO em polígonos. |
 | `preprocess-experiment` | `--input DIR`, com `--output DIR`, `--skip-ai` e `--max-images N` opcionais | Gera dez variantes OpenCV, grade comparativa e CSV local. Quando habilitada, a análise usa o analisador Java e identifica sua versão no CSV. |
 
 Os comandos de anotação e divisão aceitam manifestos CSV, JSONL e JSON. Seu padrão de taxonomia é
@@ -29,6 +30,11 @@ Máscaras devem usar índices ou canais iguais com valores entre 0 e 255. O índ
 
 O nome-base e os caminhos locais integram o manifesto binário produzido por `prepare-dataset`. Use nomes
 pseudonimizados, mantenha o manifesto em armazenamento autorizado e informe explicitamente os termos de uso.
+
+O `prepare-co2wounds-v2` mantém imagens idênticas em um único split pela união das regiões anotadas nas
+máscaras. Grupos repetidos em treino e validação ficam na validação. O cartão local registra a
+sobreposição exata com o teste sem rótulos. Use `--val-ratio` e `--seed` para controlar a divisão
+quando a entrada usar o layout COCO.
 
 `audit-classification` e `evaluate-segmentation` exibem apenas contagens ou métricas agregadas no terminal.
 Os relatórios completos usam caminhos relativos com separador `/` e devem ficar em armazenamento local
