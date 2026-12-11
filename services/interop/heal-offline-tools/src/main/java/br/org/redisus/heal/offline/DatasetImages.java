@@ -3,15 +3,20 @@ package br.org.redisus.heal.offline;
 import br.org.redisus.heal.wound.OpenCv;
 import java.awt.image.BufferedImage;
 import java.awt.image.IndexColorModel;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Arrays;
 import java.util.Locale;
 import java.util.Set;
 import javax.imageio.ImageIO;
 import javax.imageio.stream.FileImageInputStream;
+import javax.imageio.stream.MemoryCacheImageInputStream;
+import org.opencv.core.Mat;
+import org.opencv.core.MatOfByte;
 import org.opencv.imgcodecs.Imgcodecs;
 
 final class DatasetImages {
@@ -53,6 +58,49 @@ final class DatasetImages {
       return readWebp(path);
     }
     throw new IOException("undecodable_image");
+  }
+
+  static Mat readOpenCvColor(Path path) throws IOException {
+    int byteLimit = 64 * 1024 * 1024;
+    byte[] bytes;
+    try (var source = Files.newInputStream(path)) {
+      bytes = source.readNBytes(byteLimit + 1);
+    }
+    if (bytes.length > byteLimit) {
+      throw new IOException("image_limit");
+    }
+    if (extension(path).equals("webp")) {
+      validateWebpHeader(Arrays.copyOfRange(bytes, 0, Math.min(30, bytes.length)));
+    } else {
+      try (var input = new MemoryCacheImageInputStream(new ByteArrayInputStream(bytes))) {
+        var readers = ImageIO.getImageReaders(input);
+        if (!readers.hasNext()) {
+          throw new IOException("undecodable_image");
+        }
+        var reader = readers.next();
+        try {
+          reader.setInput(input, true, true);
+          validateSize(reader.getWidth(0), reader.getHeight(0));
+        } finally {
+          reader.dispose();
+        }
+      }
+    }
+    var encoded = new MatOfByte(bytes);
+    try {
+      Mat result = Imgcodecs.imdecode(encoded, Imgcodecs.IMREAD_COLOR);
+      try {
+        validateSize(result.cols(), result.rows());
+        return result;
+      } catch (IOException failure) {
+        result.release();
+        throw failure;
+      }
+    } catch (org.opencv.core.CvException failure) {
+      throw new IOException("undecodable_image");
+    } finally {
+      encoded.release();
+    }
   }
 
   private static BufferedImage readWebp(Path path) throws IOException {
@@ -135,7 +183,7 @@ final class DatasetImages {
     return (19595 * red + 38470 * green + 7471 * blue + 32768) >> 16;
   }
 
-  private static String extension(Path path) {
+  static String extension(Path path) {
     String name = path.getFileName().toString();
     int dot = name.lastIndexOf('.');
     return dot > 0 ? name.substring(dot + 1).toLowerCase(Locale.ROOT) : "";

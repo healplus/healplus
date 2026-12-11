@@ -19,6 +19,10 @@ final class Reports {
     replace(destination, temporary -> Files.writeString(temporary, content));
   }
 
+  static void writeBytes(Path destination, byte[] content) throws IOException {
+    replace(destination, temporary -> Files.write(temporary, content));
+  }
+
   private static void replace(Path destination, Writer writer) throws IOException {
     Path target = destination.toAbsolutePath().normalize();
     Files.createDirectories(target.getParent());

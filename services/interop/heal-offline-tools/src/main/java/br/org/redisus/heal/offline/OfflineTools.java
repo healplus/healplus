@@ -33,6 +33,7 @@ public final class OfflineTools {
         setup-dataset-structure [--root DIR] [--no-test]
         prepare-dataset --images DIR --masks DIR --dataset-name NOME --license TEXTO
           [--split NOME] [--output JSONL]
+        preprocess-experiment --input DIR [--output DIR] [--skip-ai] [--max-images N]
       """;
 
   private OfflineTools() {}
@@ -64,6 +65,8 @@ public final class OfflineTools {
         case "setup-dataset-structure" -> setup(Options.parse(args, Set.of("root"), Set.of("no-test")), out);
         case "prepare-dataset" -> prepare(Options.parse(args,
             Set.of("images", "masks", "dataset-name", "license", "split", "output"), Set.of()), out);
+        case "preprocess-experiment" -> preprocess(Options.parse(args,
+            Set.of("input", "output", "max-images"), Set.of("skip-ai")), out);
         default -> throw new ToolException("Comando desconhecido. Consulte --help.");
       };
     } catch (ToolException failure) {
@@ -160,6 +163,17 @@ public final class OfflineTools {
         Path.of(options.value("output", "ml/datasets/manifest.jsonl")), options.required("dataset-name"),
         options.required("license"), options.value("split", "unsplit"));
     Reports.print(out, counts);
+    return 0;
+  }
+
+  private static int preprocess(Options options, PrintStream out) throws IOException {
+    long max = options.integer("max-images", Integer.MAX_VALUE);
+    if (max < 0 || max > Integer.MAX_VALUE) {
+      throw new ToolException("Informe um limite de imagens entre zero e " + Integer.MAX_VALUE + ".");
+    }
+    int processed = PreprocessingExperiment.run(Path.of(options.required("input")),
+        Path.of(options.value("output", "outputs/preprocessing_experiments")), options.has("skip-ai"), (int) max);
+    Reports.print(out, Map.of("processed_images", processed));
     return 0;
   }
 
