@@ -19,8 +19,12 @@ public final class TrainingCli {
   }
 
   static int run(String[] args) {
+    if (args.length > 0 && args[0].equals("train-manifest")) {
+      return runManifest(args);
+    }
     if (args.length == 1 && args[0].equals("--help")) {
       System.out.println("Uso: java -jar heal-java-training.jar --accept-experimental-non-commercial-use ENTRADA.json SAIDA.json");
+      System.out.println(ManifestOptions.HELP);
       return 0;
     }
     if (args.length != 3 || !args[0].equals("--accept-experimental-non-commercial-use")) {
@@ -53,6 +57,24 @@ public final class TrainingCli {
       System.err.println("Falha no PyTorch nativo. Confira a arquitetura e o ambiente de execução.");
       return 1;
     }
+  }
+
+  private static int runManifest(String[] args) {
+    if (args.length == 2 && args[1].equals("--help")) {
+      System.out.println(ManifestOptions.HELP);
+      return 0;
+    }
+    try {
+      ManifestTrainer.run(ManifestOptions.parse(args));
+      return 0;
+    } catch (TrainingFailure failure) {
+      System.err.println(failure.getMessage());
+    } catch (JacksonException | IOException | IllegalArgumentException failure) {
+      System.err.println("Falha ao processar o treino. Confira o manifesto, o checkpoint .pt e as permissões.");
+    } catch (ai.djl.engine.EngineException failure) {
+      System.err.println("Falha no PyTorch nativo. Confira a arquitetura e o ambiente de execução.");
+    }
+    return 1;
   }
 
   private static void write(Path destination, TrainingExperiment.Result report) throws IOException {

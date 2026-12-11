@@ -105,7 +105,7 @@ não estão todos presentes no worktree auditado.
 
 No repositório atual foram confirmados:
 
-- pipeline binário executável em `ml/scripts/train_segmentation.py`;
+- pipeline binário executável no [treino Java por manifestos](../../ml/java-training/README.md);
 - modelo `SmallUNet`, letterbox, treino, checkpoints, retomada, scheduler,
   early stopping e métricas binárias;
 - descoberta de pares, crop por máscara, resize e split agrupado em
