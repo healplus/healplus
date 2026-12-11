@@ -73,6 +73,18 @@ depois de comparar os logits com os do checkpoint em CPU com lotes sintéticos d
 Cada exportação grava o erro absoluto máximo e a proveniência em um JSON ao lado do artefato.
 O fluxo é experimental e assistivo.
 
+## Avaliar um modelo por manifesto
+
+Use o mesmo manifesto JSONL do treino para avaliar um checkpoint em CPU.
+
+    java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar evaluate-model --manifest ml/datasets/co2wounds_v2_val.jsonl --model ml/outputs/co2wounds_v2_unet/best_small_unet.pt --output ml/outputs/segmentation_model_metrics.json --allow-non-commercial-research
+
+O comando reaplica o letterbox e a normalização do treinador, calcula métricas por pixel e grava
+os agregados micro e macro. O relatório inclui Dice, IoU, precisão, recall, F1, taxa de falsos
+positivos, taxa de falsos negativos, average precision e erro esperado de calibração. Caminhos de
+imagens e máscaras não são incluídos no relatório. Os resultados são experimentais e exigem revisão
+profissional.
+
 ## Treinar sobre tensores fixos
 
 O comando de experimentos também aceita lotes já pré-processados.

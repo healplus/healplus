@@ -89,6 +89,34 @@ class ModelArtifactsTest {
     assertArrayEquals(original, Files.readAllBytes(weights));
   }
 
+  @Test
+  void evaluatesASyntheticManifestAndWritesAggregateModelMetrics() throws IOException {
+    Path checkpoint = checkpoint(2f);
+    Path image = directory.resolve("evaluation-image.png");
+    Path mask = directory.resolve("evaluation-mask.png");
+    Path manifest = directory.resolve("evaluation.jsonl");
+    Path output = directory.resolve("evaluation.json");
+    ImageIO.write(new BufferedImage(16, 16, BufferedImage.TYPE_INT_RGB), "png", image.toFile());
+    var positive = new BufferedImage(16, 16, BufferedImage.TYPE_BYTE_GRAY);
+    for (int y = 0; y < 16; y++) {
+      for (int x = 0; x < 16; x++) {
+        positive.getRaster().setSample(x, y, 0, 255);
+      }
+    }
+    ImageIO.write(positive, "png", mask.toFile());
+    Files.writeString(manifest, TrainingCli.JSON.writeValueAsString(Map.of(
+        "image", image.toString(), "mask", mask.toString())) + System.lineSeparator());
+
+    assertEquals(0, TrainingCli.run(new String[] {"evaluate-model", "--manifest", manifest.toString(),
+        "--model", checkpoint.toString(), "--output", output.toString(), "--batch-size", "1",
+        "--allow-non-commercial-research"}));
+    var report = TrainingCli.JSON.readTree(output.toFile());
+    assertEquals(1, report.path("sample_count").asInt());
+    assertEquals(1, report.path("micro").path("dice").asDouble(), 1e-6);
+    assertEquals(1, report.path("macro").path("dice").asDouble(), 1e-6);
+    assertEquals("experimental_not_clinically_validated", report.path("clinical_status").asString());
+  }
+
   private String reason(Path metadata) throws IOException {
     return TrainingCli.JSON.readTree(metadata.toFile()).path("reason").asString();
   }

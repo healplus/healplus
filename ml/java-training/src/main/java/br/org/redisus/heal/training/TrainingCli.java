@@ -22,6 +22,9 @@ public final class TrainingCli {
     if (args.length > 0 && (args[0].equals("infer-image") || args[0].equals("export-model"))) {
       return ModelArtifactsCli.run(args);
     }
+    if (args.length > 0 && args[0].equals("evaluate-model")) {
+      return ModelEvaluationCli.run(args);
+    }
     if (args.length > 0 && args[0].equals("train-manifest")) {
       return runManifest(args);
     }
@@ -29,6 +32,8 @@ public final class TrainingCli {
       System.out.println("Uso: java -jar heal-java-training.jar --accept-experimental-non-commercial-use ENTRADA.json SAIDA.json");
       System.out.println(ManifestOptions.HELP);
       ModelArtifactsCli.help();
+      System.out.println("evaluate-model --manifest JSONL --model CHECKPOINT.pt [--output METRICAS.json]"
+          + " [--batch-size N] [--allow-non-commercial-research]");
       return 0;
     }
     if (args.length != 3 || !args[0].equals("--accept-experimental-non-commercial-use")) {
