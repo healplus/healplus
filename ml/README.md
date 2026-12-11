@@ -54,7 +54,7 @@ Uso permitido neste projeto: pesquisa, TCC, prova de conceito e treinamento expe
 Fluxo esperado depois de baixar o dataset fora do Git:
 
 ```bash
-python ml/scripts/prepare_co2wounds_v2.py --root data/external/co2wounds-v2 --accept-non-commercial-research-license
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar prepare-co2wounds-v2 --root data/external/co2wounds-v2 --accept-non-commercial-research-license
 java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar validate-masks --manifest ml/datasets/co2wounds_v2_train.jsonl
 mvn -B -ntp -f ml/java-training/pom.xml package
 java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar train-manifest --accept-experimental-non-commercial-use --image-size 128 --epochs 8 --scheduler cosine

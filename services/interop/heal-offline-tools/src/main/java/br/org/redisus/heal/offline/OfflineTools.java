@@ -34,6 +34,8 @@ public final class OfflineTools {
         prepare-dataset --images DIR --masks DIR --dataset-name NOME --license TEXTO
           [--split NOME] [--output JSONL]
         preprocess-experiment --input DIR [--output DIR] [--skip-ai] [--max-images N]
+        prepare-co2wounds-v2 [--root DIR] [--output-dir DIR] [--val-ratio N] [--seed N]
+          [--accept-non-commercial-research-license]
       """;
 
   private OfflineTools() {}
@@ -67,6 +69,9 @@ public final class OfflineTools {
             Set.of("images", "masks", "dataset-name", "license", "split", "output"), Set.of()), out);
         case "preprocess-experiment" -> preprocess(Options.parse(args,
             Set.of("input", "output", "max-images"), Set.of("skip-ai")), out);
+        case "prepare-co2wounds-v2" -> prepareCo2Wounds(Options.parse(args,
+            Set.of("root", "output-dir", "val-ratio", "seed"),
+            Set.of("accept-non-commercial-research-license")), out);
         default -> throw new ToolException("Comando desconhecido. Consulte --help.");
       };
     } catch (ToolException failure) {
@@ -174,6 +179,16 @@ public final class OfflineTools {
     int processed = PreprocessingExperiment.run(Path.of(options.required("input")),
         Path.of(options.value("output", "outputs/preprocessing_experiments")), options.has("skip-ai"), (int) max);
     Reports.print(out, Map.of("processed_images", processed));
+    return 0;
+  }
+
+  private static int prepareCo2Wounds(Options options, PrintStream out) throws IOException {
+    var result = Co2WoundsPreparation.prepare(
+        Path.of(options.value("root", "data/external/co2wounds-v2")),
+        Path.of(options.value("output-dir", "ml/datasets")),
+        options.decimal("val-ratio", 0.20), options.value("seed", "42"),
+        options.has("accept-non-commercial-research-license"));
+    Reports.print(out, result.summary());
     return 0;
   }
 
