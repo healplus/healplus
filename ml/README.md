@@ -56,13 +56,15 @@ Fluxo esperado depois de baixar o dataset fora do Git:
 ```bash
 python ml/scripts/prepare_co2wounds_v2.py --root data/external/co2wounds-v2 --accept-non-commercial-research-license
 java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar validate-masks --manifest ml/datasets/co2wounds_v2_train.jsonl
-python ml/scripts/train_segmentation.py --accept-experimental-non-commercial-use --image-size 128 --epochs 8 --scheduler cosine
+mvn -B -ntp -f ml/java-training/pom.xml package
+java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar train-manifest --accept-experimental-non-commercial-use --image-size 128 --epochs 8 --scheduler cosine
 ```
 
 O preparador localiza automaticamente a pasta `split/` do ZIP oficial. Imagens
 identicas com anotacoes separadas sao agrupadas, suas mascaras sao unidas e o
 grupo inteiro permanece em um unico split. O treino e bloqueado se ainda houver
 qualquer hash de imagem repetido entre treino e validacao.
+Consulte o [treino Java por manifestos e a retomada de checkpoints `.pt`](java-training/README.md).
 
 ## Auditoria do classificador
 

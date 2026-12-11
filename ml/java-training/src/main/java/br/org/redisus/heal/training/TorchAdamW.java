@@ -12,12 +12,52 @@ final class TorchAdamW {
   private static final double WEIGHT_DECAY = 0.01;
 
   private final Map<String, Moment> state = new LinkedHashMap<>();
-  private final double learningRate;
+  private double learningRate;
   private int steps;
 
   TorchAdamW(Map<String, NDArray> parameters, double learningRate) {
     this.learningRate = learningRate;
     parameters.forEach((name, parameter) -> state.put(name, new Moment(parameter.zerosLike(), parameter.zerosLike())));
+  }
+
+  void restore(int previousSteps, Map<String, Slot> slots) {
+    if (previousSteps < 1 || !state.keySet().equals(slots.keySet())) {
+      throw new IllegalArgumentException("O estado do AdamW não corresponde ao modelo.");
+    }
+    state.forEach((name, pair) -> {
+      Slot saved = slots.get(name);
+      restoreMoment(pair.first(), saved.first());
+      restoreMoment(pair.second(), saved.second());
+    });
+    steps = previousSteps;
+  }
+
+  private static void restoreMoment(NDArray target, TorchPickle.Tensor saved) {
+    if (!java.util.Arrays.equals(target.getShape().getShape(), saved.shape())) {
+      throw new IllegalArgumentException("Um momento do AdamW tem formato incompatível.");
+    }
+    TrainingExperiment.requireFinite(saved.values());
+    target.set(saved.values());
+  }
+
+  void setLearningRate(double rate) {
+    learningRate = rate;
+  }
+
+  int steps() {
+    return steps;
+  }
+
+  Map<String, Slot> snapshot() {
+    var result = new LinkedHashMap<String, Slot>();
+    state.forEach((name, moment) -> result.put(name, new Slot(tensor(moment.first()), tensor(moment.second()))));
+    return result;
+  }
+
+  static TorchPickle.Tensor tensor(NDArray array) {
+    float[] values = array.toFloatArray();
+    TrainingExperiment.requireFinite(values);
+    return new TorchPickle.Tensor(array.getShape().getShape(), values);
   }
 
   void step(Map<String, NDArray> parameters) {
@@ -42,4 +82,5 @@ final class TorchAdamW {
   }
 
   private record Moment(NDArray first, NDArray second) {}
+  record Slot(TorchPickle.Tensor first, TorchPickle.Tensor second) {}
 }

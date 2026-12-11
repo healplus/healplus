@@ -58,7 +58,7 @@ Thresholds iniciais:
 Fase 1: segmentacao ferida vs fundo.
 
 - Comecar com U-Net com encoder pre-treinado, DeepLabV3+ e SegFormer leve.
-- Para CO2Wounds-V2, usar inicialmente a U-Net leve em PyTorch puro criada em `ml/scripts/train_segmentation.py`, pois ela nao depende de `segmentation_models_pytorch` nem `albumentations`. Em seguida comparar com os benchmarks do repositorio oficial quando o ambiente tiver as dependencias.
+- Para CO2Wounds-V2, começar pela U-Net leve do [treino Java por manifestos](../ml/java-training/README.md). Ela usa o PyTorch nativo em CPU e retoma os checkpoints de estado do treinador anterior. Compare com os benchmarks do repositório oficial quando os dados e pesos autorizados estiverem disponíveis.
 - Treinar com FUSeg/AZH/WoundDB quando a licenca permitir.
 - Treinar com CO2Wounds-V2 somente com aceite explicito de uso academico/nao comercial e com o dataset baixado fora do Git em `data/external/co2wounds-v2` ou layout equivalente.
 - Separar treino, validacao, teste interno e teste externo por paciente/fonte quando possivel.
