@@ -217,7 +217,6 @@ ml/
     multiclass_unet_v0.json
     tissue_taxonomy_v0.json
   scripts/
-    train_multiclass_unet.py
   outputs/
     segmentation_audit/        # gerado localmente, sem imagens clínicas
 src/training/
@@ -346,7 +345,7 @@ Depois da aprovação da taxonomia, da auditoria sem bloqueios e da geração do
 folds, o baseline de um fold poderá ser executado com:
 
 ```powershell
-python ml/scripts/train_multiclass_unet.py `
+java -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar train-multiclass `
   --dataset-root C:\caminho\autorizado `
   --manifest C:\caminho\autorizado\manifest.csv `
   --fold-assignments ml/outputs/multiclass_folds/grouped_fold_assignments.csv `

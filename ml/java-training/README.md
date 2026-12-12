@@ -1,16 +1,55 @@
-# Treino, inferência e exportação da U-Net em Java
+# Treino, inferência e exportação de segmentação em Java
 
 O módulo executa o modelo `small_unet_gn_v2` em CPU com Java 21, DJL e PyTorch 2.7.1 nativo.
 Usa a mesma topologia, a perda média de entropia cruzada binária e Dice e o passo do AdamW do
 treinador Python. O módulo fica fora dos serviços assistenciais.
 
 ```bash
+mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am -DskipTests install
 mvn -B -ntp -f ml/java-training/pom.xml -Dai.djl.offline=true verify
 ```
 
 O Maven empacota as bibliotecas CPU para Windows x86‑64, Linux x86‑64, Linux ARM64 e macOS ARM64.
 Mantenha os dados de entrada e os checkpoints em armazenamento autorizado, fora do Git.
 Use dados sintéticos ou autorizados para pesquisa.
+
+## Treinar segmentação multiclasse e revisar augmentações
+
+O comando `train-multiclass` substitui `ml/scripts/train_multiclass_unet.py`. Executa a
+arquitetura `compact_groupnorm_unet` com quatro estágios, GroupNorm, ReLU e upsampling
+bilinear em CPU. Aceita `cross_entropy_dice`, `focal_dice` e `focal_tversky`, pesos de
+classe calculados somente no treino, AdamW, acumulação de gradientes, clipping e parada
+antecipada. O rótulo 255 é ignorado na perda e nas métricas.
+
+```bash
+java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar train-multiclass --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --fold-assignments FOLDS.csv --validation-fold 0 --taxonomy TAXONOMIA_VALIDADA.json --output-dir SAIDA_LOCAL --image-size 256 --epochs 30 --accept-research-only
+java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar preview-multiclass-augmentations --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --count 20 --output PREVIEW_LOCAL.png --allow-local-clinical-previews
+```
+
+O manifesto usa `id,image,mask,patient_id,lesion_id`; caminhos relativos são resolvidos
+contra `--dataset-root`. `sample_id,fold` deve cobrir exatamente os identificadores
+pseudonimizados produzidos pela auditoria. O treino exige taxonomia validada e bloqueia
+falhas da auditoria, grupos de paciente ou lesão em folds diferentes e duplicatas entre folds.
+A taxonomia padrão continua provisória e bloqueia treino real até revisão clínica.
+Escolha uma pasta de saída separada da raiz do dataset. Saídas existentes exigem
+retomada válida ou outra pasta, para preservar resultados anteriores.
+
+`best_multiclass_unet.pt` e `last_multiclass_unet.pt` guardam os pesos, momentos e passos
+do AdamW, scheduler e histórico. A retomada com `--resume` usa checkpoints deste treinador
+Java e exige os mesmos dados, opções e total de épocas registrados na primeira execução.
+Um treino interrompido mantém o período original do scheduler cosseno.
+Os checkpoints multiclasse históricos do Python ainda não têm os hashes exigidos para
+essa verificação. Os relatórios omitem caminhos e identificadores clínicos brutos.
+O preview exige autorização explícita, colore pixels ignorados e grava entre 20 e 100
+variações locais. Nunca publique previews com dados clínicos no Git.
+
+As transformações OpenCV aplicam a mesma geometria à imagem e à máscara, com nearest-neighbor
+nas máscaras. A sequência aleatória Java difere da NumPy, mesmo com a mesma semente.
+As fixtures sintéticas com pesos e entradas fixos comparam saídas e gradientes do modelo e
+das três perdas com PyTorch 2.7.1. A equivalência de treinos históricos depende dos dados,
+pesos e condições originais. CUDA e precisão mista não foram migradas neste comando.
+O helper Python `src/training/multiclass_baseline.py` permanece para os experimentos que
+ainda o importam; os dois pontos de entrada migrados são executados diretamente em Java.
 
 ## Treinar por manifestos
 

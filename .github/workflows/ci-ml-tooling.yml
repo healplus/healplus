@@ -11,6 +11,8 @@ on:
       - 'retrain.py'
       - 'pyproject.toml'
       - 'services/interop/pom.xml'
+      - 'services/interop/heal-offline-tools/**'
+      - 'services/interop/heal-wound-analyzer/**'
       - '.github/workflows/ci-ml-tooling.yml'
   push:
     branches: [main, develop]
@@ -21,6 +23,8 @@ on:
       - 'tests/**'
       - 'retrain.py'
       - 'services/interop/pom.xml'
+      - 'services/interop/heal-offline-tools/**'
+      - 'services/interop/heal-wound-analyzer/**'
       - '.github/workflows/ci-ml-tooling.yml'
 
 permissions:
@@ -56,5 +60,9 @@ jobs:
           cache-dependency-path: |
             ml/java-training/pom.xml
             services/interop/pom.xml
+            services/interop/heal-offline-tools/pom.xml
+            services/interop/heal-wound-analyzer/pom.xml
       - name: Verify the CPU PyTorch experiment and package the CLI
-        run: mvn -B -ntp -f ml/java-training/pom.xml -Dai.djl.offline=true verify
+        run: |
+          mvn -B -ntp -f services/interop/pom.xml -pl heal-offline-tools -am -DskipTests install
+          mvn -B -ntp -f ml/java-training/pom.xml -Dai.djl.offline=true verify

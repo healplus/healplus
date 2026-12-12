@@ -471,7 +471,7 @@ final class SegmentationMaskReview {
     Reports.writeText(path, csv);
   }
 
-  private static BufferedImage rgb(BufferedImage image) {
+  static BufferedImage rgb(BufferedImage image) {
     if (image.getType() == BufferedImage.TYPE_INT_RGB) {
       return image;
     }
@@ -492,7 +492,7 @@ final class SegmentationMaskReview {
     return output;
   }
 
-  private static BufferedImage orient(BufferedImage image, int orientation) {
+  static BufferedImage orient(BufferedImage image, int orientation) {
     if (orientation == 1) return image;
     int w = image.getWidth(), h = image.getHeight();
     boolean swap = orientation >= 5 && orientation <= 8;
