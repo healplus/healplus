@@ -138,17 +138,17 @@ versão anterior e nunca usar pseudo-rótulo como máscara humana.
 Para revisar localmente uma amostra sem registrar caminhos ou nomes no CSV:
 
 ```powershell
-python ml/scripts/review_segmentation_masks.py `
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar review-segmentation-masks `
   --dataset-root C:\caminho\autorizado `
   --manifest C:\caminho\autorizado\manifest.csv `
   --max-samples 20 `
   --allow-local-clinical-previews
 ```
 
-As teclas são: setas para navegar, `A` para aprovar, `R` para solicitar revisão,
-`I` para invalidar e `Q` para sair. Um mosaico local pode ser criado acrescentando
-`--contact-sheet C:\pasta\autorizada\mosaico.png`; esse arquivo contém dados
-clínicos e não deve ser anexado ao Git.
+Navegue com as setas e use `A` para aprovar, `R` para solicitar revisão,
+`I` para invalidar e `Q` para sair. O comando salva cada decisão e pode retomar a revisão pelo
+mesmo `--review-csv`. Acrescente `--contact-sheet C:\pasta\autorizada\mosaico.png` para gerar
+um mosaico. Mantenha a imagem em armazenamento local autorizado.
 
 ## 9. Critério de conclusão do piloto
 

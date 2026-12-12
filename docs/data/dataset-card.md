@@ -62,7 +62,7 @@ Não usar nome, CPF, prontuário ou outro identificador direto.
 ## Auditoria reproduzível
 
 ```powershell
-python ml/scripts/audit_segmentation_dataset.py `
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar audit-segmentation-dataset `
   --dataset-root C:\caminho\autorizado `
   --manifest C:\caminho\autorizado\manifest.csv `
   --output-dir ml/outputs/segmentation_audit `

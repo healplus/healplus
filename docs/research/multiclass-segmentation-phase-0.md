@@ -208,7 +208,7 @@ resultados de treinamento.
 
 # 8. Estrutura dos arquivos na fase 0
 
-A concordância entre anotadores e a divisão por paciente passaram para os
+A auditoria de datasets, a revisão de máscaras, a concordância entre anotadores e a divisão por paciente passaram para os
 [comandos Java de ferramentas offline](../../services/interop/heal-offline-tools/README.md).
 
 ```text
@@ -217,18 +217,12 @@ ml/
     multiclass_unet_v0.json
     tissue_taxonomy_v0.json
   scripts/
-    audit_segmentation_dataset.py
-    evaluate_annotation_agreement.py
-    create_multiclass_folds.py
-    review_segmentation_masks.py
     train_multiclass_unet.py
   outputs/
     segmentation_audit/        # gerado localmente, sem imagens clínicas
 src/training/
   segmentation_audit.py
-  annotation_agreement.py
   segmentation_review.py
-  segmentation_splits.py
   multiclass_baseline.py
   segmentation_dataset.py
   segmentation_metrics.py
@@ -338,7 +332,7 @@ executados. A Fase 1 somente estará materialmente concluída quando:
 Comando preparado:
 
 ```powershell
-python ml/scripts/audit_segmentation_dataset.py `
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar audit-segmentation-dataset `
   --dataset-root C:\caminho\autorizado `
   --manifest C:\caminho\autorizado\manifest.csv `
   --output-dir ml/outputs/segmentation_audit `

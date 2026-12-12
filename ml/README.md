@@ -86,7 +86,7 @@ necrose/escara e `255` para pixels incertos. Antes de qualquer treino, revise
 execute a auditoria somente leitura:
 
 ```bash
-python ml/scripts/audit_segmentation_dataset.py --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --fail-on-blockers
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar audit-segmentation-dataset --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --fail-on-blockers
 ```
 
 O comando bloqueia a liberacao diante de pares ausentes, arquivos corrompidos,
@@ -98,7 +98,7 @@ Revisao visual local, apos confirmar que o dispositivo e a pasta de saida sao
 autorizados:
 
 ```bash
-python ml/scripts/review_segmentation_masks.py --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --max-samples 20 --allow-local-clinical-previews
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar review-segmentation-masks --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --max-samples 20 --allow-local-clinical-previews
 ```
 
 Depois de tratar os bloqueios da auditoria, gere cinco folds agrupados por
