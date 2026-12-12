@@ -19,7 +19,8 @@ profissional e não representam validação para uso assistencial em produção.
 | API clínica, worker de ML, FHIR | `services/interop` | Java 21, Spring Boot 4, HAPI FHIR, OpenCV |
 | Contratos | `contracts/` | JSON Schema 2020-12 versionado |
 | Ferramentas offline | `services/interop/heal-offline-tools` | Java 21, Maven |
-| Treino de modelos (offline) | `src/`, `ml/`, `tests/` | Python, PyTorch; fora do runtime |
+| [Segmentação e anotação offline](ml/java-training/README.md) | `ml/java-training` | Java 21, OpenCV, DJL e PyTorch nativo em CPU |
+| Outros experimentos e testes de referência | `src/`, `ml/scripts/`, `scripts/`, `tests/` | Python, fora dos serviços clínicos |
 
 ## Executar localmente
 

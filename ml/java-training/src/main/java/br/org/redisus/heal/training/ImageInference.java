@@ -32,20 +32,25 @@ final class ImageInference {
       int height = source.rows();
       var image = new BufferedImage(width, height, BufferedImage.TYPE_3BYTE_BGR);
       source.get(0, 0, ((DataBufferByte) image.getRaster().getDataBuffer()).getData());
-      int size = checkpoint.imageSize();
-      var input = new float[3 * size * size];
-      var frame = TrainingImages.placeImage(image, size, input, 0);
       byte[] roi = roiPath == null ? null : readRoi(roiPath, width, height);
       try (var manager = NDManager.newBaseManager(Device.cpu(), "PyTorch")) {
         var model = checkpoint.build(manager);
-        var logits = model.forward(manager.create(input, new Shape(1, 3, size, size)));
-        var probabilities = Activation.sigmoid(logits).toFloatArray();
-        TrainingExperiment.requireFinite(probabilities);
-        var restored = restore(probabilities, size, frame, width, height);
+        var restored = probabilities(manager, model, checkpoint.imageSize(), image);
         return segment(checkpoint, restored, roi, width, height, extension);
       }
     } finally {
       source.release();
+    }
+  }
+
+  static float[] probabilities(NDManager manager, SmallUnet model, int size, BufferedImage image) {
+    var input = new float[3 * size * size];
+    var frame = TrainingImages.placeImage(image, size, input, 0);
+    try (var step = manager.newSubManager()) {
+      var logits = model.forward(step.create(input, new Shape(1, 3, size, size)));
+      float[] scores = Activation.sigmoid(logits).toFloatArray();
+      TrainingExperiment.requireFinite(scores);
+      return restore(scores, size, frame, image.getWidth(), image.getHeight());
     }
   }
 
@@ -132,6 +137,17 @@ final class ImageInference {
         model.epoch(), model.clinicalStatus(), model.licenseScope(),
         "Resultado experimental assistivo. Não usar como diagnóstico autônomo.");
     return new Result(encode(mask, width, height, extension), metadata);
+  }
+
+  static byte[][] cleanBinary(byte[][] mask) {
+    int height=mask.length,width=mask[0].length;
+    var pixels=new byte[height*width];
+    for(int y=0;y<height;y++) System.arraycopy(mask[y],0,pixels,y*width,width);
+    nu.pattern.OpenCV.loadLocally();
+    clean(pixels,width,height);
+    var result=new byte[height][width];
+    for(int y=0;y<height;y++)for(int x=0;x<width;x++) result[y][x]=(byte)(pixels[y*width+x]==0?0:1);
+    return result;
   }
 
   private static void clean(byte[] mask, int width, int height) {

@@ -52,12 +52,16 @@ public final class MulticlassDatasetAccess {
         sample.lesionToken());
   }
 
+  /** Shared bounded decoder for training, annotation and local review. */
+  public static BufferedImage readRgb(Path path) throws IOException {
+    return SegmentationMaskReview.orient(
+        SegmentationMaskReview.rgb(DatasetImages.read(path)),
+        SegmentationAuditProperties.exifOrientation(path));
+  }
+
   public static Pixels load(Sample sample) throws IOException {
     if (sample.mask() == null) throw new IOException("Máscara ausente.");
-    BufferedImage original =
-        SegmentationMaskReview.orient(
-            SegmentationMaskReview.rgb(DatasetImages.read(sample.image())),
-            SegmentationAuditProperties.exifOrientation(sample.image()));
+    BufferedImage original = readRgb(sample.image());
     IndexedMask indexed = IndexedMask.read(sample.mask());
     if (indexed.width() != original.getWidth() || indexed.height() != original.getHeight())
       throw new IOException("Imagem e máscara precisam ter as mesmas dimensões.");
