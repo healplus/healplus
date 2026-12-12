@@ -19,6 +19,7 @@ public final class TrainingCli {
   }
 
   static int run(String[] args) {
+    if (args.length > 0 && GuidedWorkflow.supports(args[0])) return GuidedWorkflow.run(args);
     if (args.length > 0 && (args[0].equals("infer-image") || args[0].equals("export-model"))) {
       return ModelArtifactsCli.run(args);
     }
@@ -40,6 +41,7 @@ public final class TrainingCli {
               + " ENTRADA.json SAIDA.json");
       System.out.println(ManifestOptions.HELP);
       System.out.println(MulticlassOptions.HELP);
+      System.out.println(GuidedOptions.HELP);
       ModelArtifactsCli.help();
       System.out.println(
           "evaluate-model --manifest JSONL --model CHECKPOINT.pt [--output METRICAS.json]"

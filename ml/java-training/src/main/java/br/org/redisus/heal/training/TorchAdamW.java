@@ -56,6 +56,10 @@ final class TorchAdamW {
     learningRate = rate;
   }
 
+  double learningRate() {
+    return learningRate;
+  }
+
   int steps() {
     return steps;
   }

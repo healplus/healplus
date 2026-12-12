@@ -13,6 +13,13 @@ O Maven empacota as bibliotecas CPU para Windows x86‑64, Linux x86‑64, Linux
 Mantenha os dados de entrada e os checkpoints em armazenamento autorizado, fora do Git.
 Use dados sintéticos ou autorizados para pesquisa.
 
+## Anotar e treinar com revisão humana
+
+O [guia do fluxo semissupervisionado](../../docs/research/guided-semisupervised-wound-workflow.md)
+explica como abrir anotações existentes, combinar bases, treinar professor e aluno
+e reservar imagens para validação. Os cinco comandos rodam neste JAR sem Python.
+Somente o seletor de pasta e a revisão interativa precisam de uma sessão gráfica.
+
 ## Treinar segmentação multiclasse e revisar augmentações
 
 O comando `train-multiclass` substitui `ml/scripts/train_multiclass_unet.py`. Executa a

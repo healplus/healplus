@@ -6,8 +6,8 @@ Pipeline offline para treino e avaliacao de modelos de feridas cronicas. O front
 
 - `datasets/`: manifestos e datasets locais nao versionados.
 - `notebooks/`: exploracao e auditoria.
-- `scripts/`: preparação, treino, auditoria multiclasse, exportação e inferência.
-- `java-training/`: [treino experimental da U-Net em Java com PyTorch nativo](java-training/README.md).
+- `scripts/` contém o experimento independente de transferência com LRASPP em Python.
+- `java-training/` reúne [anotação, treino, avaliação, inferência e exportação em Java](java-training/README.md).
 - `models/`: pesos locais nao versionados.
 - `configs/`: configuracoes de treino.
 - `outputs/`: metricas, predicoes e relatorios.
@@ -119,8 +119,8 @@ java -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar train-mu
 ```
 
 O baseline usa U-Net compacta com GroupNorm, letterbox, augmentations moderadas,
-`ignore_index=255`, pesos calculados apenas no fold de treino, mixed precision
-em CUDA, acumulacao e clipping de gradiente, scheduler, early stopping,
+`ignore_index=255`, pesos calculados apenas no fold de treino, execução em CPU,
+acumulação e clipping de gradiente, scheduler, early stopping,
 checkpoint `best`/`last` e retomada. O teste final nao participa da selecao.
 
 Antes do treino, um profissional deve revisar pelo menos 20 variacoes locais:
@@ -135,7 +135,7 @@ Para contornar 100 feridas, aprovar e avancar automaticamente, treinar o
 professor, revisar pseudo-rotulos e treinar o aluno:
 
 ```powershell
-.\scripts\run_wound_annotation.ps1 -Images "C:\caminho\autorizado\imagens" -Workspace "C:\caminho\local\healplus-anotacoes"
+.\scripts\run_wound_annotation.ps1 -Images "C:\caminho\autorizado\imagens" -Workspace "C:\caminho\local\healplus-anotacoes" -ConfirmAuthorizedData
 ```
 
 O fluxo e retomavel e nao usa frontend web. Consulte

@@ -48,6 +48,10 @@ record SegmentationModel(int channels, int imageSize, double threshold, String v
   }
 
   SmallUnet build(NDManager manager) throws IOException {
+    return build(manager, false);
+  }
+
+  SmallUnet build(NDManager manager, boolean trainable) throws IOException {
     var values = new LinkedHashMap<String, float[]>();
     parameters.forEach((name, tensor) -> values.put(name, tensor.values()));
     var model = new SmallUnet(manager, channels, values);
@@ -55,7 +59,7 @@ record SegmentationModel(int channels, int imageSize, double threshold, String v
       if (!Arrays.equals(entry.getValue().getShape().getShape(), parameters.get(entry.getKey()).shape())) {
         throw TorchPickle.invalid();
       }
-      entry.getValue().setRequiresGradient(false);
+      if (!trainable) entry.getValue().setRequiresGradient(false);
     }
     return model;
   }

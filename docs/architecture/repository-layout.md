@@ -15,7 +15,8 @@ healplus/
 ├── supabase/                    # migrações e testes pgTAP
 ├── scripts/
 │   └── gates/                   # verificações do repositório (Node)
-├── src/, ml/, tests/            # ferramentas offline de treino de ML (Python)
+├── ml/java-training/            # segmentação, anotação e treino offline em Java
+├── ml/scripts/, src/, tests/    # experimentos e referências Python
 ├── heal_plus_redisus/           # experimentos das sprints 1 e 2 (Python)
 └── docs/
 ```
@@ -26,8 +27,13 @@ healplus/
 - Todo o runtime de servidor é Java, em `services/interop`. A antiga API Flask, o domínio em
   `packages/`, o banco SQLite local, o painel legado e os entrypoints Python da raiz foram removidos;
   o histórico do Git os preserva.
-- Python continua apenas como ferramenta offline: treino, preparo de dataset e avaliação de modelos.
-  Esse código não é chamado pelo runtime; ele produz o modelo ONNX que o worker Java verifica e carrega.
+- O preparo de datasets fica em `heal-offline-tools`. O módulo `ml/java-training` reutiliza
+  a leitura de imagens desse módulo e concentra treino, avaliação, inferência e exportação.
+  [A anotação local e o treino guiado](../research/guided-semisupervised-wound-workflow.md)
+  usam o mesmo JAR. Nenhum serviço clínico depende do editor ou do treinador.
+- Python permanece nos experimentos independentes, como LRASPP com MobileNet, nos
+  utilitários de pesquisa e nas referências dos testes. A implantação de um modelo
+  continua separada do treino e exige a verificação do artefato pelo worker.
 - O código de Dermasus, Rede Viva, Twin, Takere, Integration Service e RNDS Dispatcher não pertence a
   este repositório. A integração acontece por contratos versionados, nunca por imports diretos.
 
