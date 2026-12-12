@@ -115,7 +115,7 @@ O primeiro baseline multiclasse fica bloqueado ate a taxonomia ser aprovada e a
 auditoria nao ter bloqueios:
 
 ```bash
-python ml/scripts/train_multiclass_unet.py --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --fold-assignments ml/outputs/multiclass_folds/grouped_fold_assignments.csv --validation-fold 0 --accept-research-only
+java -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar train-multiclass --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --fold-assignments ml/outputs/multiclass_folds/grouped_fold_assignments.csv --validation-fold 0 --accept-research-only
 ```
 
 O baseline usa U-Net compacta com GroupNorm, letterbox, augmentations moderadas,
@@ -126,7 +126,7 @@ checkpoint `best`/`last` e retomada. O teste final nao participa da selecao.
 Antes do treino, um profissional deve revisar pelo menos 20 variacoes locais:
 
 ```bash
-python ml/scripts/preview_multiclass_augmentations.py --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --count 20 --output CAMINHO_LOCAL_AUTORIZADO/augmentations.png --allow-local-clinical-previews
+java -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar preview-multiclass-augmentations --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --count 20 --output CAMINHO_LOCAL_AUTORIZADO/augmentations.png --allow-local-clinical-previews
 ```
 
 ## Anotacao binaria guiada e treino semissupervisionado

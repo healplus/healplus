@@ -19,6 +19,12 @@
   </properties>
   <dependencies>
     <dependency>
+      <groupId>br.org.redisus.heal</groupId>
+      <artifactId>heal-offline-tools</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+      <classifier>library</classifier>
+    </dependency>
+    <dependency>
       <groupId>ai.djl</groupId>
       <artifactId>api</artifactId>
       <version>${djl.version}</version>
