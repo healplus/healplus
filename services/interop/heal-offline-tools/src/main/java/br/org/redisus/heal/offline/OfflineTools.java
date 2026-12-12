@@ -4,9 +4,12 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import tools.jackson.core.JacksonException;
@@ -18,6 +21,8 @@ public final class OfflineTools {
       .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
       .build();
   private static final String DEFAULT_TAXONOMY = "ml/configs/tissue_taxonomy_v0.json";
+  private static final String DEFAULT_MASK_REVIEW = "ml/outputs/mask_review/review_status.csv";
+  private static final String ALLOW_PREVIEWS = "allow-local-clinical-previews";
   private static final String USAGE = """
       Comandos disponíveis:
         fetch-artifact --uri URI --output ARQUIVO --sha256 HASH [--max-bytes N]
@@ -25,6 +30,11 @@ public final class OfflineTools {
           [--fail-on-cross-label-conflict]
         validate-masks [--manifest JSONL] [--min-positive-ratio N] [--max-positive-ratio N]
         evaluate-segmentation --ground-truth DIR --predictions DIR [--output JSON]
+        audit-segmentation-dataset --dataset-root DIR [--image-dir DIR] [--mask-dir DIR]
+          [--manifest ARQUIVO] [--taxonomy JSON] [--output-dir DIR] [--fail-on-blockers]
+        review-segmentation-masks --dataset-root DIR --allow-local-clinical-previews
+          [--image-dir DIR] [--mask-dir DIR] [--manifest ARQUIVO] [--taxonomy JSON]
+          [--contact-sheet PNG] [--review-csv CSV] [--max-samples N] [--alpha N]
         vendor-fhir-schema [--archive ZIP] [--output JSON]
         evaluate-annotation-agreement --dataset-root DIR --manifest ARQUIVO
           [--taxonomy JSON] [--output-dir DIR] [--fail-on-invalid-pairs]
@@ -59,6 +69,12 @@ public final class OfflineTools {
             Set.of("manifest", "min-positive-ratio", "max-positive-ratio"), Set.of()), out);
         case "evaluate-segmentation" -> evaluate(Options.parse(args,
             Set.of("ground-truth", "predictions", "output"), Set.of()), out);
+        case "audit-segmentation-dataset" -> auditSegmentation(Options.parse(args,
+            Set.of("dataset-root", "image-dir", "mask-dir", "manifest", "taxonomy", "output-dir"),
+            Set.of("fail-on-blockers")), out);
+        case "review-segmentation-masks" -> reviewMasks(Options.parse(args,
+            Set.of("dataset-root", "image-dir", "mask-dir", "manifest", "taxonomy",
+                "contact-sheet", "review-csv", "max-samples", "alpha"), Set.of(ALLOW_PREVIEWS)), out);
         case "vendor-fhir-schema" -> vendor(Options.parse(args, Set.of("archive", "output"), Set.of()), out);
         case "evaluate-annotation-agreement" -> agreement(Options.parse(args,
             Set.of("dataset-root", "manifest", "taxonomy", "output-dir"), Set.of("fail-on-invalid-pairs")), out);
@@ -120,6 +136,86 @@ public final class OfflineTools {
     Reports.write(Path.of(options.value("output", "ml/outputs/segmentation_metrics.json")), report);
     Reports.print(out, Map.of("matched", report.matched(), "missing", report.missing(), "micro", report.micro()));
     return 0;
+  }
+
+  private static int auditSegmentation(Options options, PrintStream out) throws IOException {
+    Path taxonomy = Path.of(options.value("taxonomy", DEFAULT_TAXONOMY));
+    Path manifest = options.has("manifest") ? Path.of(options.required("manifest")) : null;
+    Path output = Path.of(options.value("output-dir", "ml/outputs/segmentation_audit"));
+    var discovery = segmentationSamples(options, manifest);
+    protectSegmentationInputs(SegmentationAuditOutputs.paths(output), discovery, options, manifest, taxonomy);
+    var report = SegmentationDatasetAudit.audit(discovery, MaskTaxonomy.load(taxonomy));
+    var files = SegmentationAuditOutputs.write(output, report);
+    var blockers = (List<?>) report.get("release_blockers");
+    Reports.print(out, Map.of("summary", report.get("summary"), "release_blockers", blockers, "outputs", files));
+    return options.has("fail-on-blockers") && !blockers.isEmpty() ? 2 : 0;
+  }
+
+  private static int reviewMasks(Options options, PrintStream out) throws IOException {
+    if (!options.has(ALLOW_PREVIEWS)) {
+      throw new ToolException("Confirme o uso de um dispositivo local autorizado com --" + ALLOW_PREVIEWS + ".");
+    }
+    long count = options.integer("max-samples", 20);
+    double alpha = options.decimal("alpha", 0.45);
+    if (count < 1 || count > Integer.MAX_VALUE || !Double.isFinite(alpha) || alpha < 0 || alpha > 1) {
+      throw new ToolException("--max-samples deve ser positivo e --alpha deve estar entre 0 e 1.");
+    }
+    Path taxonomy = Path.of(options.value("taxonomy", DEFAULT_TAXONOMY));
+    Path manifest = options.has("manifest") ? Path.of(options.required("manifest")) : null;
+    Path sheet = options.has("contact-sheet") ? Path.of(options.required("contact-sheet")) : null;
+    Path decisions = Path.of(options.value("review-csv", DEFAULT_MASK_REVIEW));
+    var discovery = segmentationSamples(options, manifest);
+    protectSegmentationInputs(List.of(sheet == null ? decisions : sheet), discovery, options, manifest, taxonomy);
+    var result = SegmentationMaskReview.review(discovery, MaskTaxonomy.load(taxonomy), (int) count, alpha, sheet, decisions);
+    Reports.print(out, Map.of("prepared", result.prepared(), "invalid", result.invalid()));
+    return 0;
+  }
+
+  private static SegmentationSamples.Discovery segmentationSamples(Options options, Path manifest) throws IOException {
+    return SegmentationSamples.discover(Path.of(options.required("dataset-root")), options.value("image-dir", "images"),
+        options.value("mask-dir", "masks"), manifest);
+  }
+
+  private static void protectSegmentationInputs(List<Path> outputs, SegmentationSamples.Discovery discovery,
+      Options options, Path manifest, Path taxonomy) throws IOException {
+    var inputs = new HashSet<Path>();
+    inputs.add(taxonomy.toAbsolutePath().normalize());
+    if (manifest != null) {
+      inputs.add(manifest.toAbsolutePath().normalize());
+    }
+    var sourceDirectories = new HashSet<Path>();
+    if (manifest == null) {
+      Path root = Path.of(options.required("dataset-root"));
+      for (String source : List.of(options.value("image-dir", "images"), options.value("mask-dir", "masks"))) {
+        Path path = root.resolve(source).toAbsolutePath().normalize();
+        sourceDirectories.add(path);
+        if (Files.isDirectory(path)) {
+          sourceDirectories.add(path.toRealPath());
+        }
+      }
+    }
+    for (var sample : discovery.samples()) {
+      inputs.add(sample.imagePath().toAbsolutePath().normalize());
+      if (sample.maskPath() != null) {
+        inputs.add(sample.maskPath().toAbsolutePath().normalize());
+      }
+    }
+    for (Path output : outputs) {
+      Path target = output.toAbsolutePath().normalize();
+      Path parent = target.getParent();
+      Path physical = parent != null && Files.isDirectory(parent) ? parent.toRealPath().resolve(target.getFileName()) : target;
+      if (inputs.contains(target) || sourceDirectories.stream().anyMatch(path -> physical.startsWith(path)
+          || target.startsWith(path))) {
+        throw new ToolException("Use caminhos diferentes para os dados de entrada e os arquivos de saída.");
+      }
+      if (Files.exists(target)) {
+        for (Path input : inputs) {
+          if (Files.exists(input) && Files.isSameFile(target, input)) {
+            throw new ToolException("Use caminhos diferentes para os dados de entrada e os arquivos de saída.");
+          }
+        }
+      }
+    }
   }
 
   private static int vendor(Options options, PrintStream out) throws IOException {

@@ -61,6 +61,14 @@ final class DatasetImages {
   }
 
   static Mat readOpenCvColor(Path path) throws IOException {
+    return readOpenCv(path, Imgcodecs.IMREAD_COLOR);
+  }
+
+  static Mat readOpenCvUnchanged(Path path) throws IOException {
+    return readOpenCv(path, Imgcodecs.IMREAD_UNCHANGED);
+  }
+
+  private static Mat readOpenCv(Path path, int mode) throws IOException {
     int byteLimit = 64 * 1024 * 1024;
     byte[] bytes;
     try (var source = Files.newInputStream(path)) {
@@ -86,9 +94,10 @@ final class DatasetImages {
         }
       }
     }
+    OpenCv.load();
     var encoded = new MatOfByte(bytes);
     try {
-      Mat result = Imgcodecs.imdecode(encoded, Imgcodecs.IMREAD_COLOR);
+      Mat result = Imgcodecs.imdecode(encoded, mode);
       try {
         validateSize(result.cols(), result.rows());
         return result;
