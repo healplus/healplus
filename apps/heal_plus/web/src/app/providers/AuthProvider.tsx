@@ -80,10 +80,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (!identityChanged) {
         setUser(nextUser);
+        if (!nextUser) setLoadingProfile(false);
         setLoadingAuth(false);
         return;
       }
 
+      // A return to the outgoing account still has to wait for channel cleanup.
+      previousUserId.current = null;
       setUser(null);
       setProfile(null);
       setLoadingProfile(Boolean(nextUser));
@@ -108,14 +111,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
     };
 
-    // Initialise from existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (active) transitionIdentity(session?.user ?? null);
-    });
-
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         if (active) transitionIdentity(session?.user ?? null);
+      }
+    );
+
+    // A live sign-out or account switch takes precedence over a delayed snapshot.
+    void supabase.auth.getSession().then(
+      ({ data: { session }, error }) => {
+        if (active && latestTransition === 0) transitionIdentity(error ? null : session?.user ?? null);
+      },
+      () => {
+        if (active && latestTransition === 0) transitionIdentity(null);
       }
     );
 

@@ -96,6 +96,13 @@ describe('EvaluationForm', () => {
       await user.selectOptions(select, select.options[1]);
     }
 
+    const noPain = screen.getByRole('radio', { name: /0 - Sem dor/i });
+    expect(noPain).not.toBeChecked();
+    await user.click(screen.getByRole('button', { name: /continuar/i }));
+    expect(await screen.findByText(/informe a dor de 0 a 10/i)).toBeVisible();
+    await waitFor(() => expect(noPain).toHaveFocus());
+    await user.keyboard(' ');
+    expect(noPain).toBeChecked();
     await user.click(screen.getByRole('button', { name: /continuar/i }));
     expect(await screen.findByText(/arraste imagens da ferida/i)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /continuar/i }));
@@ -110,6 +117,7 @@ describe('EvaluationForm', () => {
     await user.click(confirmation);
     await user.dblClick(saveButton);
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0][0].painLevel).toBe(0);
     expect(await screen.findByRole('button', { name: /avaliação salva/i })).toBeDisabled();
   });
 });

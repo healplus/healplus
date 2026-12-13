@@ -102,7 +102,7 @@ export function TimersStructuredSection({
   infectionSigns,
   toggleArrayField
 }: TimersStructuredSectionProps) {
-  const painLevel = Number(watch('painLevel') || 0);
+  const painLevel = watch('painLevel');
   const tissueTotal = ['granulation', 'epithelialization', 'slough', 'dryNecrosis'].reduce(
     (sum, key) => sum + (Number(draft[key as keyof TimersDraft]) || 0),
     0
@@ -180,28 +180,35 @@ export function TimersStructuredSection({
         title="I - Infecção e Inflamação"
         description="Escala visual de dor, fatores associados e sinais inflamatórios/infecciosos."
       >
-        <div>
-          <div className="flex items-center justify-between gap-3">
-            <p className="text-sm font-black text-heal-ink dark:text-white">Intensidade da dor</p>
-            <span className="text-sm font-black text-heal-blue">
-              {painLevel} - {painLabels[painLevel]}
+        <fieldset>
+          <legend className="w-full text-sm font-black text-heal-ink dark:text-white">
+            Intensidade da dor (0 a 10)
+            <span className="float-right text-heal-blue">
+              {painLevel == null ? 'Selecione' : `${painLevel} - ${painLabels[painLevel]}`}
             </span>
-          </div>
+          </legend>
           <div className="mt-3 grid grid-cols-11 overflow-hidden rounded-2xl border border-heal-line dark:border-zinc-800">
-            {Array.from({ length: 11 }, (_, index) => (
-              <button
-                key={index}
-                type="button"
-                className={`min-h-11 text-sm font-black transition ${
-                  painLevel === index ? 'bg-heal-blue text-slate-950' : 'bg-white text-heal-muted hover:bg-heal-softBlue dark:bg-zinc-950 dark:hover:bg-blue-950/30'
-                }`}
-                onClick={() => setValue('painLevel', index, { shouldValidate: true })}
-              >
-                {index}
-              </button>
+            {painLabels.map((label, index) => (
+              <label key={index} className="relative cursor-pointer">
+                <input
+                  type="radio"
+                  className="peer sr-only"
+                  name="painLevel"
+                  value={index}
+                  checked={painLevel === index}
+                  aria-label={`${index} - ${label}`}
+                  aria-invalid={Boolean(errors.painLevel)}
+                  aria-describedby={errors.painLevel ? 'pain-error' : undefined}
+                  onChange={() => setValue('painLevel', index, { shouldValidate: true, shouldDirty: true })}
+                />
+                <span className="flex min-h-11 items-center justify-center bg-white text-sm font-black text-heal-muted hover:bg-heal-softBlue peer-checked:bg-heal-blue peer-checked:text-slate-950 peer-focus-visible:ring-2 peer-focus-visible:ring-inset peer-focus-visible:ring-current dark:bg-zinc-950 dark:hover:bg-blue-950/30">
+                  {index}
+                </span>
+              </label>
             ))}
           </div>
-        </div>
+          {errors.painLevel && <p id="pain-error" role="alert" className="mt-2 text-sm text-heal-danger">{errors.painLevel.message}</p>}
+        </fieldset>
         <Textarea className="mt-4" label="Fatores que aliviam ou pioram a dor" value={draft.painFactors} onChange={event => setDraftField('painFactors', event.target.value)} />
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           <CheckGroup title="Sinais de inflamação" options={FORM_OPTIONS.inflammationSigns} selected={infectionSigns} onToggle={value => toggleArrayField('infectionSigns', value)} />

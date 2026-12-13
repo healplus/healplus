@@ -56,6 +56,12 @@ function sessionWith(userId: string) {
   return { user: supabaseUser(userId), access_token: 'token' };
 }
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>(done => { resolve = done; });
+  return { promise, resolve };
+}
+
 describe('AuthProvider', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -85,6 +91,42 @@ describe('AuthProvider', () => {
     channel.on.mockReturnValue(channel);
     channel.subscribe.mockReturnValue(channel);
     supabaseMocks.channel.mockReturnValue(channel);
+  });
+
+  it('ignora a restauração atrasada quando a sessão já foi encerrada', async () => {
+    supabaseState.configured = true;
+    const snapshot = deferred<{ data: { session: ReturnType<typeof sessionWith> } }>();
+    supabaseMocks.auth.getSession.mockReturnValueOnce(snapshot.promise);
+    render(<AuthProvider><AuthProbe /></AuthProvider>);
+    act(() => supabaseState.authListener?.('SIGNED_OUT', null));
+    await act(async () => snapshot.resolve({ data: { session: sessionWith('user-a') } }));
+    expect(screen.getByText('pronto')).toBeInTheDocument();
+    expect(ensureUserProfile).not.toHaveBeenCalled();
+    expect(supabaseMocks.from).not.toHaveBeenCalled();
+  });
+
+  it('descarta a credencial local se a leitura inicial da sessão falhar', async () => {
+    supabaseState.configured = true;
+    sessionStorage.setItem(`${AI_CREDENTIAL_STORAGE_PREFIX}user-a`, 'sintética');
+    supabaseMocks.auth.getSession.mockRejectedValueOnce(new Error('offline'));
+    render(<AuthProvider><AuthProbe /></AuthProvider>);
+    expect(await screen.findByText('pronto')).toBeInTheDocument();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('espera a limpeza mesmo ao voltar à conta inicial durante uma troca', async () => {
+    supabaseState.configured = true;
+    supabaseMocks.auth.getSession.mockResolvedValueOnce({ data: { session: sessionWith('user-a') } });
+    render(<AuthProvider><AuthProbe /></AuthProvider>);
+    expect(await screen.findByText('user-a')).toBeInTheDocument();
+    const cleanup = deferred<never[]>();
+    supabaseMocks.removeAllChannels.mockReturnValueOnce(cleanup.promise);
+    act(() => supabaseState.authListener?.('SIGNED_IN', sessionWith('user-b')));
+    act(() => supabaseState.authListener?.('SIGNED_IN', sessionWith('user-a')));
+    expect(screen.getByText('carregando')).toBeInTheDocument();
+    await act(async () => cleanup.resolve([]));
+    expect(await screen.findByText('user-a')).toBeInTheDocument();
+    expect(ensureUserProfile).not.toHaveBeenCalledWith('user-b');
   });
 
   it('libera as rotas públicas sem iniciar o listener remoto quando não configurado', async () => {

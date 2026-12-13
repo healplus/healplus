@@ -29,13 +29,12 @@ interface EvaluationFormProps {
 
 const steps = ['Paciente', 'Clínica', 'Imagem e ROI', 'Revisão'];
 
-const defaultValues: EvaluationFormValues = {
+const defaultValues: Omit<EvaluationFormValues, 'painLevel'> = {
   patientId: '',
   patientName: '',
   date: todayISO(),
   woundLocation: '',
   woundEtiology: '',
-  painLevel: 0,
   exudateAmount: '',
   exudateType: '',
   borderCharacteristics: '',
@@ -221,7 +220,7 @@ export function EvaluationForm({ patients, defaultPatientId, onCancel, onSubmit 
     setValue(
       'timers.infection',
       [
-        `Dor: ${painLevel}/10`,
+        painLevel != null && `Dor: ${painLevel}/10`,
         infectionSigns.length ? `Sinais marcados: ${infectionSigns.join(', ')}` : 'Sem sinais marcados',
         timersDraft.painFactors && `Fatores da dor: ${timersDraft.painFactors}`,
         timersDraft.cultureDone && `Cultura: ${timersDraft.cultureResult || 'realizada'}`
@@ -317,8 +316,8 @@ export function EvaluationForm({ patients, defaultPatientId, onCancel, onSubmit 
 
   const nextStep = async () => {
     const fieldsByStep: Array<Array<keyof EvaluationFormValues>> = [
-      ['patientId', 'date', 'painLevel'],
-      ['woundLocation', 'woundEtiology', 'exudateAmount', 'exudateType', 'borderCharacteristics', 'periwoundSkin'],
+      ['patientId', 'date'],
+      ['woundLocation', 'woundEtiology', 'painLevel', 'exudateAmount', 'exudateType', 'borderCharacteristics', 'periwoundSkin'],
       [],
       []
     ];
