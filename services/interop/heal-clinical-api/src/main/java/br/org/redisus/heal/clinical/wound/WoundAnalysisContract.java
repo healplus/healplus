@@ -34,6 +34,8 @@ final class WoundAnalysisContract {
           "Input Inválido — A imagem fornecida não apresenta características compatíveis com ferida cutânea humana.";
       case ClinicalWoundAnalyzer.REJECT_NO_ROI ->
           "Não foi possível delimitar a região automaticamente. Marque a região manualmente ou refaça a foto.";
+      case ClinicalWoundAnalyzer.REJECT_UNCLASSIFIED ->
+          "Não foi possível classificar os tecidos. Revise a região marcada e a qualidade da foto.";
       case ClinicalWoundAnalyzer.REJECT_EMPTY_AREA -> "A região marcada ficou vazia. Revise a delimitação.";
       default -> "Input Inválido — imagem vazia ou malformada.";
     };

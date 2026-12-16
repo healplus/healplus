@@ -146,6 +146,7 @@ public final class ClinicalWoundAnalyzer {
   public static final String REJECT_NOT_WOUND = "not_a_wound_image";
   public static final String REJECT_NO_ROI = "automatic_roi_unavailable";
   public static final String REJECT_EMPTY_AREA = "empty_wound_area";
+  public static final String REJECT_UNCLASSIFIED = "no_classified_tissue";
 
   public ClinicalWoundAnalyzer() {
     OpenCv.load();
@@ -176,12 +177,7 @@ public final class ClinicalWoundAnalyzer {
       }
       List<TissueShare> tissues = shares(s);
       double[] pcts = s.segmentation.percentages();
-      Tissue dominant = Tissue.NECROSIS;
-      for (Tissue t : Tissue.values()) {
-        if (pcts[t.ordinal()] > pcts[dominant.ordinal()]) {
-          dominant = t;
-        }
-      }
+      Tissue dominant = s.dominantTissue;
       Border border = ClinicalSummary.borders(s.enhanced, s.woundMask);
       Map<String, Object> segmentation = new LinkedHashMap<>();
       segmentation.put("available", false);
@@ -224,6 +220,7 @@ public final class ClinicalWoundAnalyzer {
     long woundArea;
     WoundMasks.Zones zones;
     TissueSegmenter.Segmentation segmentation;
+    Tissue dominantTissue;
     Map<String, Object> roi;
     List<Map<String, Object>> rois = List.of();
     private final List<Mat> owned = new ArrayList<>();
@@ -346,6 +343,18 @@ public final class ClinicalWoundAnalyzer {
       return s;
     }
     s.segmentation = TissueSegmenter.segment(image, wound, s.zones, s.manualRoi);
+    // A geometric region is not evidence of any tissue. Never let the first enum win a 0% tie.
+    double best = 0.0;
+    for (Tissue t : Tissue.values()) {
+      double share = s.segmentation.percentages()[t.ordinal()];
+      if (share > best) {
+        best = share;
+        s.dominantTissue = t;
+      }
+    }
+    if (s.dominantTissue == null) {
+      s.rejection = REJECT_UNCLASSIFIED;
+    }
     return s;
   }
 

@@ -51,6 +51,23 @@ class ClinicalWoundAnalyzerTest {
   }
 
   @Test
+  void anEmptyManualMaskDoesNotSilentlyReenableAutomaticDetection() throws IOException {
+    Mat image = fixture("mixed_light_skin");
+    Mat empty = Mat.zeros(image.rows(), image.cols(), CvType.CV_8UC1);
+    try {
+      ManualRoi manual = new ManualRoi(java.util.List.of(empty), java.util.List.of(), java.util.Map.of());
+      var result = analyzer.analyzeDetailed(image, manual);
+      assertThat(result.valid()).isFalse();
+      assertThat(result.rejection()).isEqualTo(ClinicalWoundAnalyzer.REJECT_EMPTY_AREA);
+      assertThat(result.primaryTissue()).isNull();
+      assertThat(result.detectionJpeg()).isNull();
+    } finally {
+      empty.release();
+      image.release();
+    }
+  }
+
+  @Test
   void rejectsImagesWithoutWoundFeatures() {
     ClinicalWoundAnalyzer.Report report = analyzer.analyze(new Mat(240, 320, CvType.CV_8UC3, new Scalar(128, 128, 128)));
     assertThat(report.valid()).isFalse();
