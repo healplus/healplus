@@ -68,6 +68,34 @@ class ModelArtifactsTest {
   }
 
   @Test
+  void closingCannotFillExclusionsInTheRequestedRegion() throws IOException {
+    Path image = directory.resolve("input.png");
+    Path roi = directory.resolve("roi.png");
+    Path mask = directory.resolve("mask.png");
+    ImageIO.write(new BufferedImage(24, 24, BufferedImage.TYPE_INT_RGB), "png", image.toFile());
+    var region = new BufferedImage(24, 24, BufferedImage.TYPE_BYTE_GRAY);
+    for (int y = 4; y < 20; y++) {
+      for (int x = 4; x < 20; x++) {
+        if (x != 12 || y != 12) {
+          region.getRaster().setSample(x, y, 0, 255);
+        }
+      }
+    }
+    ImageIO.write(region, "png", roi.toFile());
+
+    assertEquals(0, infer(checkpoint(2f), image, roi, mask, true));
+    var pixels = ImageIO.read(mask.toFile()).getRaster();
+    for (int y = 0; y < 24; y++) {
+      for (int x = 0; x < 24; x++) {
+        assertEquals(region.getRaster().getSample(x, y, 0), pixels.getSample(x, y, 0));
+      }
+    }
+    var metadata = TrainingCli.JSON.readTree(directory.resolve("mask.json").toFile());
+    assertEquals(1.0, metadata.path("coverage_ratio").asDouble(), 1e-6);
+    assertEquals("predicted_wound_too_large", metadata.path("reason").asString());
+  }
+
+  @Test
   void exportsAndLoadsBothRuntimeFormatsAndProtectsTheInputs() throws IOException {
     Path weights = checkpoint(null);
     byte[] original = Files.readAllBytes(weights);

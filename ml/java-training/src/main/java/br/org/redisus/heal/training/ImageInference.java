@@ -120,7 +120,7 @@ final class ImageInference {
       }
       mask[i] = probabilities[i] >= threshold ? (byte) 255 : 0;
     }
-    clean(mask, width, height);
+    clean(mask, width, height, roi);
     int foreground = 0;
     double confidence = 0;
     for (int i = 0; i < mask.length; i++) {
@@ -144,13 +144,13 @@ final class ImageInference {
     var pixels=new byte[height*width];
     for(int y=0;y<height;y++) System.arraycopy(mask[y],0,pixels,y*width,width);
     nu.pattern.OpenCV.loadLocally();
-    clean(pixels,width,height);
+    clean(pixels, width, height, null);
     var result=new byte[height][width];
     for(int y=0;y<height;y++)for(int x=0;x<width;x++) result[y][x]=(byte)(pixels[y*width+x]==0?0:1);
     return result;
   }
 
-  private static void clean(byte[] mask, int width, int height) {
+  private static void clean(byte[] mask, int width, int height, byte[] roi) {
     var binary = new Mat(height, width, CvType.CV_8UC1);
     var kernel = Mat.ones(3, 3, CvType.CV_8UC1);
     var labels = new Mat();
@@ -160,6 +160,17 @@ final class ImageInference {
       binary.put(0, 0, mask);
       Imgproc.morphologyEx(binary, binary, Imgproc.MORPH_OPEN, kernel);
       Imgproc.morphologyEx(binary, binary, Imgproc.MORPH_CLOSE, kernel, new Point(-1, -1), 2);
+      // Closing may fill holes or bridge excluded pixels. Constrain the mask before measuring
+      // components so that an excluded strip cannot join two otherwise undersized regions.
+      if (roi != null) {
+        binary.get(0, 0, mask);
+        for (int i = 0; i < mask.length; i++) {
+          if (roi[i] == 0) {
+            mask[i] = 0;
+          }
+        }
+        binary.put(0, 0, mask);
+      }
       int components = Imgproc.connectedComponentsWithStats(binary, labels, stats, centroids, 8, CvType.CV_32S);
       int minArea = Math.max(16, (int) Math.rint(mask.length * 0.0005));
       var keep = new boolean[components];
