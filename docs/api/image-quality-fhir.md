@@ -1,4 +1,10 @@
-# API de qualidade técnica de imagens — FHIR R4
+# API de qualidade técnica de imagens — FHIR R4 (legado)
+
+> **Referência histórica.** A operação independente `POST /api/v1/fhir/$validate-image`
+> e seus descritores existiam na API Flask. O monorepo Java não publica essas
+> três rotas. No fluxo atual, a triagem técnica acontece no worker após
+> [recepção assíncrona no gateway](fhir-image-intake.md); não é um serviço
+> independente nem um substituto com o mesmo contrato HTTP.
 
 Esta API implementa uma operação **experimental** para triagem técnica de fotografias,
 com processamento determinístico em CPU. Não usa IA generativa, não corrige pixels e
@@ -8,7 +14,7 @@ foi realizada**. `accepted` não significa imagem clinicamente adequada.
 
 ## Execução e autenticação
 
-Na `main`, a aplicação oficial está em `apps/api`:
+Na revisão legada, a aplicação Flask era executada a partir do módulo `apps.api.app`:
 
 ```powershell
 python -m pip install -r requirements-ci.txt
@@ -184,5 +190,4 @@ Referências: [operações FHIR R4](https://hl7.org/fhir/R4/operations.html),
 
 Para receber Media/Bundle/Task, completar dados do paciente, armazenar imagens
 e enfileirar análise no Heal+, consulte [Recepção FHIR e fila de análise](fhir-image-intake.md).
-Esse fluxo está na API FastAPI; a operação de qualidade documentada acima
-continua disponível com seu contrato existente.
+A seção histórica desse guia descreve o FastAPI; a seção inicial descreve o gateway Java atual.
