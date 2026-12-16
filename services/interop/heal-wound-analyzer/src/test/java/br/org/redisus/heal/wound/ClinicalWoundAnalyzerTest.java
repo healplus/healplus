@@ -36,6 +36,21 @@ class ClinicalWoundAnalyzerTest {
   }
 
   @Test
+  void aCloseUpWithNoDetectedBoundaryIsNotAFullFrameWound() throws IOException {
+    Mat input = fixture("full_frame_close_up");
+    try {
+      ClinicalWoundAnalyzer.Report report = analyzer.analyze(input);
+      assertThat(report.valid()).isFalse();
+      assertThat(report.rejection()).isEqualTo("automatic_roi_unavailable");
+      assertThat(report.woundAreaPixels()).isZero();
+      assertThat(report.tissues()).isEmpty();
+      assertThat(report.segmentationPng()).isNull();
+    } finally {
+      input.release();
+    }
+  }
+
+  @Test
   void rejectsImagesWithoutWoundFeatures() {
     ClinicalWoundAnalyzer.Report report = analyzer.analyze(new Mat(240, 320, CvType.CV_8UC3, new Scalar(128, 128, 128)));
     assertThat(report.valid()).isFalse();

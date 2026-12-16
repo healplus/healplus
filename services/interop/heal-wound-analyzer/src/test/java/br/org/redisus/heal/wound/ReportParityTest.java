@@ -67,6 +67,16 @@ class ReportParityTest {
 
     ClinicalWoundAnalyzer.Analysis a = new ClinicalWoundAnalyzer().analyzeDetailed(image, manual);
 
+    // The legacy analyzer labelled the entire frame when it found no candidates.
+    if (name.equals("full_frame_close_up")) {
+      assertThat(a.valid()).isFalse();
+      assertThat(a.rejection()).isEqualTo(ClinicalWoundAnalyzer.REJECT_NO_ROI);
+      assertThat(a.roi()).isNull();
+      assertThat(a.primaryTissue()).isNull();
+      assertThat(a.tissues()).isEmpty();
+      assertThat(a.detectionJpeg()).isNull();
+      return;
+    }
     assertThat(a.valid()).as(name + " valid").isEqualTo(expected.get("valid").asBoolean());
     if (!a.valid()) {
       return;

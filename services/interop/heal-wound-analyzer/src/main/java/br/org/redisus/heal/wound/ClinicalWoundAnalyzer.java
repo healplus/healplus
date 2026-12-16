@@ -28,7 +28,7 @@ import org.opencv.imgproc.Imgproc;
 public final class ClinicalWoundAnalyzer {
 
   /** Version recorded in the provenance of every result. */
-  public static final String VERSION = "heal-canonical-analyzer-java/1.0.0";
+  public static final String VERSION = "heal-canonical-analyzer-java/1.1.0";
 
   static final int MAX_EDGE = 1024;
 
@@ -144,6 +144,7 @@ public final class ClinicalWoundAnalyzer {
   /** Stable rejection codes, safe to store and log (they carry no image content). */
   public static final String REJECT_INPUT = "invalid_input";
   public static final String REJECT_NOT_WOUND = "not_a_wound_image";
+  public static final String REJECT_NO_ROI = "automatic_roi_unavailable";
   public static final String REJECT_EMPTY_AREA = "empty_wound_area";
 
   public ClinicalWoundAnalyzer() {
@@ -268,6 +269,10 @@ public final class ClinicalWoundAnalyzer {
       return s;
     }
     List<Mat> masks = ManualRoi.normalizeAll(manual.masks(), image.rows(), image.cols());
+    if (masks.size() != manual.masks().size()) {
+      s.rejection = REJECT_EMPTY_AREA;
+      return s;
+    }
     Mat combined = ManualRoi.combine(masks);
     // A manual region is judged on its own: what lies outside it is blurred and darkened first.
     Mat validation = combined == null ? image : ManualRoi.focus(image, combined);
@@ -283,6 +288,10 @@ public final class ClinicalWoundAnalyzer {
       Imgproc.resize(image, resized, new Size((int) (w * scale), (int) (h * scale)), 0, 0, Imgproc.INTER_LINEAR);
       image = resized;
       masks = ManualRoi.normalizeAll(masks, image.rows(), image.cols());
+      if (masks.size() != manual.masks().size()) {
+        s.rejection = REJECT_EMPTY_AREA;
+        return s;
+      }
       combined = ManualRoi.combine(masks);
     }
     s.analysisImage = image;
@@ -307,6 +316,12 @@ public final class ClinicalWoundAnalyzer {
       // so the automatic background clean-up does not run.
     } else {
       s.detections = WoundDetector.detect(image);
+      // A plausible colour distribution alone does not delimit a lesion. Never use the
+      // whole frame as a substitute for a missing boundary.
+      if (s.detections.isEmpty()) {
+        s.rejection = REJECT_NO_ROI;
+        return s;
+      }
       List<ManualRoi.Box> boxes = new ArrayList<>();
       int index = 1;
       for (WoundDetector.Detection d : s.detections) {
@@ -413,10 +428,10 @@ public final class ClinicalWoundAnalyzer {
     Scalar colour = manual ? new Scalar(16, 185, 129) : new Scalar(0, 255, 0);
     Imgproc.drawContours(overlay, Cv.externalContours(wound), -1, colour, 2);
     for (ManualRoi.Box box : boxes) {
-      String label = manual && boxes.size() > 1 ? "ROI " + box.roiIndex() : manual ? "ROI manual" : "Ferida";
+      // Detector scores are not calibrated probabilities and must not be shown as such.
+      String label = manual && boxes.size() > 1 ? "ROI " + box.roiIndex() : manual ? "ROI manual" : "ROI auto";
       Imgproc.rectangle(overlay, new Point(box.x1(), box.y1()), new Point(box.x2(), box.y2()), colour, 2);
-      String percent = new BigDecimal(box.confidence() * 100).setScale(0, RoundingMode.HALF_EVEN).toPlainString();
-      Imgproc.putText(overlay, label + " " + percent + "%", new Point(box.x1(), Math.max(18, box.y1() - 6)),
+      Imgproc.putText(overlay, label, new Point(box.x1(), Math.max(18, box.y1() - 6)),
           Imgproc.FONT_HERSHEY_SIMPLEX, 0.45, colour, 1);
     }
     return overlay;

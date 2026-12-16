@@ -417,6 +417,38 @@ class WoundAnalysisApiTest {
   }
 
   @Test
+  void aMissingAutomaticRegionRequiresReviewInsteadOfSegmentingTheWholeImage() throws Exception {
+    // The colours pass the preliminary filter but no component can reach 1,200 pixels.
+    Mat input = new Mat(32, 32, CvType.CV_8UC3, new Scalar(120, 150, 200));
+    Imgproc.rectangle(input, new Point(16, 0), new Point(31, 31), new Scalar(45, 50, 160), -1);
+    byte[] image = encode(input, ".png");
+    input.release();
+
+    MockHttpServletResponse response = send(upload(image, "image/png", "synthetic.png"));
+    JsonNode result = body(response);
+    assertThat(response.getStatus()).isEqualTo(201);
+    assertThat(result.get("is_valid_wound").asBoolean()).isFalse();
+    assertThat(result.get("api_version").asString()).isEqualTo("1.1.0");
+    assertThat(result.get("rejection_reason").asString()).contains("delimitar", "manualmente");
+    assertThat(result.at("/inference/tissue_percentages").size()).isZero();
+    assertThat(result.get("wound_area_px").asLong()).isZero();
+    assertThat(result.get("tissues").size()).isZero();
+    assertThat(result.get("primary_tissue").asString()).isEmpty();
+    assertThat(result.has("roi")).isFalse();
+    assertThat(result.has("wound_segmentation")).isFalse();
+    assertThat(result.at("/interpretation/requires_expert_review").asBoolean()).isTrue();
+    for (String visual : List.of("detection", "segmentation", "combined")) {
+      assertThat(result.at("/visuals/" + visual).isNull()).isTrue();
+    }
+
+    JsonNode manual = body(send(withField(upload(image, "image/png", "synthetic.png"),
+        "roi_payload", roi(32, 32, true))));
+    assertThat(manual.get("is_valid_wound").asBoolean()).isTrue();
+    assertThat(manual.at("/roi/source").asString()).isEqualTo("manual");
+    assertThat(manual.get("wound_area_px").asLong()).isBetween(1L, 1023L);
+  }
+
+  @Test
   void aPictureWithoutWoundFeaturesIsRejectedInTheResultNotAsAnError() throws Exception {
     byte[] flat = encode(new Mat(240, 320, CvType.CV_8UC3, new Scalar(128, 128, 128)), ".jpg");
     JsonNode result = body(send(upload(flat, "image/jpeg", "a.jpg")));
