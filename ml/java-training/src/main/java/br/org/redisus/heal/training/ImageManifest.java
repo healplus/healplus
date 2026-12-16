@@ -20,6 +20,10 @@ final class ImageManifest {
   private ImageManifest() {}
 
   static Dataset read(Path source, double min, double max) throws IOException {
+    return read(source, min, max, null);
+  }
+
+  static Dataset read(Path source, double min, double max, DatasetProvenance.Collector provenance) throws IOException {
     if (!Files.isRegularFile(source) || Files.size(source) > 32L * 1024 * 1024) {
       throw new IOException("Informe um manifesto JSONL local de até 32 MiB.");
     }
@@ -47,6 +51,9 @@ final class ImageManifest {
             || row.path("image").asString().isBlank() || row.path("mask").asString().isBlank()) {
           invalid++;
           continue;
+        }
+        if (provenance != null) {
+          provenance.add(row);
         }
         Path image = Path.of(row.path("image").asString());
         Path mask = Path.of(row.path("mask").asString());

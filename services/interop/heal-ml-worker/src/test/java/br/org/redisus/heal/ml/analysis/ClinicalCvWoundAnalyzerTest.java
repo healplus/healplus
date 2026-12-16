@@ -76,6 +76,19 @@ class ClinicalCvWoundAnalyzerTest {
   }
 
   @Test
+  void missingAutomaticBoundaryRejectsTheTaskInsteadOfReportingTheEntireFrame() {
+    Mat input = new Mat(32, 32, CvType.CV_8UC3, new Scalar(120, 150, 200));
+    Imgproc.rectangle(input, new Point(16, 0), new Point(31, 31), new Scalar(45, 50, 160), -1);
+    SourceImage image = jpeg(input, "image/jpeg");
+    input.release();
+    assertThatThrownBy(() -> analyzer.analyze(image))
+        .isInstanceOfSatisfying(TaskFailure.class, f -> {
+          assertThat(f.rejected()).isTrue();
+          assertThat(f.reason()).isEqualTo(ClinicalWoundAnalyzer.REJECT_NO_ROI);
+        });
+  }
+
+  @Test
   void imageWithoutWoundFeaturesRejectsTheTask() {
     SourceImage flat = jpeg(new Mat(240, 320, CvType.CV_8UC3, new Scalar(128, 128, 128)), "image/jpeg");
 

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import woundAnalysisExample from '../../../../../../contracts/clinical/examples/wound-analysis-result.example.json' with { type: 'json' };
 
 const PASSWORD = 'Synthetic-password-2026!';
 
@@ -320,4 +321,38 @@ test('falha do provedor preserva a mensagem e não ecoa segredo ou dado clínico
   await expect(page.getByText('synthetic-provider-key')).toHaveCount(0);
   const pageText = await page.locator('body').innerText();
   expect(pageText).not.toContain('internal prompt');
+});
+
+test('detecção automática no celular sem marcação oferece recuperação manual quando a API se abstém', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const user = await ensureSyntheticUser('e2e-auto-roi@healplus.invalid');
+  await stubSupabase(page, user);
+  let uploaded = false;
+  await page.route('**/api/clinical/wound-analyses/capabilities', route =>
+    route.fulfill({ json: { api_version: '1.1.0' } })
+  );
+  await page.route('**/api/clinical/wound-analyses', async route => {
+    const requested = route.request();
+    expect(requested.method()).toBe('POST');
+    expect(requested.postData()).toContain('name="image"');
+    expect(requested.postData()).not.toContain('name="roi_payload"');
+    uploaded = true;
+    await route.fulfill({ status: 201, json: {
+      ...woundAnalysisExample, api_version: '1.1.0', roi: null, is_valid_wound: false, rejection_reason: 'Sem candidato.',
+      tissues: [], visuals: { detection: null, segmentation: null, combined: null, attention: null }
+    } });
+  });
+  await login(page, user);
+  await page.goto('/analyzer');
+  await page.locator('input[type=file]').first().setInputFiles(
+    '../../../services/interop/heal-wound-analyzer/src/test/resources/analyzer-parity/flat_gray_rejected.png'
+  );
+  await page.getByRole('button', { name: 'Detectar automaticamente' }).click();
+
+  await expect(page.getByText('Não foi possível delimitar uma região com segurança.', { exact: false }).first()).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Contorno sugerido sobre a foto' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Marcar região manualmente' })).toBeVisible();
+  expect(uploaded).toBe(true);
+  await page.getByRole('button', { name: 'Marcar região manualmente' }).click();
+  await expect(page.getByRole('heading', { name: 'Imagem e regiões marcadas' })).toBeVisible();
 });

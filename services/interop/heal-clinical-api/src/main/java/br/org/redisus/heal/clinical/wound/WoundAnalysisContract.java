@@ -18,7 +18,7 @@ import java.util.Map;
  */
 final class WoundAnalysisContract {
 
-  static final String API_VERSION = "1.0.0";
+  static final String API_VERSION = "1.1.0";
   static final String CONTRACT_VERSION = "2026-04-07";
   static final String RESOURCE_TYPE = "wound_analysis";
   static final String ENGINE = "heal-clinical-wound-analyzer";
@@ -32,7 +32,11 @@ final class WoundAnalysisContract {
     return switch (code == null ? "" : code) {
       case ClinicalWoundAnalyzer.REJECT_NOT_WOUND ->
           "Input Inválido — A imagem fornecida não apresenta características compatíveis com ferida cutânea humana.";
-      case ClinicalWoundAnalyzer.REJECT_EMPTY_AREA -> "A delimitacao da ferida nao gerou uma area valida para analise.";
+      case ClinicalWoundAnalyzer.REJECT_NO_ROI ->
+          "Não foi possível delimitar a região automaticamente. Marque a região manualmente ou refaça a foto.";
+      case ClinicalWoundAnalyzer.REJECT_UNCLASSIFIED ->
+          "Não foi possível classificar os tecidos. Revise a região marcada e a qualidade da foto.";
+      case ClinicalWoundAnalyzer.REJECT_EMPTY_AREA -> "A região marcada ficou vazia. Revise a delimitação.";
       default -> "Input Inválido — imagem vazia ou malformada.";
     };
   }
@@ -73,7 +77,7 @@ final class WoundAnalysisContract {
     inference.put("etiology", "UNSPECIFIED_WOUND");
     inference.put("etiology_label", "Unspecified Wound");
     inference.put("confidence", 0.0);
-    inference.put("tissue_percentages", tissuePercentages);
+    inference.put("tissue_percentages", valid ? tissuePercentages : Map.of());
     inference.put("wound_area_cm2", 0.0);
     // 0.0 is a placeholder, not a measurement: the photo has no physical scale. Likewise the
     // confidence of the heuristic engine is not a probability. The status fields say so explicitly.

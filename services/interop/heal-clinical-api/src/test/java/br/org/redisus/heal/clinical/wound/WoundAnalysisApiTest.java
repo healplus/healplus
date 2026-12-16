@@ -248,6 +248,7 @@ class WoundAnalysisApiTest {
         .header("Authorization", "Bearer " + token)).andReturn().getResponse();
     JsonNode capabilities = body(response);
     assertThat(response.getStatus()).isEqualTo(200);
+    assertThat(capabilities.get("api_version").asString()).isEqualTo("1.1.0");
     assertThat(capabilities.at("/runtime/status").asString()).isEqualTo("ready");
     assertThat(capabilities.at("/runtime/generative_fallback_allowed").asBoolean()).isFalse();
     assertThat(capabilities.at("/inputs/image_formats").size()).isEqualTo(3);
@@ -267,6 +268,14 @@ class WoundAnalysisApiTest {
     assertThat(result.at("/tissues/0/name").asString()).isEqualTo("Necrose de Coagulação (Escara)");
     assertThat(result.at("/execution/mode").asString()).isEqualTo("deterministic_fallback");
     assertThat(result.at("/execution/components/roi").asString()).isEqualTo("automatic");
+    assertThat(result.at("/roi/source").asString()).isEqualTo("automatic");
+    assertThat(result.at("/roi/confirmed").asBoolean()).isFalse();
+    assertThat(result.at("/roi/area_ratio").asDouble()).isStrictlyBetween(0.0, 0.95);
+    JsonNode bounds = result.at("/roi/analysis_bounding_box");
+    assertThat(bounds.get("width").asDouble()).isPositive();
+    assertThat(bounds.get("height").asDouble()).isPositive();
+    assertThat(bounds.get("x").asDouble() + bounds.get("width").asDouble()).isLessThanOrEqualTo(1.002);
+    assertThat(bounds.get("y").asDouble() + bounds.get("height").asDouble()).isLessThanOrEqualTo(1.002);
     assertThat(result.at("/inference/needs_expert_review").asBoolean()).isTrue();
     assertThat(result.at("/safety/decision_support_only").asBoolean()).isTrue();
     assertThat(result.at("/safety/clinician_review_required").asBoolean()).isTrue();
@@ -414,6 +423,63 @@ class WoundAnalysisApiTest {
     Mat wound = syntheticWound();
     assertThat(send(upload(encode(wound, ".webp"), "image/webp", "a.webp")).getStatus()).isEqualTo(201);
     assertThat(send(upload(encode(wound, ".png"), "image/png", "a.png")).getStatus()).isEqualTo(201);
+  }
+
+  @Test
+  void noTissueEvidenceDoesNotBecomeNecrosis() throws Exception {
+    Mat input = new Mat(128, 128, CvType.CV_8UC3, new Scalar(120, 150, 200));
+    Imgproc.rectangle(input, new Point(25, 25), new Point(100, 100), new Scalar(220, 130, 60), -1);
+    byte[] image = encode(input, ".png");
+    input.release();
+    String selection = """
+        {"version":"1","tool":"polygon","confirmed":true,"image_width":128,"image_height":128,
+         "points":[{"x":0.315,"y":0.315},{"x":0.354,"y":0.315},
+                   {"x":0.354,"y":0.354},{"x":0.315,"y":0.354}]}
+        """;
+    MockHttpServletResponse response = send(withField(upload(image, "image/png", "synthetic.png"),
+        "roi_payload", selection));
+    JsonNode result = body(response);
+    assertThat(response.getStatus()).isEqualTo(201);
+    assertThat(result.get("is_valid_wound").asBoolean()).isFalse();
+    assertThat(result.get("rejection_reason").asString()).contains("classificar os tecidos");
+    assertThat(result.get("primary_tissue").asString()).isEmpty();
+    assertThat(result.get("primary_justification").asString()).isEmpty();
+    assertThat(result.get("tissues").size()).isZero();
+    assertThat(result.at("/inference/tissue_percentages").size()).isZero();
+    assertThat(result.at("/interpretation/requires_expert_review").asBoolean()).isTrue();
+    assertThat(result.at("/visuals/segmentation").isNull()).isTrue();
+  }
+
+  @Test
+  void aMissingAutomaticRegionRequiresReviewInsteadOfSegmentingTheWholeImage() throws Exception {
+    // The colours pass the preliminary filter but no component can reach 1,200 pixels.
+    Mat input = new Mat(32, 32, CvType.CV_8UC3, new Scalar(120, 150, 200));
+    Imgproc.rectangle(input, new Point(16, 0), new Point(31, 31), new Scalar(45, 50, 160), -1);
+    byte[] image = encode(input, ".png");
+    input.release();
+
+    MockHttpServletResponse response = send(upload(image, "image/png", "synthetic.png"));
+    JsonNode result = body(response);
+    assertThat(response.getStatus()).isEqualTo(201);
+    assertThat(result.get("is_valid_wound").asBoolean()).isFalse();
+    assertThat(result.get("api_version").asString()).isEqualTo("1.1.0");
+    assertThat(result.get("rejection_reason").asString()).contains("delimitar", "manualmente");
+    assertThat(result.at("/inference/tissue_percentages").size()).isZero();
+    assertThat(result.get("wound_area_px").asLong()).isZero();
+    assertThat(result.get("tissues").size()).isZero();
+    assertThat(result.get("primary_tissue").asString()).isEmpty();
+    assertThat(result.has("roi")).isFalse();
+    assertThat(result.has("wound_segmentation")).isFalse();
+    assertThat(result.at("/interpretation/requires_expert_review").asBoolean()).isTrue();
+    for (String visual : List.of("detection", "segmentation", "combined")) {
+      assertThat(result.at("/visuals/" + visual).isNull()).isTrue();
+    }
+
+    JsonNode manual = body(send(withField(upload(image, "image/png", "synthetic.png"),
+        "roi_payload", roi(32, 32, true))));
+    assertThat(manual.get("is_valid_wound").asBoolean()).isTrue();
+    assertThat(manual.at("/roi/source").asString()).isEqualTo("manual");
+    assertThat(manual.get("wound_area_px").asLong()).isBetween(1L, 1023L);
   }
 
   @Test

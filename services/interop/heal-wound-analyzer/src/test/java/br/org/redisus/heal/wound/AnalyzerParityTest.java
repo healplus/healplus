@@ -98,6 +98,15 @@ class AnalyzerParityTest {
       assertThat(s.rejection).as(name).isEqualTo(ClinicalWoundAnalyzer.REJECT_NOT_WOUND);
       return;
     }
+    // Intentional safety difference from the recorded Python result: no full-frame fallback.
+    if (name.equals("full_frame_close_up")) {
+      assertThat(c.get("detections").size()).isZero();
+      assertThat(s.detections).isEmpty();
+      assertThat(s.rejection).isEqualTo(ClinicalWoundAnalyzer.REJECT_NO_ROI);
+      assertThat(s.woundMask).isNull();
+      assertThat(s.segmentation).isNull();
+      return;
+    }
     assertThat(s.rejection).as(name).isNull();
 
     JsonNode size = c.get("analysis_size");

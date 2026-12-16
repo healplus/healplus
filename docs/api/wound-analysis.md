@@ -48,6 +48,19 @@ expõe limitações de imagem, escala e inferência em cada recurso. Fotografia 
 não confirma etiologia nem define conduta, e área em pixels não equivale a cm² sem
 uma referência física calibrada.
 
+## Delimitação automática (API 1.1.0)
+
+A região automática é uma sugestão geométrica do detector, não um diagnóstico.
+Sem candidatos, a API registra a tentativa com HTTP 201 e `is_valid_wound=false`,
+sem mapa, imagem derivada, região automática ou percentuais de tecido. A resposta
+orienta solicitar uma seleção manual confirmada ou uma nova fotografia. No worker,
+a mesma condição rejeita a tarefa com `automatic_roi_unavailable`. Uma seleção
+manual fornecida que fique vazia não autoriza trocar para o detector automático.
+Se nenhuma classe de tecido tiver pixels atribuídos, o analisador retorna
+`no_classified_tissue` e solicita revisão, sem indicar um tecido predominante.
+Consumidores devem verificar `is_valid_wound` antes de exibir quaisquer indicadores
+de risco, prazo ou área: campos de compatibilidade em uma rejeição não são avaliações.
+
 ## Contrato do resultado (`AnalysisResult`)
 
 O esquema de referência é

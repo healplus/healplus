@@ -13,6 +13,12 @@ const ANALYZER_API_BASE =
 const LOCAL_ANALYZER_MODE =
   import.meta.env.VITE_HEAL_ANALYZER_LOCAL_MODE === "true";
 
+function supportsBoundedAutomaticRoi(apiVersion: unknown) {
+  if (typeof apiVersion !== "string") return false;
+  const version = /^1\.(\d+)\.\d+$/.exec(apiVersion);
+  return version !== null && Number(version[1]) >= 1;
+}
+
 export type HealAnalyzerVisualAsset = {
   label: string;
   description: string;
@@ -137,6 +143,7 @@ export async function analyzeWithHealAnalyzer(
     evaluationId?: string;
     roiSelection?: HealAnalyzerRoiSelection | null;
     roiSelections?: HealAnalyzerRoiSelection[] | null;
+    requireBoundedAutomaticRoi?: boolean;
   },
 ): Promise<HealAnalyzerResult> {
   const formData = new FormData();
@@ -169,6 +176,14 @@ export async function analyzeWithHealAnalyzer(
   }
 
   const headers = new Headers(await buildAuthorizedHeaders());
+  if (options?.requireBoundedAutomaticRoi) {
+    // Check the backend before sending the photo: older versions could analyze the entire frame.
+    const capabilities = await fetch(`${ANALYZER_API_BASE}/wound-analyses/capabilities`, { headers });
+    const advertised = (await capabilities.json().catch(() => null)) as { api_version?: unknown } | null;
+    if (!capabilities.ok || !supportsBoundedAutomaticRoi(advertised?.api_version)) {
+      throw new Error("Detecção automática indisponível nesta versão do servidor.");
+    }
+  }
   headers.set("Idempotency-Key", `heal-analysis-${crypto.randomUUID()}`);
 
   let response: Response;
@@ -201,6 +216,10 @@ export async function analyzeWithHealAnalyzer(
   // The response is validated against the shared contract before the interface reads it: a result
   // that hides its fallback or drops the review requirement is refused instead of displayed.
   const repaired = deepRepairMojibake(payload);
+  if (options?.requireBoundedAutomaticRoi
+      && !supportsBoundedAutomaticRoi((repaired as { api_version?: unknown } | null)?.api_version)) {
+    throw new Error("O servidor não confirmou o modo de detecção automática.");
+  }
   if (!parseWoundAnalysisResult(repaired)) {
     throw new Error(
       "A resposta do HEAL analyzer não segue o contrato esperado. Atualize a página e tente novamente; se persistir, avise o suporte.",

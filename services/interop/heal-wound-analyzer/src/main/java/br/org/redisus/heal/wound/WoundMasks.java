@@ -47,13 +47,12 @@ final class WoundMasks {
     return Cv.countNonZero(Cv.inRanges(hsv, VALIDATION_COLORS)) / total >= 0.05;
   }
 
-  /** {@code _create_wound_roi_mask}: lesion outline inside each detection, or the whole frame. */
+  /** Union of candidate regions. With no detections the union is empty. */
   static Mat roiMask(Mat bgr, List<WoundDetector.Detection> detections) {
     int h = bgr.rows();
     int w = bgr.cols();
     Mat mask = Cv.zeros(h, w);
     if (detections.isEmpty()) {
-      mask.setTo(new org.opencv.core.Scalar(255));
       return mask;
     }
     Mat hsv = Cv.cvt(bgr, Imgproc.COLOR_BGR2HSV);

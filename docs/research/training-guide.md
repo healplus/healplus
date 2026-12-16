@@ -75,9 +75,18 @@ python scripts/preprocess_dataset.py --task yolo --imgsz 640
 # U-Net: redimensiona para 256×256 (ou 512)
 python scripts/preprocess_dataset.py --task unet --imgsz 256
 
-# Verificar integridade (imagens ↔ labels/masks pareados)
-python scripts/preprocess_dataset.py --verify --task both
 ```
+
+### Verificar a estrutura no Java
+
+Depois de compilar o JAR na etapa 2.1, use a raiz autorizada de cada dataset:
+
+```bash
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar verify-yolo-dataset --root dataset/yolo_wounds
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar audit-segmentation-dataset --dataset-root CAMINHO_AUTORIZADO --manifest MANIFESTO.csv --taxonomy TAXONOMIA_VALIDADA.json --fail-on-blockers
+```
+
+O verificador YOLO checa o layout `train/images`, `train/labels`, `val/images` e `val/labels`, sem abrir as imagens. Especifique `--classes N` para mais de uma classe. Arquivos de rótulos vazios representam imagens negativas. O comando bloqueia arquivos órfãos, nomes ambíguos, caixas inválidas e conjuntos sem pares. O auditor de segmentação usa um manifesto e a taxonomia que correspondam às máscaras usadas; não reaproveite a taxonomia provisória do treino de tecidos como se fosse aprovada. O preparo, o redimensionamento e o treino YOLO descritos aqui ainda usam Python; somente a verificação foi substituída.
 
 ### 2.4 Augmentação offline (opcional, para datasets muito pequenos)
 

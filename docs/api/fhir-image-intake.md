@@ -1,6 +1,47 @@
 # Recepção FHIR e fila de análise do Heal+
 
-> **Migração em andamento.** A plataforma de interoperabilidade em `services/interop` (HAPI FHIR JPA e gateway Java) oferece este mesmo contrato em `POST /fhir/Task/$submit-image-analysis`, com as mesmas regras de envio (consentimento por envio, idempotência, até 8 JPEGs). Este documento descreve o fluxo FastAPI, mantido durante a migração. Veja [ADR 0001](../architecture/adr-0001-java-hapi-fhir-jpa.md).
+## Contrato atual: Java e HAPI FHIR R4
+
+A [plataforma Java](../../services/interop/README.md) usa o gateway Spring Boot,
+o servidor interno HAPI FHIR JPA e o worker Java. A entrada FHIR não é a API
+clínica do app web: esta continua em `/api/v1/wound-analyses`, com
+[contrato próprio](wound-analysis.md).
+
+| Método e caminho no gateway | Comportamento |
+|---|---|
+| `GET /fhir/metadata` | `CapabilityStatement` do gateway FHIR R4 (4.0.1) |
+| `POST /fhir/Task/$submit-image-analysis` | Recebe `Media`, `Bundle` collection ou `Task` com imagens contidas; retorna `202 Accepted`, corpo `Task` e cabeçalho `Content-Location` |
+| `GET /fhir/Task/{id}` | Consulta a tarefa, seu estado e as referências em `Task.output` quando disponíveis |
+| `GET /fhir/DiagnosticReport/{id}` e `GET /fhir/Observation/{id}` | Leitura autorizada dos resultados preliminares referenciados pela tarefa e pelo relatório |
+| `GET /fhir/Media/{id}/$content` | Download autorizado do original ou da máscara, com verificação de integridade |
+
+Use o token autorizado no gateway, com permissão para criar `Media` e `Task`,
+e o cabeçalho `X-Patient-Consent: true` em cada envio. O cabeçalho não substitui
+o `Consent` ativo para coleta. Envie JSON FHIR (`application/fhir+json`) com
+até 8 JPEGs inline por lote por padrão, sem URL externa. O paciente e, quando
+informado, o atendimento devem existir no servidor FHIR. O lote deve se referir
+a um único paciente e a, no máximo, um atendimento; o gateway confere o vínculo
+entre ambos. A mesma `Idempotency-Key` com os mesmos bytes reutiliza a tarefa no
+mesmo contexto de identidade; conteúdo diferente para a chave retorna `409`.
+
+O `202` confirma o recebimento, não a qualidade técnica nem o fim da análise.
+O worker valida a qualidade antes de analisar. Se a análise terminar, a
+`Task` referencia o relatório e, quando disponível, a máscara; o relatório
+referencia as observações. Os resultados automáticos continuam preliminares e
+não substituem revisão profissional. Não é necessário expor o HAPI JPA ao
+cliente: use o gateway. Para ambiente local e configurações, consulte
+[Serviços Java](../../services/interop/README.md) e o
+[ADR 0001](../architecture/adr-0001-java-hapi-fhir-jpa.md).
+
+## Referência histórica: FastAPI
+
+O restante deste documento descreve uma versão anterior, preservada para
+comparação de contratos. As rotas `/api/v1/analyses` e a estrutura de resposta
+com `analysisId`, `statusUrl`, `resultUrl` e `payloadUrl` não são o contrato
+do gateway Java. Clientes dessa versão precisam adaptar o envio e ler a
+`Task` e os recursos referenciados. A [API de intake independente](https://github.com/healplus/healplus_intake_image_api)
+também tem um porte Java, mas é outro serviço: sua operação é
+`POST /fhir/$avaliar-feridas`.
 
 A API FastAPI recebe imagens, completa o contexto do paciente, valida o FHIR
 R4 e a qualidade técnica, persiste os originais e coloca o lote na fila local

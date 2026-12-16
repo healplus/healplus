@@ -140,6 +140,7 @@ export interface ClinicalAnalysisResult {
   analyzerContractVersion?: string;
   analyzerModelVersion?: string;
   canAnalyze: boolean;
+  roiMode?: 'automatic';
   blockedReason?: string;
   execution?: {
     mode: 'model_assisted' | 'deterministic_fallback' | 'unavailable';

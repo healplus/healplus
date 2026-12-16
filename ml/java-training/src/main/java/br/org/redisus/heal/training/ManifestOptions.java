@@ -8,11 +8,12 @@ import java.util.Set;
 record ManifestOptions(Path train, Path validation, Path output, int imageSize, int epochs, int batchSize,
     int channels, double learningRate, boolean cosine, boolean schedulerExplicit, int patience,
     double minRatio, double maxRatio, int seed, String device, boolean dryRun, boolean resume,
-    boolean overwrite, boolean strict, boolean noAugmentation, boolean noShuffle) {
+    boolean overwrite, boolean strict, boolean noAugmentation, boolean noShuffle, Map<String, String> declaredDataset) {
 
   static final String HELP = """
       Uso: java -jar heal-java-training.jar train-manifest --accept-experimental-non-commercial-use [opções]
         --train-manifest JSONL --val-manifest JSONL --output-dir DIR
+        --dataset-name NOME --dataset-version VERSÃO --dataset-doi DOI --dataset-license LICENÇA
         --image-size N --epochs N --batch-size N --base-channels N
         --learning-rate X --scheduler none|cosine --early-stopping-patience N
         --min-positive-ratio X --max-positive-ratio X --seed N --device auto|cpu --num-workers 0
@@ -20,7 +21,8 @@ record ManifestOptions(Path train, Path validation, Path output, int imageSize, 
       """;
   private static final Set<String> VALUES = Set.of("train-manifest", "val-manifest", "output-dir", "image-size",
       "epochs", "batch-size", "base-channels", "learning-rate", "scheduler", "early-stopping-patience",
-      "min-positive-ratio", "max-positive-ratio", "num-workers", "seed", "device");
+      "min-positive-ratio", "max-positive-ratio", "num-workers", "seed", "device",
+      "dataset-name", "dataset-version", "dataset-doi", "dataset-license");
   private static final Set<String> FLAGS = Set.of("dry-run", "resume", "overwrite-output", "strict-audit",
       "accept-experimental-non-commercial-use", "no-augmentation", "no-shuffle");
 
@@ -79,7 +81,7 @@ record ManifestOptions(Path train, Path validation, Path output, int imageSize, 
         size, epochs, batchSize, channels, rate, scheduler.equals("cosine"), input.containsKey("scheduler"),
         patience, min, max, number(input, "seed", 42), device, input.containsKey("dry-run"), input.containsKey("resume"),
         input.containsKey("overwrite-output"), input.containsKey("strict-audit"), input.containsKey("no-augmentation"),
-        input.containsKey("no-shuffle"));
+        input.containsKey("no-shuffle"), DatasetProvenance.fromOptions(input));
   }
 
   Map<String, Object> trainingArgs() {

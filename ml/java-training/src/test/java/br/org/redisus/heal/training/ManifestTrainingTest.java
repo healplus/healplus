@@ -44,6 +44,11 @@ class ManifestTrainingTest {
     assertTrue(Files.isRegularFile(resumed.resolve(ManifestTrainer.BEST)));
     assertEquals(2, TrainingCli.JSON.readTree(resumed.resolve("history.json").toFile()).size());
     assertFalse(Files.readString(resumed.resolve("training_plan.json")).contains("source-id"));
+    var state = TorchCheckpointFile.read(resumed.resolve(ManifestTrainer.LAST));
+    assertEquals("not_declared", state.get("dataset"));
+    assertEquals(Map.of(), state.get("dataset_provenance"));
+    assertEquals("small-unet-epoch-2", state.get("model_version"));
+    assertEquals(DatasetProvenance.RESEARCH_SCOPE, state.get("license_scope"));
   }
 
   @Test
@@ -95,6 +100,74 @@ class ManifestTrainingTest {
     assertArrayEquals(weights.values(), layer.values());
     assertEquals(0, ((TorchPickle.Tensor) state.get("step")).shape().length);
     assertThrows(IOException.class, () -> TorchPickle.read(new byte[] {(byte) 0x80, 4, '}'}, (key, count) -> new float[count]));
+  }
+
+  @Test
+  void recordsTheExistingDatasetDeclarationWhileKeepingTheExperimentalScope() throws Exception {
+    var inputs = inputs();
+    for (Path manifest : inputs) {
+      declare(manifest, Map.of("dataset", "CO2Wounds-V2",
+          "license", "CC BY-NC 3.0 on Mendeley v2; authors' GitHub states CC BY-NC-ND",
+          "dataset_doi", "10.17632/s2w7rjwz49.2"));
+    }
+    Path output = temporary.resolve("declared");
+    assertEquals(0, run(inputs, output, 1));
+    var finalMetrics = TrainingCli.JSON.readTree(output.resolve("final_metrics.json").toFile());
+    assertEquals("CO2Wounds-V2", finalMetrics.path("dataset").asString());
+    assertEquals("10.17632/s2w7rjwz49.2", finalMetrics.at("/dataset_provenance/dataset_doi").asString());
+    var checkpoint = TorchCheckpointFile.read(output.resolve(ManifestTrainer.LAST));
+    assertEquals(DatasetProvenance.RESEARCH_SCOPE, checkpoint.get("license_scope"));
+    var declaration = (Map<?, ?>) checkpoint.get("dataset_provenance");
+    assertEquals("CO2Wounds-V2", declaration.get("dataset"));
+    assertTrue(((String) declaration.get("license")).contains("CC BY-NC-ND"));
+    assertEquals(0, run(inputs, output, 2, "--resume"));
+  }
+
+  @Test
+  void bindsDeclaredProvenanceToResumeAndRejectsConflicts() throws Exception {
+    var inputs = inputs();
+    Path output = temporary.resolve("declared-by-cli");
+    assertEquals(0, run(inputs, output, 1, "--dataset-name", "Synthetic", "--dataset-version", "v1",
+        "--dataset-license", "local fixtures"));
+    var plan = Files.readAllBytes(output.resolve("training_plan.json"));
+    var original = Files.readAllBytes(output.resolve(ManifestTrainer.LAST));
+    assertEquals(1, run(inputs, output, 2, "--resume", "--dataset-name", "Synthetic",
+        "--dataset-version", "v2", "--dataset-license", "local fixtures"));
+    assertArrayEquals(original, Files.readAllBytes(output.resolve(ManifestTrainer.LAST)));
+    assertArrayEquals(plan, Files.readAllBytes(output.resolve("training_plan.json")));
+    declare(inputs.getFirst(), Map.of("dataset", "Fixture A"));
+    assertEquals(1, run(inputs, temporary.resolve("partial"), 1, "--dry-run"));
+    declare(inputs.getLast(), Map.of("dataset", "Fixture B"));
+    assertEquals(1, run(inputs, temporary.resolve("conflicting"), 1, "--dry-run", "--dataset-name", "Fixture A"));
+  }
+
+  @Test
+  void neverRelabelsLegacyWeightsOrResumesWithoutBothFingerprints() throws Exception {
+    var inputs = inputs();
+    Path output = temporary.resolve("legacy");
+    assertEquals(0, run(inputs, output, 1));
+    Path saved = output.resolve(ManifestTrainer.LAST);
+    var legacy = new java.util.LinkedHashMap<String, Object>();
+    TorchCheckpointFile.read(saved).forEach((key, value) -> legacy.put((String) key, value));
+    legacy.remove("dataset_provenance");
+    legacy.put("dataset", "CO2Wounds-V2");
+    TorchCheckpointFile.write(saved, legacy);
+    assertEquals(1, run(inputs, output, 2, "--resume", "--dataset-name", "Synthetic"));
+    assertEquals(0, run(inputs, output, 2, "--resume"));
+    assertEquals("not_declared", TorchCheckpointFile.read(saved).get("dataset"));
+
+    legacy.remove("validation_fingerprint");
+    TorchCheckpointFile.write(saved, legacy);
+    assertEquals(1, run(inputs, output, 3, "--resume"));
+  }
+
+  private static void declare(Path manifest, Map<String, String> declaration) throws IOException {
+    var row = TrainingCli.JSON.readTree(manifest.toFile());
+    var output = new java.util.LinkedHashMap<String, String>(declaration);
+    for (String name : List.of("id", "image", "mask")) {
+      output.put(name, row.path(name).asString());
+    }
+    Files.writeString(manifest, TrainingCli.JSON.writeValueAsString(output));
   }
 
   private List<Path> inputs() throws IOException {
