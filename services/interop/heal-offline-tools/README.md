@@ -22,6 +22,7 @@ Use o mesmo JAR com os comandos abaixo. Os caminhos relativos são interpretados
 | `create-multiclass-folds` | `--dataset-root DIR --manifest ARQUIVO`, com `--taxonomy JSON`, `--folds 5`, `--seed 42` e `--output-dir DIR` opcionais | Divisão por paciente em JSON e CSV. O CSV conserva as colunas `sample_id,fold` consumidas pelo treino. |
 | `setup-dataset-structure` | `--root DIR` e `--no-test` opcionais | Cria a estrutura YOLO e U-Net em `dataset/` por padrão e preserva arquivos de configuração já existentes. |
 | `prepare-dataset` | `--images DIR --masks DIR --dataset-name NOME --license TEXTO`, com `--split unsplit` e `--output JSONL` opcionais | Cria um manifesto binário local a partir de pares com o mesmo nome-base e bloqueia nomes-base ambíguos. Informe um conjunto já autorizado e desidentificado. |
+| `convert-lutseg-mask` | `--input PNG --output PNG --accept-research-only` | Converte uma máscara tecidual indexada da LUTSeg para a taxonomia experimental Heal+. |
 | `prepare-co2wounds-v2` | `--accept-non-commercial-research-license`, com `--root data/external/co2wounds-v2`, `--output-dir ml/datasets`, `--val-ratio 0.20` e `--seed 42` opcionais | Prepara os manifestos locais de treino, validação e teste sem rótulos. Aceita o split oficial e anotações COCO em polígonos. |
 | `preprocess-experiment` | `--input DIR`, com `--output DIR`, `--skip-ai` e `--max-images N` opcionais | Gera dez variantes OpenCV, grade comparativa e CSV local. Quando habilitada, a análise usa o analisador Java e identifica sua versão no CSV. |
 
@@ -61,3 +62,30 @@ Cada imagem pode ter até 40 megapixels e 16.384 pixels por lado. O dHash usa lu
 Na avaliação, a máscara indexada é redimensionada pelo vizinho mais próximo, e a máscara contínua por
 interpolação bicúbica em escala de cinza. Decodificadores e arredondamentos podem produzir diferenças
 nas bordas ao comparar resultados com execuções históricas de Pillow.
+
+## Converter uma máscara tecidual da LUTSeg para pesquisa
+
+Use **somente** os PNGs indexados de `Masks/` da
+[LUTSeg (CC BY 4.0)](https://huggingface.co/datasets/ksanchez84/LUTSeg/blob/main/README.md),
+não `Masks_RGB/` ou `Wound_Masks/`. Preserve a atribuição ao dataset e aos seus autores.
+O utilitário não baixa arquivos, não processa fotos e não sobrescreve máscaras.
+
+```bash
+java -jar services/interop/heal-offline-tools/target/heal-offline-tools-0.1.0-SNAPSHOT.jar convert-lutseg-mask --input MASCARA_LUTSEG.png --output NOVA_MASCARA.png --accept-research-only
+```
+
+| ID LUTSeg | Rótulo original | ID experimental Heal+ |
+| --- | --- | --- |
+| 0 | Fundo | 0 (fundo) |
+| 1 | Tecido epitelial | 255 (ignorar; classe adiada) |
+| 2 | Esfacelo | 2 (esfacelo/fibrina) |
+| 3 | Granulação | 1 (granulação) |
+| 4 | Tecido necrótico | 3 (necrose/escara) |
+| 5 | Outros tecidos | 255 (ignorar; sem correspondência definida) |
+
+O mapeamento conserva as dimensões e rejeita valores desconhecidos. As aproximações entre
+categorias são escolhas de pesquisa, não equivalências clínicas validadas: os rótulos de
+origem não permitem inferir fibrina ou escara como categorias individuais. O comando
+imprime apenas contagens agregadas; não altera a taxonomia, não aprova a base e não libera
+o treino multiclasse. Antes de avaliar, preserve as partições por paciente da LUTSeg.
+Não use CO2Wounds ou CO2Wounds-V2 como teste externo sem confirmar ausência de sobreposição.

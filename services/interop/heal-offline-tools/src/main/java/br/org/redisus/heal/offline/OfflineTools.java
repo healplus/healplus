@@ -44,6 +44,7 @@ public final class OfflineTools {
         prepare-dataset --images DIR --masks DIR --dataset-name NOME --license TEXTO
           [--split NOME] [--output JSONL]
         preprocess-experiment --input DIR [--output DIR] [--skip-ai] [--max-images N]
+        convert-lutseg-mask --input PNG --output PNG --accept-research-only
         prepare-co2wounds-v2 [--root DIR] [--output-dir DIR] [--val-ratio N] [--seed N]
           [--accept-non-commercial-research-license]
       """;
@@ -85,6 +86,8 @@ public final class OfflineTools {
             Set.of("images", "masks", "dataset-name", "license", "split", "output"), Set.of()), out);
         case "preprocess-experiment" -> preprocess(Options.parse(args,
             Set.of("input", "output", "max-images"), Set.of("skip-ai")), out);
+        case "convert-lutseg-mask" -> convertLutsegMask(Options.parse(args,
+            Set.of("input", "output"), Set.of(LutsegMaskAdapter.ACCEPT_RESEARCH_ONLY)), out);
         case "prepare-co2wounds-v2" -> prepareCo2Wounds(Options.parse(args,
             Set.of("root", "output-dir", "val-ratio", "seed"),
             Set.of("accept-non-commercial-research-license")), out);
@@ -275,6 +278,16 @@ public final class OfflineTools {
     int processed = PreprocessingExperiment.run(Path.of(options.required("input")),
         Path.of(options.value("output", "outputs/preprocessing_experiments")), options.has("skip-ai"), (int) max);
     Reports.print(out, Map.of("processed_images", processed));
+    return 0;
+  }
+
+  private static int convertLutsegMask(Options options, PrintStream out) throws IOException {
+    if (!options.has(LutsegMaskAdapter.ACCEPT_RESEARCH_ONLY)) {
+      throw new ToolException("Confirme o uso experimental com --" + LutsegMaskAdapter.ACCEPT_RESEARCH_ONLY + ".");
+    }
+    var summary = LutsegMaskAdapter.convert(
+        Path.of(options.required("input")), Path.of(options.required("output")));
+    Reports.print(out, summary);
     return 0;
   }
 
