@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import woundAnalysisExample from '../../../../../../contracts/clinical/examples/wound-analysis-result.example.json';
 
 const PASSWORD = 'Synthetic-password-2026!';
 
@@ -326,8 +327,6 @@ test('detecção automática no celular sem marcação oferece recuperação man
   await page.setViewportSize({ width: 390, height: 844 });
   const user = await ensureSyntheticUser('e2e-auto-roi@healplus.invalid');
   await stubSupabase(page, user);
-  const { readFile } = await import('node:fs/promises');
-  const example = JSON.parse(await readFile(new URL('../../../../../../contracts/clinical/examples/wound-analysis-result.example.json', import.meta.url), 'utf8'));
   let uploaded = false;
   await page.route('**/api/clinical/wound-analyses/capabilities', route =>
     route.fulfill({ json: { api_version: '1.1.0' } })
@@ -335,20 +334,19 @@ test('detecção automática no celular sem marcação oferece recuperação man
   await page.route('**/api/clinical/wound-analyses', async route => {
     const requested = route.request();
     expect(requested.method()).toBe('POST');
-    expect(requested.postDataBuffer()?.includes(Buffer.from('name="image"'))).toBe(true);
-    expect(requested.postDataBuffer()?.includes(Buffer.from('name="roi_payload"'))).toBe(false);
+    expect(requested.postData()).toContain('name="image"');
+    expect(requested.postData()).not.toContain('name="roi_payload"');
     uploaded = true;
     await route.fulfill({ status: 201, json: {
-      ...example, api_version: '1.1.0', roi: null, is_valid_wound: false, rejection_reason: 'Sem candidato.',
+      ...woundAnalysisExample, api_version: '1.1.0', roi: null, is_valid_wound: false, rejection_reason: 'Sem candidato.',
       tissues: [], visuals: { detection: null, segmentation: null, combined: null, attention: null }
     } });
   });
   await login(page, user);
   await page.goto('/analyzer');
-  await page.locator('input[type=file]').first().setInputFiles({
-    name: 'synthetic.png', mimeType: 'image/png',
-    buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j3FoAAAAASUVORK5CYII=', 'base64')
-  });
+  await page.locator('input[type=file]').first().setInputFiles(
+    '../../../services/interop/heal-wound-analyzer/src/test/resources/analyzer-parity/flat_gray_rejected.png'
+  );
   await page.getByRole('button', { name: 'Detectar automaticamente' }).click();
 
   await expect(page.getByText('Não foi possível delimitar uma região com segurança.', { exact: false }).first()).toBeVisible();
