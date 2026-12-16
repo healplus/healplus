@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import woundAnalysisExample from '../../../../../../contracts/clinical/examples/wound-analysis-result.example.json';
+import woundAnalysisExample from '../../../../../../contracts/clinical/examples/wound-analysis-result.example.json' with { type: 'json' };
 
 const PASSWORD = 'Synthetic-password-2026!';
 
