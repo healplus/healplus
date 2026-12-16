@@ -12,7 +12,7 @@ import java.util.Map;
 record ManifestCheckpoint(int epoch, int bestEpoch, double bestDice, int epochsWithoutImprovement,
     Map<String, TorchPickle.Tensor> tensors, int optimizerSteps, Map<String, TorchAdamW.Slot> moments,
     double nextLearningRate, Schedule schedule, String trainFingerprint, String validationFingerprint,
-    Map<?, ?> arguments, List<?> history) {
+    Map<?, ?> arguments, List<?> history, Map<?, ?> datasetProvenance) {
 
   static ManifestCheckpoint load(Path path, int channels) throws IOException {
     Map<?, ?> root = TorchCheckpointFile.read(path);
@@ -85,7 +85,8 @@ record ManifestCheckpoint(int epoch, int bestEpoch, double bestDice, int epochsW
     return new ManifestCheckpoint(epoch, bestEpoch, bestDice, stale, tensors, steps, slots, rate, schedule,
         optionalString(root.get("train_fingerprint")), optionalString(root.get("validation_fingerprint")),
         root.get("training_args") instanceof Map<?, ?> args ? args : Map.of(),
-        root.containsKey("java_history") ? list(root.get("java_history")) : List.of());
+        root.containsKey("java_history") ? list(root.get("java_history")) : List.of(),
+        root.containsKey("dataset_provenance") ? map(root.get("dataset_provenance")) : Map.of());
   }
 
   Map<String, float[]> weights() {

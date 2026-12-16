@@ -24,8 +24,6 @@ import java.util.Random;
 final class ManifestTrainer {
   static final String LAST = "last_small_unet.pt";
   static final String BEST = "best_small_unet.pt";
-  private static final String DATASET = "CO2Wounds-V2";
-  private static final String LICENSE = "academic_research_non_commercial_only";
   private static final String CLINICAL_STATUS = "experimental_not_clinically_validated";
 
   private ManifestTrainer() {}
@@ -49,15 +47,17 @@ final class ManifestTrainer {
         && List.of(BEST, LAST, "history.json", "final_metrics.json").stream().anyMatch(name -> Files.exists(output.resolve(name)))) {
       throw new TrainingFailure("A pasta contém um treino anterior. Use --resume ou --overwrite-output.");
     }
-    var train = ImageManifest.read(config.train(), config.minRatio(), config.maxRatio());
-    var validation = ImageManifest.read(config.validation(), config.minRatio(), config.maxRatio());
+    var trainProvenance = new DatasetProvenance.Collector();
+    var validationProvenance = new DatasetProvenance.Collector();
+    var train = ImageManifest.read(config.train(), config.minRatio(), config.maxRatio(), trainProvenance);
+    var validation = ImageManifest.read(config.validation(), config.minRatio(), config.maxRatio(), validationProvenance);
+    var provenance = DatasetProvenance.resolve(config.declaredDataset(), trainProvenance, validationProvenance);
     long overlap = train.hashes().stream().filter(validation.hashes()::contains).count();
     var split = Map.of("train_unique_hashes", train.hashes().size(), "val_unique_hashes", validation.hashes().size(),
         "exact_overlap_count", overlap, "patient_level_separation_verified", false,
-        "limitation", "Os registros públicos não expõem identificadores de pacientes.");
+        "limitation", "A auditoria por hash exato não comprova a separação por paciente.");
     var plan = new LinkedHashMap<String, Object>(config.trainingArgs());
-    plan.put("dataset", DATASET);
-    plan.put("license_scope", LICENSE);
+    DatasetProvenance.write(plan, provenance);
     plan.put("model", SmallUnet.ARCHITECTURE);
     plan.put("train_records", train.samples().size());
     plan.put("val_records", validation.samples().size());
@@ -69,7 +69,9 @@ final class ManifestTrainer {
     if (!config.dryRun()) {
       plan.put("device_resolved", "cpu");
     }
-    writeJson(output.resolve("training_plan.json"), plan);
+    if (!config.resume() || config.dryRun()) {
+      writeJson(output.resolve("training_plan.json"), plan);
+    }
     if (overlap > 0) {
       throw new TrainingFailure("Treino bloqueado. Há imagens idênticas nos splits.");
     }
@@ -85,25 +87,33 @@ final class ManifestTrainer {
 
     var checkpoint = config.resume() ? ManifestCheckpoint.load(output.resolve(LAST), config.channels()) : null;
     if (checkpoint != null) {
-      verifyResume(config, checkpoint, train, validation);
+      verifyResume(config, checkpoint, train, validation, provenance);
       plan.put("scheduler", checkpoint.schedule() == null ? "none" : "cosine");
       plan.put("resume_from_epoch", checkpoint.epoch());
       plan.put("learning_rate", checkpoint.nextLearningRate());
       writeJson(output.resolve("training_plan.json"), plan);
     }
     synchronized (TrainingExperiment.class) {
-      train(config, new Datasets(train, validation, split), checkpoint);
+      train(config, new Datasets(train, validation, split, provenance), checkpoint);
     }
   }
 
   private static void verifyResume(ManifestOptions config, ManifestCheckpoint checkpoint, ImageManifest.Dataset train,
-      ImageManifest.Dataset validation) {
+      ImageManifest.Dataset validation, Map<String, String> provenance) {
     if (checkpoint.epoch() >= config.epochs()) {
       throw new TrainingFailure("A época solicitada precisa ser posterior à do checkpoint.");
     }
-    if (checkpoint.trainFingerprint() != null && (!checkpoint.trainFingerprint().equals(train.fingerprint())
-        || !validation.fingerprint().equals(checkpoint.validationFingerprint()))) {
+    if (checkpoint.trainFingerprint() == null || checkpoint.validationFingerprint() == null) {
+      throw new TrainingFailure("Checkpoint sem hashes de treino e validação. Inicie um novo treino em outra pasta.");
+    }
+    if (!train.fingerprint().equals(checkpoint.trainFingerprint())
+        || !validation.fingerprint().equals(checkpoint.validationFingerprint())) {
       throw new TrainingFailure("Os conjuntos de treino e validação mudaram desde o checkpoint.");
+    }
+    // Older Java checkpoints labeled every dataset CO2Wounds-V2. Their top-level label is not evidence.
+    if (!provenance.equals(checkpoint.datasetProvenance())) {
+      throw new TrainingFailure("A procedência diverge do checkpoint ou não foi registrada nele. "
+          + "Inicie um novo treino em outra pasta.");
     }
     for (String key : List.of("image_size", "batch_size", "seed", "no_augmentation", "no_shuffle")) {
       Object previous = checkpoint.arguments().get(key);
@@ -166,9 +176,8 @@ final class ManifestTrainer {
         state.put("model", "SmallUNet");
         state.put("architecture", SmallUnet.ARCHITECTURE);
         state.put("base_channels", config.channels());
-        state.put("model_version", "co2wounds-small-unet-epoch-" + epoch);
-        state.put("dataset", DATASET);
-        state.put("license_scope", LICENSE);
+        state.put("model_version", "small-unet-epoch-" + epoch);
+        DatasetProvenance.write(state, data.provenance());
         state.put("clinical_status", CLINICAL_STATUS);
         state.put("epoch", epoch);
         state.put("best_epoch", bestEpoch);
@@ -193,6 +202,8 @@ final class ManifestTrainer {
         saveCheckpoint(config.output().resolve(LAST), state);
         writeJson(config.output().resolve("history.json"), history);
         var finalMetrics = new LinkedHashMap<>(row);
+        DatasetProvenance.write(finalMetrics, data.provenance());
+        finalMetrics.put("clinical_status", CLINICAL_STATUS);
         finalMetrics.put("best_epoch", bestEpoch);
         finalMetrics.put("best_dice", bestDice);
         finalMetrics.put("completed_epochs", epoch);
@@ -339,6 +350,7 @@ final class ManifestTrainer {
     void write(Path path) throws IOException;
   }
 
-  private record Datasets(ImageManifest.Dataset train, ImageManifest.Dataset validation, Map<String, ?> split) {}
+  private record Datasets(ImageManifest.Dataset train, ImageManifest.Dataset validation, Map<String, ?> split,
+      Map<String, String> provenance) {}
   private record Epoch(double loss, SegmentationMetrics.Result metrics) {}
 }

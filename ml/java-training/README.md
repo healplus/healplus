@@ -64,6 +64,15 @@ Execute a partir da raiz e informe os dois arquivos JSONL. Cada linha contém `i
 Ambos os caminhos podem ser absolutos ou relativos à pasta de execução. Quando presente,
 `image_sha256` precisa corresponder ao conteúdo da imagem.
 
+O treinador lê a procedência declarada de cada conjunto em `dataset`, `dataset_version`,
+`dataset_doi` e `license` nas linhas dos manifestos. Os dois conjuntos devem concordar. Quando
+um campo não está preenchido em todos os registros, explicite o mesmo valor por opção:
+`--dataset-name`, `--dataset-version`, `--dataset-doi` ou `--dataset-license`. A declaração nunca
+substitui um valor conflitante. Sem nome ou outros metadados informados, o treino segue como
+`not_declared`, inclusive para imagens sintéticas. O plano, as métricas finais e o checkpoint
+registram `dataset_provenance`. Isso não valida a licença, não confirma separação por paciente e
+não altera a restrição de uso experimental não comercial.
+
 ```bash
 java -Dai.djl.offline=true -jar ml/java-training/target/heal-java-training-0.1.0-SNAPSHOT.jar train-manifest --accept-experimental-non-commercial-use --train-manifest ml/datasets/co2wounds_v2_train.jsonl --val-manifest ml/datasets/co2wounds_v2_val.jsonl --output-dir ml/outputs/co2wounds_v2_unet --image-size 128 --epochs 8 --scheduler cosine --strict-audit
 ```
@@ -84,11 +93,17 @@ opções de ordenação e aumento registradas na primeira execução.
 
 O carregador aceita os arquivos ZIP de estado do `torch.save` no protocolo 2 do treinador Small U-Net.
 Lê apenas estruturas de dados e tensores `float32` contíguos de uma lista permitida. Os checkpoints
-salvos pelo treinador Java são aceitos por `torch.load(..., weights_only=True)`. Arquivos de modelo
-inteiro, TorchScript e checkpoints de outras arquiteturas ficam fora do contrato de retomada.
+salvos pelo treinador Java são aceitos por `torch.load(..., weights_only=True)`. A retomada exige
+que os dois hashes e a procedência declarada coincidam. A etiqueta histórica `CO2Wounds-V2` isolada
+não comprova a procedência: sem o campo novo, o checkpoint só pode ser retomado sem declaração e
+com os dois hashes correspondentes. Para declarar a procedência ou usar dados quando o checkpoint
+não registra os dois hashes, inicie outro treino em uma pasta nova. Isso não reescreve checkpoints
+existentes. Arquivos de modelo inteiro, TorchScript e checkpoints de outras arquiteturas ficam
+fora do contrato de retomada.
 
-Os testes sintéticos verificaram a retomada Python → Java → Python com aumento e embaralhamento
-desativados e restauraram os momentos, o contador de passos e a taxa do AdamW. Com a versão Java,
+Os testes sintéticos de paridade verificam a leitura cruzada de pesos e do estado AdamW com
+PyTorch, incluindo momentos, contador de passos e taxa de aprendizado. Isso não dispensa os
+metadados exigidos para retomada na CLI. Com a versão Java,
 a retomada reproduz o treino contínuo mesmo com aumento ativo. A sequência de aumentos e a ordem
 dos lotes do Python e do Java são próprias de cada implementação. A comparação com o treino histórico
 do CO2Wounds-V2 depende dos dados e pesos de referência autorizados.
