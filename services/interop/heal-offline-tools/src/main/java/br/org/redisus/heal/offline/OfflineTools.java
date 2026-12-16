@@ -29,6 +29,7 @@ public final class OfflineTools {
         audit-classification [--root DIR] [--output JSON] [--near-duplicate-distance N]
           [--fail-on-cross-label-conflict]
         validate-masks [--manifest JSONL] [--min-positive-ratio N] [--max-positive-ratio N]
+        verify-yolo-dataset --root DIR [--classes N] [--include-test]
         evaluate-segmentation --ground-truth DIR --predictions DIR [--output JSON]
         audit-segmentation-dataset --dataset-root DIR [--image-dir DIR] [--mask-dir DIR]
           [--manifest ARQUIVO] [--taxonomy JSON] [--output-dir DIR] [--fail-on-blockers]
@@ -70,6 +71,8 @@ public final class OfflineTools {
             Set.of("manifest", "min-positive-ratio", "max-positive-ratio"), Set.of()), out);
         case "evaluate-segmentation" -> evaluate(Options.parse(args,
             Set.of("ground-truth", "predictions", "output"), Set.of()), out);
+        case "verify-yolo-dataset" -> verifyYolo(Options.parse(args,
+            Set.of("root", "classes"), Set.of("include-test")), out);
         case "audit-segmentation-dataset" -> auditSegmentation(Options.parse(args,
             Set.of("dataset-root", "image-dir", "mask-dir", "manifest", "taxonomy", "output-dir"),
             Set.of("fail-on-blockers")), out);
@@ -139,6 +142,17 @@ public final class OfflineTools {
     Reports.write(Path.of(options.value("output", "ml/outputs/segmentation_metrics.json")), report);
     Reports.print(out, Map.of("matched", report.matched(), "missing", report.missing(), "micro", report.micro()));
     return 0;
+  }
+
+  private static int verifyYolo(Options options, PrintStream out) throws IOException {
+    long classes = options.integer("classes", 1);
+    if (classes < 1 || classes > Integer.MAX_VALUE) {
+      throw new ToolException("Informe um número positivo de classes em --classes.");
+    }
+    var report = YoloDatasetVerification.verify(Path.of(options.required("root")), (int) classes,
+        options.has("include-test"));
+    Reports.print(out, report);
+    return report.valid() ? 0 : 2;
   }
 
   private static int auditSegmentation(Options options, PrintStream out) throws IOException {

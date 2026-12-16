@@ -13,6 +13,7 @@ Use o mesmo JAR com os comandos abaixo. Os caminhos relativos são interpretados
 | --- | --- | --- |
 | `fetch-artifact` | `--uri URI --output ARQUIVO --sha256 HASH` e `--max-bytes N` opcional | Arquivo verificado e promovido atomicamente. O limite padrão é 2 GiB. |
 | `audit-classification` | `--root DIR --output JSON --near-duplicate-distance 3`, todos opcionais | Relatório JSON com duplicatas, conflitos e pendências. `--fail-on-cross-label-conflict` retorna 2 se rótulos divergirem para uma imagem idêntica. |
+| `verify-yolo-dataset` | `--root DIR`, com `--classes 1` e `--include-test` opcionais | Verifica pares e caixas de detecção em `train`/`val` e, se solicitado, `test`. Imprime contagens em JSON e retorna 2 com impedimentos. |
 | `validate-masks` | `--manifest JSONL --min-positive-ratio 0.0005 --max-positive-ratio 0.80`, todos opcionais | JSON na saída padrão. Cada linha do manifesto contém `image`, `mask` e, opcionalmente, um `id` pseudonimizado. Retorna 1 quando encontra falhas. |
 | `evaluate-segmentation` | `--ground-truth DIR --predictions DIR` e `--output JSON` opcional | Métricas micro/macro e os 20 piores exemplos. Compara máscaras binárias com o mesmo caminho relativo e conta predições ausentes. |
 | `audit-segmentation-dataset` | `--dataset-root DIR`, com `--image-dir images`, `--mask-dir masks`, `--manifest ARQUIVO`, `--taxonomy JSON`, `--output-dir DIR` e `--fail-on-blockers` opcionais | Auditoria de qualidade, pareamento, distribuição de classes, duplicatas e vazamento entre splits. Gera JSON, CSV, Markdown e um gráfico agregado. Retorna 2 com a opção de bloqueio quando encontra impedimentos. |
@@ -25,6 +26,12 @@ Use o mesmo JAR com os comandos abaixo. Os caminhos relativos são interpretados
 | `convert-lutseg-mask` | `--input PNG --output PNG --accept-research-only` | Converte uma máscara tecidual indexada da LUTSeg para a taxonomia experimental Heal+. |
 | `prepare-co2wounds-v2` | `--accept-non-commercial-research-license`, com `--root data/external/co2wounds-v2`, `--output-dir ml/datasets`, `--val-ratio 0.20` e `--seed 42` opcionais | Prepara os manifestos locais de treino, validação e teste sem rótulos. Aceita o split oficial e anotações COCO em polígonos. |
 | `preprocess-experiment` | `--input DIR`, com `--output DIR`, `--skip-ai` e `--max-images N` opcionais | Gera dez variantes OpenCV, grade comparativa e CSV local. Quando habilitada, a análise usa o analisador Java e identifica sua versão no CSV. |
+
+O verificador YOLO lê apenas os `.txt` pareados e a listagem de arquivos sob a raiz autorizada.
+Não decodifica as imagens nem inclui nomes, caminhos ou coordenadas na saída. Para explicitar
+amostras negativas, use um `.txt` vazio; pares ausentes e nomes-base ambíguos são impedimentos.
+Valida os cinco campos de detecção, IDs de classe e caixas normalizadas. Não verifica conteúdo
+visual, duplicatas por conteúdo ou separação por paciente. Use somente dados autorizados.
 
 Os comandos de anotação e divisão aceitam manifestos CSV, JSONL e JSON. Seu padrão de taxonomia é
 `ml/configs/tissue_taxonomy_v0.json`. Os relatórios publicam IDs de amostra derivados por hash e totais.
