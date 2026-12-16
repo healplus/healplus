@@ -86,7 +86,7 @@ function resultStatusLabel(result: ClinicalAnalysisResult | null, hasImage: bool
   if (result && !result.canAnalyze) return { label: 'Análise bloqueada', tone: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300' };
   if (result) return { label: 'Análise limitada', tone: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300' };
   if (!hasImage) return { label: 'Aguardando imagem', tone: 'border-slate-200 bg-slate-50 text-slate-600 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-400' };
-  if (!hasRoi) return { label: 'ROI pendente', tone: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300' };
+  if (!hasRoi) return { label: 'Detecção automática disponível', tone: 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300' };
   if (linked) return { label: 'Avaliação vinculada', tone: 'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/50 dark:bg-blue-950/20 dark:text-blue-300' };
   return { label: 'Pronto para análise', tone: 'border-teal-200 bg-teal-50 text-teal-700 dark:border-teal-900/50 dark:bg-teal-950/20 dark:text-teal-300' };
 }
@@ -321,14 +321,10 @@ export function AnalyzerWorkbench({
   };
 
   const requestAnalysis = () => {
+    if (analysisLoading) return;
     if (!hasImage || !imageSource) {
       setError('Selecione uma imagem para iniciar.');
       setActiveMobilePanel('context');
-      return;
-    }
-    if (!hasRoi) {
-      setError('Crie uma ROI manual antes da analise. O HEAL Analyzer nao classifica imagem inteira como ferida.');
-      setActiveMobilePanel('roi');
       return;
     }
     if (context.patient || context.assessment) {
@@ -360,6 +356,7 @@ export function AnalyzerWorkbench({
         image: imageSource,
         imageId: linkedImageId || selectedFile?.name,
         rois,
+        automaticRoi: !hasRoi,
         createdBy: actorId
       });
       if (generation === contextGeneration.current) setAnalysis(result);
@@ -373,7 +370,7 @@ export function AnalyzerWorkbench({
   };
 
   const saveReviewedAnalysis = async () => {
-    if (!user || !reviewConfirmed || !analysis?.canAnalyze || !analysis.assessmentId || !analysis.imageId || savingReview) return;
+    if (!user || !reviewConfirmed || !analysis?.canAnalyze || analysis.roiMode === 'automatic' || !analysis.assessmentId || !analysis.imageId || savingReview) return;
     const generation = contextGeneration.current;
     setSavingReview(true);
     setError('');
@@ -442,6 +439,7 @@ export function AnalyzerWorkbench({
               }}
               onRemoveRoi={removeRoi}
               onRequestAnalysis={requestAnalysis}
+              analysisLoading={analysisLoading}
               linkedAssessment={linkedAssessment}
               onSaveRoisToAssessment={saveRoisToAssessment}
               onRestoreAssessmentRois={restoreAssessmentRois}
@@ -704,7 +702,7 @@ export function AnalyzerWorkbench({
           </button>
         </div>
 
-        {inspectorTab === 'result' && analysis?.canAnalyze && analysis.assessmentId && analysis.imageId && isSupabaseConfigured && user ? (
+        {inspectorTab === 'result' && analysis?.canAnalyze && analysis.roiMode !== 'automatic' && analysis.assessmentId && analysis.imageId && isSupabaseConfigured && user ? (
           <section aria-label="Revisão profissional" className="space-y-3 border-b border-heal-line p-4 dark:border-zinc-800">
             <label className="flex items-start gap-2 text-sm font-semibold">
               <input
@@ -755,7 +753,9 @@ export function AnalyzerWorkbench({
               <ShieldAlert className="h-5 w-5" />
             </div>
             <p className="text-sm leading-6 text-slate-600 dark:text-zinc-300">
-              O HEAL Analyzer utilizará apenas a ROI marcada, dados da avaliação e histórico do paciente para gerar uma análise assistiva. Se a ROI não parecer conter ferida, a classificação clínica será bloqueada.
+              {hasRoi
+                ? 'O HEAL Analyzer usará a região marcada e o contexto desta avaliação para uma análise assistiva.'
+                : 'O HEAL Analyzer enviará a foto inteira à API clínica do Heal+ para sugerir um contorno. Só uma região delimitada será exibida; você pode ajustar a marcação manualmente.'}
             </p>
           </div>
           <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
@@ -818,6 +818,7 @@ function RoiWorkspace({
   onNewRoi,
   onRemoveRoi,
   onRequestAnalysis,
+  analysisLoading,
   previewUrl,
   roiFeedback,
   rois,
@@ -834,6 +835,7 @@ function RoiWorkspace({
   onNewRoi: () => void;
   onRemoveRoi: (index: number) => void;
   onRequestAnalysis?: () => void;
+  analysisLoading: boolean;
   previewUrl: string | null;
   roiFeedback: string;
   rois: Roi[];
@@ -847,7 +849,7 @@ function RoiWorkspace({
     ...(rois.length ? [{ id: 'clear', title: 'Limpar', icon: Trash2, badge: rois.length }] : []),
     ...(hasAssessmentRois ? [{ id: 'restore', title: 'Restaurar ROI', icon: RotateCcw }] : []),
     ...(linkedAssessment && rois.length ? [{ id: 'save-assessment', title: 'Salvar na Avaliação', icon: Save }] : []),
-    ...(hasImage && rois.length && onRequestAnalysis ? [{ id: 'run-analysis', title: 'Analisar Ferida', icon: Sparkles }] : []),
+    ...(hasImage && rois.length && onRequestAnalysis ? [{ id: 'run-analysis', title: 'Analisar região marcada', icon: Sparkles }] : []),
   ];
 
   const handleToolbarSelect = (itemId: string) => {
@@ -875,6 +877,12 @@ function RoiWorkspace({
               </span>
             ) : null}
             <Badge tone={rois.length ? 'teal' : 'slate'}>{rois.length ? `${rois.length} ROI(s)` : 'Nenhuma ROI'}</Badge>
+            {hasImage && !rois.length && onRequestAnalysis ? (
+              <Button type="button" onClick={onRequestAnalysis} isLoading={analysisLoading}>
+                <ScanSearch className="h-4 w-4" />
+                Detectar automaticamente
+              </Button>
+            ) : null}
             {toolbarItems.length > 0 && (
               <Toolbar
                 items={toolbarItems}
@@ -954,7 +962,7 @@ function ClinicalResultPanel({
   const loadingAiAnalysis = ai.loading;
 
   const handleGenerateAiAnalysis = () => {
-    if (!analysis) return;
+    if (!analysis?.canAnalyze || analysis.roiMode === 'automatic') return;
     generateAi({
       prompt: buildAnalyzerInterpretationPrompt(analysis)
     });
@@ -965,7 +973,7 @@ function ClinicalResultPanel({
     resetAi();
     if (!analysis) return;
     setResultTab('neural');
-    if (aiSource === 'server') {
+    if (analysis.canAnalyze && analysis.roiMode !== 'automatic' && aiSource === 'server') {
       generateAi({
         prompt: buildAnalyzerInterpretationPrompt(analysis)
       });
@@ -986,7 +994,7 @@ function ClinicalResultPanel({
         </div>
 
         {/* Switcher Tabs */}
-        {analysis && (
+        {analysis?.canAnalyze && analysis.roiMode !== 'automatic' && (
           <div className="flex w-full border-b border-heal-line/60 dark:border-zinc-800/60 bg-transparent select-none mt-4 mb-4">
             <button
               type="button"
@@ -1022,14 +1030,14 @@ function ClinicalResultPanel({
             <p className="mt-4 text-lg font-black text-heal-ink dark:text-white">Resultado ainda não gerado</p>
             <p className="mx-auto mt-2 max-w-[280px] text-sm leading-6 text-heal-muted dark:text-zinc-400">
               {hasImage && hasRoi
-                ? 'Dados prontos para analisar imagem, ROI e contexto disponível.'
+                ? 'A análise usará a região marcada.'
                 : hasImage
-                  ? 'Marque a ROI para permitir a análise segura.'
+                  ? 'Detecte a região automaticamente ou marque a ferida no editor.'
                   : 'Selecione uma imagem para iniciar.'}
             </p>
-            <Button type="button" className="mt-5 w-full justify-center" onClick={onRunAnalysis} disabled={!hasImage || !hasRoi || loading}>
+            <Button type="button" className="mt-5 w-full justify-center" onClick={onRunAnalysis} disabled={!hasImage || loading}>
               {loading ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ScanSearch className="h-4 w-4" />}
-              Iniciar análise
+              {hasRoi ? 'Analisar região marcada' : 'Detectar automaticamente'}
             </Button>
           </div>
         ) : (
@@ -1064,9 +1072,9 @@ function ClinicalResultPanel({
                     <Metric label="Paciente" value={analysis.clinicalContext.patientName || 'Não vinculado'} />
                     <Metric label="Data da avaliação" value={analysis.assessmentId ? analysis.clinicalContext.woundRegion ? 'Vinculada' : 'Vinculada, dados parciais' : 'Avulsa'} />
                     <Metric label="Região" value={analysis.clinicalContext.woundRegion || 'Não informada'} />
-                    <Metric label="ROIs avaliadas" value={`${analysis.roisUsed.length}`} />
-                    <Metric label="Qualidade da imagem" value={`${analysis.imageQuality.status} (${analysis.imageQuality.score}/100)`} />
-                    <Metric label="Validade da ROI" value={analysis.roiValidation.isValid ? `${Math.round(analysis.roiValidation.woundLikelihood * 100)}%` : 'Bloqueada'} />
+                    <Metric label="Região de análise" value={analysis.roiMode === 'automatic' ? 'Detecção automática' : `${analysis.roisUsed.length} marcada(s)`} />
+                    <Metric label="Qualidade da imagem" value={analysis.roiMode === 'automatic' ? 'Sem pontuação neste modo' : `${analysis.imageQuality.status} (${analysis.imageQuality.score}/100)`} />
+                    <Metric label="Validade da ROI" value={analysis.roiValidation.isValid ? (analysis.roiMode === 'automatic' ? 'Sugestão a revisar' : `${Math.round(analysis.roiValidation.woundLikelihood * 100)}%`) : 'Bloqueada'} />
                     <Metric label="Classificação tecidual" value={analysis.tissueClassification.enabled ? 'Habilitada' : 'Indisponível'} />
                   </div>
                 </ResultSection>
@@ -1089,7 +1097,7 @@ function ClinicalResultPanel({
                   <ResultSection title="Segmentação" icon={<ScanSearch className="h-4 w-4" />}>
                     <div className="space-y-3">
                       {analysis.segmentation.overlayUrl ? (
-                        <img src={analysis.segmentation.overlayUrl} alt="Mascara da ROI sobreposta ao recorte analisado" className="max-h-56 w-full rounded-xl object-contain bg-slate-950" />
+                        <img src={analysis.segmentation.overlayUrl} alt={analysis.roiMode === 'automatic' ? 'Contorno sugerido sobre a foto' : 'Máscara da região marcada sobre o recorte'} className="max-h-56 w-full rounded-xl object-contain bg-slate-950" />
                       ) : null}
                       <div className="grid gap-0.5">
                         <Metric
@@ -1112,6 +1120,9 @@ function ClinicalResultPanel({
                           <span className="h-3 w-3 shrink-0 rounded-sm bg-[#305c91]" />
                           Azul-ardósia: área processada dentro da ROI, mas mantida como incerta para não forçar um tecido incorreto.
                         </div>
+                      ) : null}
+                      {analysis.roiMode === 'automatic' ? (
+                        <Button type="button" variant="outline" onClick={onEditRoi}>Marcar região manualmente</Button>
                       ) : null}
                       {analysis.segmentation.reason ? <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-100">{analysis.segmentation.reason}</p> : null}
                     </div>
@@ -1280,7 +1291,7 @@ function BlockedAnalysisCard({
       <div className="flex items-start gap-3">
         <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 dark:text-amber-350" />
         <div>
-          <p className="text-xs font-black">Imagem não adequada para análise de ferida</p>
+          <p className="text-xs font-black">{analysis.roiMode === 'automatic' ? 'Detecção automática não concluída' : 'Imagem não adequada para análise de ferida'}</p>
           <p className="mt-2 text-xs leading-relaxed text-heal-muted dark:text-zinc-400">
             {analysis.blockedReason ||
               'O HEAL Analyzer não identificou uma ferida visível na ROI marcada. Revise a imagem ou marque corretamente a região da ferida.'}
@@ -1290,7 +1301,7 @@ function BlockedAnalysisCard({
       <div className="mt-4 flex flex-col gap-2 sm:flex-row">
         <Button type="button" variant="secondary" className="justify-center text-[10px] h-9" onClick={onEditRoi}>
           <Target className="h-3.5 w-3.5" />
-          Editar ROI
+          {analysis.roiMode === 'automatic' ? 'Marcar região manualmente' : 'Editar ROI'}
         </Button>
         <Button type="button" variant="secondary" className="justify-center text-[10px] h-9" onClick={onSelectImage}>
           <ImagePlus className="h-3.5 w-3.5" />

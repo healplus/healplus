@@ -20,6 +20,7 @@ interface BuildClinicalAnalysisOptions {
   image: File | string | null;
   imageId?: string;
   rois: Roi[];
+  automaticRoi?: boolean;
   createdBy?: string;
 }
 
@@ -45,7 +46,7 @@ function buildColorFindings(pipeline: WoundAnalysisPipelineResult): ClinicalAnal
 
   const tissueHints = pipeline.canAnalyze
     ? [
-        'ROI aprovada pelo gate visual para analise assistiva limitada.',
+        pipeline.roiMode === 'automatic' ? pipeline.roiValidation.reason : 'ROI aprovada pelo gate visual para analise assistiva limitada.',
         pipeline.tissueClassification.enabled
           ? 'Classificacao tecidual assistiva habilitada por modelo validado.'
           : pipeline.tissueClassification.reason
@@ -72,7 +73,9 @@ function buildConsideredData(options: {
   history: Evaluation[];
   pipeline: WoundAnalysisPipelineResult;
 }) {
-  const considered = ['imagem clínica enviada', 'ROI manual normalizada'];
+  const considered = ['imagem clínica enviada'];
+  if (options.pipeline.roiMode === 'automatic') considered.push('detecção automática de região');
+  else if (options.rois.length > 0) considered.push('ROI manual normalizada');
   if (options.pipeline.roiCrop) considered.push('recorte real da ROI');
   if (options.patient) considered.push('dados mínimos do paciente, sem telefone/e-mail no resultado');
   if (options.assessment) considered.push('dados estruturados da avaliação');
@@ -83,6 +86,9 @@ function buildConsideredData(options: {
 }
 
 function buildAiSummary(pipeline: WoundAnalysisPipelineResult) {
+  if (pipeline.roiMode === 'automatic') {
+    return pipeline.canAnalyze ? pipeline.roiValidation.reason : (pipeline.blockedReason ?? '');
+  }
   if (!pipeline.canAnalyze) {
     return 'A imagem analisada não apresenta evidência visual suficiente de ferida na ROI marcada. Para evitar resultado incorreto, o sistema não gerou classificação de tecido.';
   }
@@ -101,6 +107,7 @@ export async function buildClinicalAnalysisResult(options: BuildClinicalAnalysis
     assessment: options.assessment,
     previousAssessments: options.history,
     image: options.image,
+    automaticRoi: options.automaticRoi,
     rois
   });
   const evolution = buildWoundEvolution(options.assessment, options.history);
@@ -117,6 +124,7 @@ export async function buildClinicalAnalysisResult(options: BuildClinicalAnalysis
     mode: options.mode,
     analysisVersion: HEAL_ANALYZER_ANALYSIS_VERSION,
     roiVersion: selectedRoiVersion,
+    roiMode: pipeline.roiMode,
     analyzerContractVersion: pipeline.analyzerResult?.contract_version,
     analyzerModelVersion: pipeline.analyzerResult?.model_version,
     canAnalyze: pipeline.canAnalyze,

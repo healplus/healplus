@@ -1,4 +1,5 @@
 import { buildHealAnalyzerRoiSelection } from '../../lib/heal-analyzer-roi';
+import { fileFromImageSource } from '../heal-analyzer/imageQualityService';
 import type { ClinicalAnalysisAlert, Evaluation, Patient, Roi } from '../../lib/types';
 import { analyzeWithHealAnalyzer, type HealAnalyzerResult } from './heal-analyzer-service';
 import {
@@ -25,12 +26,14 @@ export interface WoundAnalysisPipelineInput {
   assessment: Evaluation | null;
   image: File | string | null;
   rois: Roi[];
+  automaticRoi?: boolean;
   previousAssessments: Evaluation[];
 }
 
 export interface WoundAnalysisPipelineResult {
   canAnalyze: boolean;
   blockedReason?: string;
+  roiMode?: 'automatic';
   imageQuality: WoundImageQualityResult;
   roiValidation: RoiValidationResult;
   woundDetection: WoundDetectionResult;
@@ -136,9 +139,100 @@ async function buildRoiCandidates(image: File | string, rois: Roi[]) {
   return candidates.sort((left, right) => right.roiValidation.woundLikelihood - left.roiValidation.woundLikelihood);
 }
 
+const AUTO_ROI_RECOVERY = 'Não foi possível delimitar uma região com segurança. Marque a ferida manualmente ou use outra foto.';
+const AUTO_ROI_UNAVAILABLE = 'A detecção automática está indisponível. Você pode marcar a região manualmente.';
+
+function hasBoundedAutomaticRoi(result: HealAnalyzerResult) {
+  const roi = result.roi;
+  const box = roi?.analysis_bounding_box;
+  return result.is_valid_wound === true
+    && roi?.source === 'automatic'
+    && typeof roi.area_ratio === 'number'
+    && roi.area_ratio > 0 && roi.area_ratio < 0.95
+    && !!box && [box.x, box.y, box.width, box.height].every(Number.isFinite)
+    && box.x >= 0 && box.y >= 0 && box.width > 0 && box.height > 0
+    && box.x + box.width <= 1.002 && box.y + box.height <= 1.002;
+}
+
+async function runAutomaticRoi(
+  input: WoundAnalysisPipelineInput & { image: File | string },
+  clinicalContext: ClinicalContextAnalysisResult
+): Promise<WoundAnalysisPipelineResult> {
+  // The existing API does not provide a browser quality score or calibrated detection probability.
+  const imageQuality = defaultPoorImageQuality('automatic_quality_not_scored');
+  const blocked = (reason: string): WoundAnalysisPipelineResult => ({
+    roiMode: 'automatic',
+    canAnalyze: false,
+    blockedReason: reason,
+    imageQuality,
+    roiValidation: emptyRoiValidation(reason),
+    woundDetection: blockedDetection(reason),
+    segmentation: blockedSegmentation(reason),
+    tissueClassification: blockedClassification(WOUND_ANALYZER_UNRELIABLE_CLASSIFICATION_MESSAGE),
+    clinicalContext,
+    alerts: [{ severity: 'medium', title: 'Detecção automática não concluída', message: reason }],
+    recommendations: [],
+    disclaimer: HEAL_ANALYZER_ASSISTIVE_DISCLAIMER
+  });
+
+  if (!SERVER_INFERENCE_ENABLED) return blocked(AUTO_ROI_UNAVAILABLE);
+
+  let result: HealAnalyzerResult;
+  try {
+    const image = await fileFromImageSource(input.image);
+    result = await analyzeWithHealAnalyzer(image, {
+      patientId: input.patient?.id || input.assessment?.patientId,
+      evaluationId: input.assessment?.id,
+      requireBoundedAutomaticRoi: true
+    });
+  } catch {
+    return blocked(AUTO_ROI_UNAVAILABLE);
+  }
+
+  const detectionUrl = result.visuals?.detection?.data_url;
+  if (!hasBoundedAutomaticRoi(result) || !detectionUrl) return blocked(AUTO_ROI_RECOVERY);
+
+  const reason = 'Contorno sugerido pelo analisador. Confira a região e ajuste manualmente se necessário.';
+  const requiresReview = result.interpretation?.requires_expert_review !== false
+    || result.inference?.needs_expert_review !== false
+    || result.safety?.clinician_review_required !== false
+    || result.execution?.degraded !== false;
+  const woundDetection = { ...blockedDetection(reason), hasWound: true, modelVersion: result.model_version };
+  const preview: WoundSegmentationResult = {
+    method: 'clinical_backend',
+    overlayUrl: detectionUrl,
+    areaPixels: result.wound_area_px,
+    limited: true,
+    reason
+  };
+  // Never turn a provisional contour or degraded map into a tissue finding.
+  const segmentation = requiresReview ? preview : applyServerSegmentation(preview, result);
+  const tissueClassification = requiresReview
+    ? blockedClassification('Classificação de tecidos não exibida: a análise automática precisa de revisão profissional.')
+    : classifyTissue({ detection: woundDetection, segmentation, analyzerResult: result });
+
+  return {
+    roiMode: 'automatic',
+    canAnalyze: true,
+    imageQuality,
+    roiValidation: { ...emptyRoiValidation(reason), isValid: true, issues: [], areaRatio: result.roi?.area_ratio || 0 },
+    woundDetection,
+    segmentation,
+    tissueClassification,
+    clinicalContext,
+    alerts: [],
+    recommendations: [],
+    analyzerResult: result,
+    disclaimer: HEAL_ANALYZER_ASSISTIVE_DISCLAIMER
+  };
+}
+
 export const woundAnalysisPipeline = {
   async run(input: WoundAnalysisPipelineInput): Promise<WoundAnalysisPipelineResult> {
     const clinicalContext = buildClinicalContextAnalysis(input.patient, input.assessment);
+    if (input.automaticRoi && input.image && input.rois.length === 0) {
+      return runAutomaticRoi({ ...input, image: input.image }, clinicalContext);
+    }
     const inputValidation = validateWoundInput({ image: input.image, rois: input.rois });
 
     if (!inputValidation.canProceed || !input.image) {
@@ -290,6 +384,25 @@ export const woundAnalysisPipeline = {
         'Classificacao experimental desativada',
         'O sistema esta em modo seguro: sem modelo validado habilitado, nao ha classificacao tecidual automatica.'
       );
+    }
+
+    if (analyzerResult?.is_valid_wound === false) {
+      const reason = 'O analisador não confirmou uma região adequada. Revise a marcação ou use outra foto.';
+      return {
+        canAnalyze: false,
+        blockedReason: reason,
+        imageQuality,
+        roiValidation: { ...roiValidation, isValid: false, reason },
+        woundDetection: blockedDetection(reason),
+        segmentation: blockedSegmentation(reason),
+        tissueClassification: blockedClassification(WOUND_ANALYZER_UNRELIABLE_CLASSIFICATION_MESSAGE),
+        clinicalContext,
+        alerts,
+        recommendations: [],
+        disclaimer: HEAL_ANALYZER_ASSISTIVE_DISCLAIMER,
+        selectedRoi: roi,
+        roiCrop: crop
+      };
     }
 
     if (segmentation.limited) {
