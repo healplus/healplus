@@ -1,3 +1,4 @@
+import { patientChoices } from '../../lib/contactFormat';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Camera, PenLine, ScanLine, Trash2, Upload } from 'lucide-react';
 import { useEffect, useMemo, useState, useRef, type KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -407,7 +408,7 @@ export function EvaluationForm({ patients, defaultPatientId, onCancel, onSubmit 
         <Card className="grid gap-4 lg:grid-cols-2">
           <Select
             label="Paciente"
-            options={patients.map(patient => ({ value: patient.id, label: patient.name }))}
+            options={patientChoices(patients)}
             placeholder="Selecione um paciente"
             value={selectedPatientId}
             onChange={event => setValue('patientId', event.target.value, { shouldValidate: true })}
@@ -415,7 +416,7 @@ export function EvaluationForm({ patients, defaultPatientId, onCancel, onSubmit 
           />
           <input type="hidden" {...register('patientId')} />
           <input type="hidden" {...register('patientName')} />
-          <Input label="Data da avaliação" type="date" error={errors.date?.message} {...register('date')} />
+          <Input label="Data da avaliação" type="date" max={todayISO()} lang="pt-BR" error={errors.date?.message} {...register('date')} />
         </Card>
       ) : null}
 

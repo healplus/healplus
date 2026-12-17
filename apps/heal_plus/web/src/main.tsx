@@ -7,6 +7,8 @@ import { ThemeProvider } from './app/providers/ThemeProvider';
 import { router } from './app/router';
 import './styles/globals.css';
 import './styles/theme.css';
+import './styles/workspace.css';
+import './styles/navigation.css';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

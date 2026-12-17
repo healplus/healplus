@@ -1,3 +1,5 @@
+import { ClipboardPlus } from 'lucide-react';
+import { EmptyState } from '../../components/ui/EmptyState';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
@@ -16,14 +18,16 @@ export function EvaluationPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [patients, setPatients] = useState<Patient[]>([]);
+  const [failed, setFailed] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!user) return undefined;
     return subscribePatients(user.uid, next => {
+      setFailed(false);
       setPatients(next.filter(patient => !patient.archived));
       setLoading(false);
-    });
+    }, () => { setFailed(true); setLoading(false); });
   }, [user]);
 
   const handleSubmit = async (values: EvaluationFormValues, images: ImageDraft[]) => {
@@ -50,17 +54,17 @@ export function EvaluationPage() {
   if (loading) return <LoadingState label="Carregando pacientes..." />;
 
   return (
-    <div className="flex flex-col xl:flex-row min-h-screen min-w-0 bg-white dark:bg-[#0c0c0e]">
+    <div className="workspace-page evaluation-page">
       {/* Coluna Central */}
-      <div className="flex-grow max-w-4xl w-full border-r border-heal-line dark:border-zinc-800/60 min-h-screen flex flex-col min-w-0">
+      <div className="page-content">
         <PageHeader
           showBack
           title="Nova avaliação"
-          description="Fluxo estruturado de ferida, imagem e ROI"
+          description="Registre as condições da ferida e acompanhe a evolução."
         />
         
-        <div className="p-4 sm:p-6">
-          {patients.length ? (
+        <div>
+          {failed ? <EmptyState title="Não foi possível carregar os pacientes" description="Atualize a página para tentar novamente."/> : patients.length ? (
             <EvaluationForm
               key={user?.uid}
               patients={patients}
@@ -69,9 +73,7 @@ export function EvaluationPage() {
               onSubmit={handleSubmit}
             />
           ) : (
-            <Link to="/patients" className="font-semibold text-heal-blue underline">
-              Cadastrar paciente para iniciar a avaliação
-            </Link>
+            <EmptyState icon={<ClipboardPlus size={28}/>} title="Comece pelo paciente" description="A avaliação precisa de um paciente ativo. Cadastre um paciente ou reative um cadastro arquivado." action={<Link to="/patients" className="workspace-link">Ir para pacientes</Link>}/>
           )}
         </div>
       </div>

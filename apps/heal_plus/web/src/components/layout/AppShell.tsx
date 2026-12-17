@@ -33,11 +33,12 @@ export function AppShell() {
   useEffect(() => {
     const label = currentClinicalRouteLabel(pathname);
     document.title = `${label} | Heal+`;
+    if (mainRef.current) mainRef.current.scrollTop = 0;
     mainRef.current?.focus({ preventScroll: true });
   }, [pathname]);
 
   return (
-    <div className="h-screen w-full overflow-hidden bg-white dark:bg-[#0c0c0e] text-heal-ink dark:text-zinc-200 antialiased flex flex-col md:flex-row">
+    <div className="heal-space h-screen w-full overflow-hidden bg-white dark:bg-[#0c0c0e] text-heal-ink dark:text-zinc-200 antialiased flex flex-col md:flex-row">
       <Sidebar
         isOpen={isSidebarOpen}
         setIsOpen={setIsSidebarOpen}
@@ -61,7 +62,7 @@ export function AppShell() {
           Página atual: {currentClinicalRouteLabel(pathname)}
         </p>
         <main
-          className="flex-1 flex flex-col min-w-0 min-h-0 overflow-x-hidden overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0"
+          className="workspace-main flex-1 flex flex-col min-w-0 min-h-0 overflow-x-hidden overflow-y-auto pb-[calc(5.5rem+env(safe-area-inset-bottom))] outline-none lg:pb-0"
           ref={mainRef}
           tabIndex={-1}
         >

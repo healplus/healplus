@@ -387,12 +387,12 @@ export function AnalyzerWorkbench({
   };
 
   return (
-    <div className="flex flex-col xl:flex-row min-h-screen min-w-0 bg-white dark:bg-[#0c0c0e]">
+    <div className="analyzer-panel flex flex-col xl:flex-row min-w-0">
       {/* Coluna Central / Esquerda */}
-      <div className="flex-grow w-full border-r border-heal-line dark:border-zinc-800/60 min-h-screen flex flex-col min-w-0">
+      <div className="flex-grow w-full flex flex-col min-w-0">
         <PageHeader
           title="HEAL Analyzer"
-          description="Diagnóstico assistivo, editor de ROI e consulta clínica"
+          description="Revise a imagem e delimite a região de interesse."
           showSidebarToggle={showSidebarToggle}
           isSidebarCollapsed={isSidebarCollapsed}
           onToggleSidebar={onToggleSidebar}
@@ -403,13 +403,13 @@ export function AnalyzerWorkbench({
                 {status.label}
               </span>
               <Badge tone={linkedAssessment ? 'blue' : 'slate'} dot>
-                {linkedAssessment ? 'Avaliacao vinculada' : 'Analise avulsa'}
+                {linkedAssessment ? 'Avaliação vinculada' : 'Análise avulsa'}
               </Badge>
             </div>
           }
         />
 
-        <div className="p-4 sm:py-6 sm:pl-6 sm:pr-3 flex-grow space-y-5 xl:h-[calc(100vh-80px)] xl:overflow-y-auto">
+        <div className="p-4 sm:py-6 sm:pl-6 sm:pr-3 flex-grow space-y-5">
           {notice ? <Notice tone="success" message={notice} /> : null}
           {error ? <Notice tone="error" message={error} /> : null}
 
@@ -501,7 +501,7 @@ export function AnalyzerWorkbench({
                 </Button>
                 {!rois.length ? (
                   <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-relaxed text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300">
-                    ROI obrigatória: marque somente a área da ferida antes de iniciar. Não inclua rosto, roupa, fundo, mãos ou grandes áreas de pele saudável.
+                    Para ajustar a região manualmente, marque somente a área da ferida. Não inclua rosto, roupa, fundo, mãos ou grandes áreas de pele saudável.
                   </p>
                 ) : null}
               </div>
@@ -664,7 +664,7 @@ export function AnalyzerWorkbench({
       <aside
         className={cn(
           activeMobilePanel === 'result' || activeMobilePanel === 'evidence' ? 'block' : 'hidden xl:block',
-          'min-h-screen w-full shrink-0 p-4 sm:py-5 sm:pl-3 sm:pr-5 xl:h-screen xl:w-[410px] xl:overflow-y-auto'
+          'w-full shrink-0 p-4 sm:py-5 sm:pl-3 sm:pr-5 xl:w-[390px]'
         )}
       >
         <div className="mb-3 grid grid-cols-2 rounded-xl border border-heal-line bg-heal-canvas p-1 dark:border-zinc-800 dark:bg-zinc-950">

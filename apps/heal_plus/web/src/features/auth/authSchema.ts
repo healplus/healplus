@@ -21,13 +21,3 @@ export const registerSchema = z
   });
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
-
-export const onboardingSchema = z.object({
-  professionalName: z.string().min(2, 'Informe seu nome profissional.'),
-  professionalArea: z.string().min(2, 'Informe sua área de atuação.'),
-  clinicName: z.string().optional(),
-  phone: z.string().optional(),
-  theme: z.enum(['light', 'dark']).default('light'),
-});
-
-export type OnboardingFormValues = z.infer<typeof onboardingSchema>;

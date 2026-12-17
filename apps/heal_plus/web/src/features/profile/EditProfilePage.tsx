@@ -1,3 +1,4 @@
+import { formatPhone } from '../../lib/contactFormat';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -32,7 +33,7 @@ export function EditProfilePage() {
       email: profile?.email || user?.email || '',
       professionalArea: profile?.professionalArea || '',
       clinicName: profile?.clinicName || '',
-      phone: profile?.phone || ''
+      phone: formatPhone(profile?.phone || '')
     });
   }, [profile, reset, user]);
 
@@ -57,12 +58,12 @@ export function EditProfilePage() {
   const photoURL = profile?.photoURL || user?.photoURL;
 
   return (
-    <div className="flex flex-col xl:flex-row min-h-screen min-w-0 bg-white dark:bg-[#0c0c0e]">
+    <div className="workspace-page account-page">
       {/* Coluna Central */}
-      <div className="flex-grow max-w-2xl w-full border-r border-heal-line dark:border-zinc-800/60 min-h-screen flex flex-col min-w-0">
+      <div className="page-content">
         <PageHeader showBack title="Editar perfil" description="Atualize seus dados pessoais e profissionais" />
         
-        <div className="p-4 sm:p-6 space-y-6">
+        <div className="surface space-y-6">
           <div className="flex items-center gap-4 select-none">
             <UserAvatar
               name={displayName}
@@ -78,14 +79,14 @@ export function EditProfilePage() {
           </div>
           {photoError ? <div className="mt-3 rounded-xl bg-red-50/70 dark:bg-red-950/20 px-3 py-2 text-xs font-bold text-red-700 dark:text-red-300 border border-red-200/50 dark:border-red-950/50">{photoError}</div> : null}
 
-          <form className="mt-6 space-y-4" onSubmit={handleSubmit(onSubmit)}>
-            <Input label="Nome" error={errors.displayName?.message} {...register('displayName')} />
-            <Input label="E-mail visual" type="email" error={errors.email?.message} {...register('email')} />
+          <form className="mt-6 sm:grid-cols-2" onSubmit={handleSubmit(onSubmit)}>
+            <Input label="Nome" autoComplete="name" error={errors.displayName?.message} {...register('displayName')} />
+            <Input label="E-mail de contato" autoComplete="email" type="email" error={errors.email?.message} {...register('email')} />
             <Input label="Área de atuação" error={errors.professionalArea?.message} {...register('professionalArea')} />
-            <Input label="Instituição ou clínica" error={errors.clinicName?.message} {...register('clinicName')} />
-            <Input label="Telefone" error={errors.phone?.message} {...register('phone')} />
+            <Input label="Instituição ou clínica" autoComplete="organization" error={errors.clinicName?.message} {...register('clinicName')} />
+            <Input label="Telefone" type="tel" inputMode="tel" placeholder="(11) 91234-5678" maxLength={30} error={errors.phone?.message} {...register('phone')} />
             {message ? <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/20 px-3 py-2 text-xs font-bold text-emerald-700 dark:text-emerald-300 border border-emerald-200/50 dark:border-emerald-950/50">{message}</div> : null}
-            <Button type="submit" size="sm" isLoading={isSubmitting}>Salvar perfil</Button>
+            <Button type="submit" className="self-end sm:mb-0" isLoading={isSubmitting}>Salvar perfil</Button>
           </form>
         </div>
       </div>

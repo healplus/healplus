@@ -93,50 +93,41 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="flex flex-col xl:flex-row min-h-screen min-w-0 bg-white dark:bg-[#0c0c0e]">
-      <div className="flex-grow max-w-2xl w-full border-r border-heal-line dark:border-zinc-800/60 min-h-screen flex flex-col min-w-0 antialiased">
-        <PageHeader title="Perfil Profissional" description="Identidade clínica e credenciais de acesso" />
+    <div className="workspace-page account-page">
+      <div className="page-content">
+        <PageHeader title="Perfil" description="Dados profissionais e preferências da conta." />
 
-        <div className="p-4 sm:p-6 space-y-6">
+        <div className="space-y-5">
           
-          <div className="flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between py-2">
-            <div className="flex items-center gap-4 select-none">
+          <div className="surface profile-summary flex flex-col sm:flex-row gap-5 items-start sm:items-center justify-between">
+            <div className="flex items-center gap-4 min-w-0 max-w-full">
               <UserAvatar
                 name={displayName}
                 src={photoURL}
-                imageClassName="w-16 h-16 rounded-full object-cover ring-2 ring-heal-blue/20"
-                fallbackClassName="flex w-16 h-16 items-center justify-center rounded-full bg-heal-softBlue/60 text-xl font-black text-heal-blue dark:bg-blue-950/40"
+                imageClassName="shrink-0 w-16 h-16 rounded-full object-cover ring-2 ring-heal-blue/20"
+                fallbackClassName="flex shrink-0 w-16 h-16 items-center justify-center rounded-full bg-heal-softBlue/60 text-xl font-black text-heal-blue dark:bg-blue-950/40"
               />
-              <div className="space-y-1">
-                <div className="flex items-center gap-2.5">
+              <div className="space-y-1 min-w-0">
+                <div className="flex flex-wrap items-center gap-2.5">
                   <h2 className="text-base font-black text-heal-ink dark:text-white tracking-tight">
                     {displayName}
                   </h2>
-                  <span className="text-[9px] text-heal-teal bg-heal-tealSoft/30 dark:bg-emerald-950/30 border border-heal-teal/20 dark:border-emerald-950/50 px-2 py-0.5 rounded-full font-bold uppercase tracking-wider">
-                    Enfermagem
-                  </span>
+
                 </div>
-                <p className="text-xs text-heal-muted dark:text-zinc-500 font-semibold">{email}</p>
+                <p className="text-xs text-heal-muted dark:text-zinc-500 font-semibold">{previewEmail}</p>
               </div>
             </div>
 
-            <Link to="/profile/edit" className="w-full sm:w-auto shrink-0 select-none">
-              <button
-                type="button"
-                className="w-full sm:w-auto px-5 py-2 bg-heal-blue hover:bg-heal-blueDark active:scale-95 text-slate-950 rounded-full text-xs font-bold transition-all cursor-pointer"
-              >
-                Editar dados
-              </button>
-            </Link>
+            <Link to="/profile/edit" className="workspace-link w-full sm:w-auto shrink-0">Editar dados</Link>
           </div>
 
-          <div className="grid gap-3 grid-cols-1 sm:grid-cols-[2fr_1fr_1fr]">
-            <div className="rounded-2xl border border-heal-line/75 dark:border-zinc-800 bg-white dark:bg-[#0c0c0e] p-5 space-y-3.5 select-none flex flex-col justify-center shadow-sm">
-              <h3 className="text-[10px] font-bold text-heal-muted dark:text-zinc-500 uppercase tracking-wider">Detalhamento Clínico</h3>
+          <div className="grid gap-3 grid-cols-2 sm:grid-cols-[2fr_1fr_1fr]">
+            <div className="surface col-span-2 sm:col-span-1 space-y-3.5 select-none flex flex-col justify-center shadow-sm">
+              <h3 className="text-[10px] font-bold text-heal-muted dark:text-zinc-500 uppercase tracking-wider">Dados profissionais</h3>
               <div className="space-y-2.5 text-xs font-semibold text-heal-ink dark:text-zinc-300">
                 <div className="flex items-center gap-2">
                   <Briefcase className="w-4 h-4 text-heal-blue shrink-0" />
-                  <span className="truncate">Enfermagem</span>
+                  <span className="truncate">{profile?.professionalArea || 'Área não informada'}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-heal-blue shrink-0" />
@@ -149,16 +140,16 @@ export function ProfilePage() {
             <Metric value={evaluationCount} label="Avaliações" tone="green" />
           </div>
 
-          <div className="border-b border-heal-line/60 dark:border-zinc-800/60 flex select-none mt-6">
+          <div className="segments">
             {[
-              { id: 'visao-geral', label: 'Visão Geral' },
-              { id: 'provedores', label: 'Provedores de Acesso' },
-              { id: 'atalhos', label: 'Preferências & Atalhos' }
+              { id: 'visao-geral', label: 'Visão geral' },
+              { id: 'provedores', label: 'Acesso' },
+              { id: 'atalhos', label: 'Atalhos' }
             ].map((tab) => {
               const isSelected = activeTab === tab.id;
               return (
                 <button
-                  key={tab.id}
+                  key={tab.id} aria-pressed={isSelected}
                   type="button"
                   onClick={() => setActiveTab(tab.id as any)}
                   className={`py-3.5 px-4 text-xs font-bold transition-all cursor-pointer relative ${

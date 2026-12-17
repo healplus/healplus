@@ -9,4 +9,10 @@ export const isSupabaseConfigured = Boolean(configuredSupabaseUrl && configuredS
 export const supabaseUrl = configuredSupabaseUrl || 'http://127.0.0.1:54321';
 export const supabaseAnonKey = configuredSupabaseAnonKey || 'local-development-anon-key';
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(
+  supabaseUrl,
+  supabaseAnonKey,
+  import.meta.env.MODE === 'staging'
+    ? { auth: { storage: window.sessionStorage, storageKey: 'heal-staging-session' } }
+    : undefined
+);

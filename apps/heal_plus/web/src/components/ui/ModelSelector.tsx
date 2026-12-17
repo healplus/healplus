@@ -13,7 +13,7 @@ export interface ModelOption {
  * usa a conta da própria pessoa (BYOK) e pede autorização a cada envio.
  */
 export const AVAILABLE_MODELS: ModelOption[] = [
-  { id: 'server', name: 'Assistente Heal+', description: 'Serviço clínico do Heal+, com a sua sessão' },
+  { id: 'server', name: 'Análise no servidor', description: 'Serviço clínico do Heal+, com a sua sessão' },
   { id: 'byok', name: 'Minha conta de IA', description: 'Usa a chave da sua conta, guardada só nesta sessão' }
 ];
 

@@ -11,7 +11,7 @@ export function EvaluationStepper({ steps, currentStep }: EvaluationStepperProps
       <p aria-live="polite" className="sr-only" role="status">
         Etapa {currentStep + 1} de {steps.length}: {steps[currentStep]}
       </p>
-      <ol className="grid gap-2 rounded-card border border-heal-line bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 md:grid-cols-4">
+      <ol className="evaluation-stages grid gap-2 rounded-card border border-heal-line bg-white p-3 shadow-sm dark:border-zinc-800 dark:bg-zinc-900 md:grid-cols-4">
         {steps.map((step, index) => {
           const active = index === currentStep;
           const done = index < currentStep;

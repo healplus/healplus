@@ -1,3 +1,4 @@
+import { formatPhone } from '../../lib/contactFormat';
 import { useState } from 'react';
 import { User, Sparkles, Loader2, BrainCircuit, AlertTriangle } from 'lucide-react';
 import { RoiImageOverlay } from '../roi/RoiImageOverlay';
@@ -5,7 +6,7 @@ import { Badge } from '../ui/Badge';
 import { Card } from '../ui/Card';
 import { MarkdownRenderer } from '../ui/MarkdownRenderer';
 import { CLINICAL_DISCLAIMER } from '../../lib/constants';
-import { formatDateLong } from '../../lib/date';
+import { formatDate, formatDateLong } from '../../lib/date';
 import type { Evaluation, Patient, UserProfile } from '../../lib/types';
 
 interface ReportPreviewProps {
@@ -32,7 +33,7 @@ export function ReportPreview({
   const image = evaluation.images[0];
 
   return (
-    <Card className="print:border-0 print:shadow-none p-6">
+    <Card className="report-paper print:border-0 print:shadow-none">
       {/* Header section */}
       <div className="flex flex-col justify-between gap-4 border-b border-heal-line pb-5 dark:border-zinc-800 sm:flex-row sm:items-center">
         <div className="flex items-center gap-4">
@@ -41,11 +42,11 @@ export function ReportPreview({
           </div>
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-heal-muted dark:text-zinc-500">Relatório clínico Heal+</p>
-            <h3 className="mt-1 text-2xl font-black text-heal-ink dark:text-white">{patient.name}</h3>
+            <h3 className="mt-1 report-title text-2xl font-black text-heal-ink dark:text-white">{patient.name}</h3>
             <p className="text-base font-semibold text-slate-650 dark:text-zinc-400">{formatDateLong(evaluation.date)}</p>
           </div>
         </div>
-        <Badge tone="blue">Registro profissional</Badge>
+        <Badge tone="blue">Prévia</Badge>
       </div>
 
       {/* 1. Patient Demographics Sub-Card */}
@@ -53,9 +54,9 @@ export function ReportPreview({
         <p className="text-xs font-bold uppercase tracking-wider text-heal-muted dark:text-zinc-500 mb-3">Identificação do Paciente</p>
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
           <InfoCompact label="Paciente" value={patient.name} />
-          <InfoCompact label="Telefone" value={patient.phone} />
+          <InfoCompact label="Telefone" value={formatPhone(patient.phone)} />
           <InfoCompact label="E-mail" value={patient.email || 'Não informado'} />
-          <InfoCompact label="Nascimento" value={patient.birthDate} />
+          <InfoCompact label="Nascimento" value={formatDate(patient.birthDate)} />
         </div>
       </div>
 
@@ -78,14 +79,14 @@ export function ReportPreview({
 
         {/* Right column: Image */}
         <div className="flex flex-col justify-between">
-          <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-slate-950 shadow-md">
+          <div className={image ? 'relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-slate-950' : 'relative flex-1 min-h-28 rounded-2xl bg-heal-canvas'}>
             {image ? (
               <>
                 <img src={image.downloadURL} alt="Imagem da ferida" className="h-full w-full object-contain" />
                 <RoiImageOverlay rois={image.rois} />
               </>
             ) : (
-              <div className="flex h-full items-center justify-center text-sm font-semibold text-slate-400">Sem imagem vinculada</div>
+              <div className="flex min-h-28 h-full items-center justify-center text-sm font-semibold text-heal-muted">Sem imagem vinculada</div>
             )}
           </div>
           {image?.rois.length ? (
@@ -100,12 +101,12 @@ export function ReportPreview({
 
       {/* 3. T.I.M.E.R.S. section */}
       <div className="mt-8">
-        <p className="text-xs font-bold uppercase tracking-wider text-heal-muted dark:text-zinc-500 mb-4">Framework T.I.M.E.R.S.</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-heal-muted dark:text-zinc-500 mb-4">Avaliação TIMERS</p>
         <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
           {Object.entries(evaluation.timers).map(([key, value]) => (
             <div key={key} className="rounded-xl border border-heal-line/60 bg-slate-50/50 p-4 dark:border-zinc-800 dark:bg-zinc-900/30 flex flex-col justify-between">
               <div>
-                <p className="text-xs font-black uppercase tracking-wide text-heal-blue">{key}</p>
+                <p className="text-xs font-black uppercase tracking-wide text-heal-blue">{({tissue:'Tecido', infection:'Infecção', moisture:'Umidade', edge:'Bordas', repair:'Reparo', social:'Fatores sociais'} as Record<string,string>)[key] ?? key}</p>
                 {renderTimerContent(value)}
               </div>
             </div>
@@ -132,7 +133,7 @@ export function ReportPreview({
                 </div>
                 <div>
                   <p className="text-xs font-black uppercase tracking-wide text-heal-blue">Análise de IA Generativa</p>
-                  <h4 className="text-sm font-bold text-heal-ink dark:text-white">Parecer Clínico Automatizado</h4>
+                  <h4 className="text-sm font-bold text-heal-ink dark:text-white">Texto para revisão profissional</h4>
                 </div>
               </div>
 
@@ -164,7 +165,7 @@ export function ReportPreview({
                 </div>
                 <div>
                   <p className="text-xs font-black uppercase tracking-wide text-heal-blue">Análise de IA Generativa</p>
-                  <h4 className="text-sm font-bold text-heal-ink dark:text-white">Parecer Clínico Automatizado</h4>
+                  <h4 className="text-sm font-bold text-heal-ink dark:text-white">Texto para revisão profissional</h4>
                 </div>
               </div>
               <div className="mt-4 flex flex-col items-center py-4 text-center">
@@ -252,7 +253,7 @@ function renderTimerContent(value: string) {
           
           const isMultiValue = val.includes(',') && (val.includes('%') || val.includes('cm') || val.length > 25);
           if (isMultiValue) {
-            const subParts = val.split(',').map(s => s.trim()).filter(Boolean);
+            const subParts = val.split(/,(?!\d)/).map(s => s.trim()).filter(Boolean);
             return (
               <div key={idx} className="flex flex-col gap-1.5 border-b border-slate-100 dark:border-zinc-800/80 pb-2 pt-1 last:border-0 last:pb-0">
                 <span className="font-medium text-slate-400 dark:text-zinc-500">{label}</span>

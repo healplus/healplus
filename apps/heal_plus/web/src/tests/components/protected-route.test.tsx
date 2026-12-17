@@ -54,7 +54,7 @@ describe('ProtectedRoute', () => {
     expect(screen.getByText('Tela de login')).toBeInTheDocument();
   });
 
-  it('redireciona primeiro acesso para onboarding', async () => {
+  it('permite primeiro acesso sem preencher perfil', async () => {
     authState.user = { uid: 'alice' };
     authState.profile = { onboardingCompleted: false };
     const { ProtectedRoute } = await import('../../components/layout/ProtectedRoute');
@@ -70,7 +70,7 @@ describe('ProtectedRoute', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Onboarding')).toBeInTheDocument();
+    expect(screen.getByText('Dashboard privado')).toBeInTheDocument();
   });
 
   it('remonta a área protegida para descartar estado em memória na troca de usuário', async () => {

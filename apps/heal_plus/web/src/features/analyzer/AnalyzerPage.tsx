@@ -1,14 +1,41 @@
-import { useState } from "react";
+import { useState, type ReactNode } from 'react';
+import { Link, useSearchParams } from 'react-router';
 import { Sidebar } from "../../components/layout/sidebar";
 import { Topbar } from "../../components/layout/Topbar";
 import { AnalyzerWorkbench } from "../../components/heal-analyzer/analyzer-workbench";
+
+import { NeuralAnalyzer } from './NeuralAnalyzer';
+
+function ResearchMode({ toggle, children }: { toggle: () => void; children: ReactNode }) {
+  const [params] = useSearchParams();
+  if (!params.has('patientId') && !params.has('assessmentId') && params.get('mode') !== 'manual') {
+    return <NeuralAnalyzer toggle={toggle} />;
+  }
+
+  return (
+    <>
+      <Link className="mx-5 block py-2 text-sm font-semibold text-heal-blue" to="/analyzer">
+        Voltar para análise neural
+      </Link>
+      {children}
+    </>
+  );
+}
 
 function AnalyzerPageWithSidebar() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
+  const toggleSidebar = () => setIsSidebarCollapsed(current => !current);
+  const workbench = (
+    <AnalyzerWorkbench
+      showSidebarToggle
+      isSidebarCollapsed={isSidebarCollapsed}
+      onToggleSidebar={toggleSidebar}
+    />
+  );
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-heal-canvas text-heal-ink antialiased dark:bg-[#060606] dark:text-white">
+    <div className="heal-space analyzer-space flex h-screen w-full overflow-hidden bg-heal-canvas text-heal-ink antialiased dark:bg-[#060606] dark:text-white">
       {!isSidebarCollapsed ? <Sidebar isOpen={isSidebarOpen} setIsOpen={setIsSidebarOpen} /> : null}
 
       <div
@@ -20,12 +47,10 @@ function AnalyzerPageWithSidebar() {
           <Topbar onMenuClick={() => setIsSidebarOpen(true)} />
         </div>
 
-        <div className="relative flex min-h-0 flex-grow flex-col overflow-hidden bg-heal-canvas dark:bg-[#060606]">
-          <AnalyzerWorkbench
-            showSidebarToggle
-            isSidebarCollapsed={isSidebarCollapsed}
-            onToggleSidebar={() => setIsSidebarCollapsed(current => !current)}
-          />
+        <div className="analyzer-scroll relative min-h-0 flex-grow overflow-y-auto">
+          {import.meta.env.MODE === 'staging'
+            ? <ResearchMode toggle={toggleSidebar}>{workbench}</ResearchMode>
+            : workbench}
         </div>
       </div>
     </div>

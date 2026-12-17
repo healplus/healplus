@@ -62,10 +62,11 @@ describe('Sidebar', () => {
       '/dashboard',
       '/patients',
       '/evaluations/new',
-      '/reports'
+      '/settings'
     ]);
 
     const mobileMenu = screen.getByLabelText('Menu móvel');
+    expect(within(mobileMenu).getByText('Relatórios')).toBeInTheDocument();
     expect(within(mobileMenu).getByText('HEAL Analyzer')).toBeInTheDocument();
     expect(within(mobileMenu).getByText('Perfil')).toBeInTheDocument();
   });
@@ -77,24 +78,27 @@ describe('Sidebar', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText('Dashboard')).toBeInTheDocument();
-    expect(screen.getByText('Pacientes')).toBeInTheDocument();
-    expect(screen.getByText(/Avalia[cç][oõ]es/i)).toBeInTheDocument();
-    expect(screen.getByText('Agenda')).toBeInTheDocument();
-    expect(screen.getByText(/Relat[oó]rios/i)).toBeInTheDocument();
-    expect(screen.getByText('Assistente')).toBeInTheDocument();
-    expect(screen.getByText('Perfil')).toBeInTheDocument();
-    expect(screen.getByText('Fatec Itaquera')).toBeInTheDocument();
-    expect(screen.getByText('alice@example.com')).toBeInTheDocument();
-    expect(screen.getByText('Alice Liddell')).toBeInTheDocument();
+    const tabs = within(screen.getByRole('navigation',{name:'Navegação principal'}));
+    expect(tabs.getAllByRole('link').map(a=>a.getAttribute('href'))).toEqual(['/dashboard','/patients','/evaluations/new','/agenda','/settings']);
+    expect(tabs.queryByRole('button')).toBeNull();
+    expect(screen.getAllByText('Dashboard').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Pacientes').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Avalia[cç][oõ]es/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Agenda').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Relat[oó]rios/i).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Assistente')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Perfil').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Fatec Itaquera').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('alice@example.com').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Alice Liddell').length).toBeGreaterThan(0);
 
     // Clica em "Mais" para abrir o dropdown
     const maisButton = screen.getByRole('button', { name: /Mais/i });
     await userEvent.click(maisButton);
 
-    expect(screen.getByText(/Comparar evolu[cç][aã]o/i)).toBeInTheDocument();
-    expect(screen.getByText('HEAL Analyzer')).toBeInTheDocument();
-    expect(screen.getByText(/Configura[cç][oõ]es/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Comparar evolu[cç][aã]o/i).length).toBeGreaterThan(0);
+    expect(screen.getAllByText('HEAL Analyzer').length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Configura[cç][oõ]es/i).length).toBeGreaterThan(0);
   });
 
   it('ativa apenas Relatórios na rota /reports', async () => {
@@ -133,7 +137,7 @@ describe('Sidebar', () => {
     expect(compareLink.className).toContain('text-heal-blue');
   });
 
-  it('mantém no drawer móvel o assistente, perfil, comparação, Analyzer e configurações', () => {
+  it('mantém no menu móvel perfil, comparação, Analyzer e configurações', () => {
     render(
       <MemoryRouter initialEntries={['/analyzer']}>
         <Sidebar isOpen setIsOpen={() => undefined} />
@@ -142,9 +146,10 @@ describe('Sidebar', () => {
 
     const mobileMenu = screen.getByLabelText('Menu móvel');
 
-    expect(within(mobileMenu).getByText('Assistente')).toBeInTheDocument();
+    expect(within(mobileMenu).queryByText('Assistente')).not.toBeInTheDocument();
     expect(within(mobileMenu).getByText('Perfil')).toBeInTheDocument();
     expect(within(mobileMenu).getByText(/Comparar evolu[cç][aã]o/i)).toBeInTheDocument();
+    expect(within(mobileMenu).getByText('Relatórios')).toBeInTheDocument();
     expect(within(mobileMenu).getByText('HEAL Analyzer')).toBeInTheDocument();
     expect(within(mobileMenu).getByText(/Configura[cç][oõ]es/i)).toBeInTheDocument();
 

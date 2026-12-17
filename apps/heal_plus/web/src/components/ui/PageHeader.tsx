@@ -36,7 +36,7 @@ export function PageHeader({
   };
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 dark:bg-[#0c0c0e]/95 backdrop-blur-md border-b border-heal-line/60 dark:border-zinc-800/60 px-4 py-3 flex items-center justify-between gap-4 select-none">
+    <header className="page-heading sticky top-0 z-30 bg-white/95 dark:bg-[#0c0c0e]/95 backdrop-blur-md border-b border-heal-line/60 dark:border-zinc-800/60 px-4 py-3 flex items-center justify-between gap-4 select-none">
       <div className="flex items-center gap-3.5 min-w-0 flex-1">
         {showSidebarToggle && onToggleSidebar && (
           <button
@@ -68,18 +68,18 @@ export function PageHeader({
               {eyebrow}
             </p>
           )}
-          <h1 className="text-lg font-black text-heal-ink dark:text-white truncate leading-tight">
+          <h1 className="text-lg font-black text-heal-ink dark:text-white leading-tight">
             {title}
           </h1>
           {description && (
-            <p className="text-xs text-heal-muted dark:text-zinc-400 truncate mt-0.5 font-medium">
+            <p className="text-xs text-heal-muted dark:text-zinc-400 mt-0.5 font-medium">
               {description}
             </p>
           )}
         </div>
       </div>
 
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="heading-actions">{action}</div>}
     </header>
   );
 }

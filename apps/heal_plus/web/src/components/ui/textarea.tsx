@@ -21,6 +21,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           </label>
         )}
         <textarea
+          aria-invalid={Boolean(error)}
+          aria-describedby={error ? textareaId+'-error' : helperText ? textareaId+'-help' : undefined}
           ref={ref}
           id={textareaId}
           className={`
@@ -37,10 +39,10 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
           {...props}
         />
         {error && (
-          <p className="mt-1.5 text-xs font-medium text-heal-danger">{error}</p>
+          <p role="alert" id={textareaId+'-error'} className="mt-1.5 text-xs font-medium text-heal-danger">{error}</p>
         )}
         {helperText && !error && (
-          <p className="mt-1.5 text-xs text-heal-muted">{helperText}</p>
+          <p id={textareaId+'-help'} className="mt-1.5 text-xs text-heal-muted">{helperText}</p>
         )}
       </div>
     );

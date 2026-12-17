@@ -7,7 +7,6 @@ interface BreadcrumbItem {
 
 function routeBreadcrumbs(pathname: string): BreadcrumbItem[] {
   if (pathname === '/dashboard') return [{ label: 'Dashboard' }];
-  if (pathname === '/chat') return [{ label: 'Assistente' }];
   if (pathname === '/patients') return [{ label: 'Pacientes' }];
   if (/^\/patients\/[^/]+$/.test(pathname)) {
     return [{ label: 'Pacientes', to: '/patients' }, { label: 'Registro atual' }];

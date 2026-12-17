@@ -1,3 +1,4 @@
+import { todayISO } from '../../lib/date';
 import { Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -242,7 +243,7 @@ export function ClinicalEvaluationEditModal({
           <div className="grid gap-4 md:grid-cols-2">
             <Input
               label="Data da avaliação"
-              type="date"
+              type="date" max={todayISO()} lang="pt-BR"
               value={draft.date}
               onChange={event => updateDraft('date', event.target.value)}
               error={errors.date}
