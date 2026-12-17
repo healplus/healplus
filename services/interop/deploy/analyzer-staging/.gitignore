@@ -1,0 +1,6 @@
+/node_modules/
+/swagger/openapi.json
+/neural/*.pt
+/neural/*.ts
+/neural/hashes.json
+/neural/__pycache__/

@@ -16,7 +16,7 @@ const paddings = {
 
 export function Card({ children, className = '', hover = false, padding = 'md' }: CardProps) {
   return (
-    <div
+    <div data-surface="card"
       className={`
         bg-white dark:bg-[#0c0c0e]
         border border-heal-line/75 dark:border-zinc-800/80

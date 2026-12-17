@@ -1,3 +1,5 @@
+import { addDays, format } from 'date-fns';
+import { Link } from 'react-router';
 import { CalendarDays, Edit, Plus, Trash2, ArrowLeft, ArrowRight } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
@@ -61,9 +63,9 @@ export function AgendaPage() {
     }
     if (view === 'lista') return list;
     const today = todayISO();
-    if (view === 'semana') return list.filter(item => item.date >= today).slice(0, 7);
-    return list.filter(item => item.date.slice(0, 7) === today.slice(0, 7));
-  }, [appointments, view, selectedCalDate]);
+    if (view === 'semana') return list.filter(item => item.date >= today && item.date < format(addDays(new Date(),7), 'yyyy-MM-dd'));
+    return list.filter(item => item.date.slice(0, 7) === String(calYear)+'-'+String(calMonth+1).padStart(2,'0'));
+  }, [appointments, view, selectedCalDate, calMonth, calYear]);
 
   const appointmentDates = useMemo(() => {
     return new Set(appointments.map(a => a.date));
@@ -135,12 +137,12 @@ export function AgendaPage() {
   if (loading) return <LoadingState label="Carregando agenda..." />;
 
   return (
-    <div className="flex flex-col xl:flex-row min-h-screen min-w-0 bg-white dark:bg-[#0c0c0e]">
+    <div className="workspace-page calendar-page">
       {/* Coluna Central */}
-      <div className="flex-grow max-w-5xl w-full border-r border-heal-line dark:border-zinc-800/60 min-h-screen flex flex-col min-w-0">
+      <div className="page-content">
         <PageHeader
           title="Agenda"
-          description="Controle de atendimentos clínicos"
+          description="Atendimentos e retornos"
           action={
             <Button icon={<Plus className="h-4 w-4" />} onClick={() => { setEditing(null); setModalOpen(true); }}>
               Novo atendimento
@@ -149,13 +151,13 @@ export function AgendaPage() {
         />
 
         {/* View Switcher Tabs */}
-        <div className="flex w-full border-b border-heal-line/60 dark:border-zinc-800/60 bg-transparent select-none">
+        <div className="segments">
           {(['lista', 'semana', 'mes'] as const).map(item => {
             const active = view === item;
-            const label = item === 'mes' ? 'Mês' : item[0].toUpperCase() + item.slice(1);
+            const label = item === 'semana' ? '7 dias' : item === 'mes' ? 'Mês' : item[0].toUpperCase() + item.slice(1);
             return (
               <button
-                key={item}
+                key={item} aria-pressed={active}
                 type="button"
                 className={`relative flex-1 py-3 text-xs font-bold transition-colors text-center cursor-pointer ${
                   active ? 'text-heal-ink dark:text-white' : 'text-heal-muted hover:text-heal-ink dark:hover:text-white'
@@ -191,7 +193,7 @@ export function AgendaPage() {
         <div className="p-4 sm:p-6 flex-grow space-y-4">
           {loadError ? <EmptyState title="Erro ao carregar agenda" description={loadError} /> : null}
 
-          {!loadError && visibleAppointments.length ? (
+          {loadError ? null : visibleAppointments.length ? (
             <div className="grid gap-3">
               {visibleAppointments.map(appointment => (
                 <Card key={appointment.id} className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between border-heal-line/75 dark:border-zinc-800/80 bg-white dark:bg-[#0c0c0e] p-4">
@@ -206,7 +208,7 @@ export function AgendaPage() {
                           {appointment.status}
                         </Badge>
                       </div>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">{formatDate(appointment.date)} às {appointment.time} · {appointment.type}</p>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-zinc-400">{formatDate(appointment.date)} às {appointment.time.slice(0,5)} · {appointment.type}</p>
                       {appointment.notes ? <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-zinc-300">{appointment.notes}</p> : null}
                     </div>
                   </div>
@@ -227,13 +229,13 @@ export function AgendaPage() {
               ))}
             </div>
           ) : (
-            <EmptyState title="Agenda vazia" description="Cadastre atendimentos para validar CRUD e próximos eventos no dashboard." />
+            <EmptyState title="Nenhum atendimento" description="Não há horários agendados para esta seleção." icon={<CalendarDays size={26}/>} />
           )}
         </div>
       </div>
 
       {/* Coluna Lateral Direita: Twitter-style Calendar */}
-      <aside className="hidden xl:block w-96 p-5 shrink-0 min-h-screen">
+      <aside aria-label="Calendário de atendimentos">
         <div className="sticky top-6 space-y-6">
           <Card className="p-4 border-heal-line/75 dark:border-zinc-800/80 bg-white dark:bg-[#0c0c0e]">
             {/* Header: Month & Navigation */}
@@ -244,14 +246,14 @@ export function AgendaPage() {
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={prevMonth}
+                  aria-label="Mês anterior" onClick={() => {setSelectedCalDate(null);prevMonth()}}
                   className="p-1.5 hover:bg-heal-canvas/60 dark:hover:bg-zinc-900 rounded-lg text-heal-muted hover:text-heal-ink dark:hover:text-white transition-colors cursor-pointer border-0 bg-transparent"
                 >
                   <ArrowLeft className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
-                  onClick={nextMonth}
+                  aria-label="Próximo mês" onClick={() => {setSelectedCalDate(null);nextMonth()}}
                   className="p-1.5 hover:bg-heal-canvas/60 dark:hover:bg-zinc-900 rounded-lg text-heal-muted hover:text-heal-ink dark:hover:text-white transition-colors cursor-pointer border-0 bg-transparent"
                 >
                   <ArrowRight className="h-4 w-4" />
@@ -275,7 +277,7 @@ export function AgendaPage() {
                 
                 return (
                   <button
-                    key={idx}
+                    key={idx} aria-pressed={isSelected} aria-label={formatDate(cell.dateStr)}
                     type="button"
                     onClick={() => setSelectedCalDate(isSelected ? null : cell.dateStr)}
                     className={`relative aspect-square flex flex-col items-center justify-center text-xs font-bold rounded-full transition-all cursor-pointer border-0 bg-transparent hover:bg-heal-softBlue/55 dark:hover:bg-blue-900/30 ${
@@ -315,7 +317,7 @@ export function AgendaPage() {
       </aside>
 
       <Modal open={modalOpen} title={editing ? 'Editar atendimento' : 'Novo atendimento'} onClose={() => setModalOpen(false)}>
-        <AppointmentForm patients={patients} appointment={editing} defaultPatientId={searchParams.get('patientId') || undefined} onSubmit={handleSubmit} onCancel={() => setModalOpen(false)} />
+        {!patients.length ? <EmptyState title="Cadastre um paciente" description="Selecione um paciente ativo para criar um atendimento." action={<Link className="workspace-link" to="/patients">Ir para pacientes</Link>}/> : <AppointmentForm patients={patients} appointment={editing} defaultPatientId={searchParams.get('patientId') || undefined} onSubmit={handleSubmit} onCancel={() => setModalOpen(false)} />}
       </Modal>
     </div>
   );

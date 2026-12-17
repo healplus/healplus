@@ -54,7 +54,7 @@ export function ComparisonView({ patient, evaluationA, evaluationB, allEvaluatio
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-start">
           <div>
             <p className="text-xs font-black uppercase tracking-[0.18em] text-heal-muted dark:text-zinc-500">Comparativo clínico</p>
-            <h2 className="mt-1 text-2xl font-black text-heal-ink dark:text-white">{patient.name}</h2>
+            <h2 className="mt-1 report-title text-2xl font-black text-heal-ink dark:text-white">{patient.name}</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-heal-muted dark:text-zinc-400">{comparable
               ? 'Confirme se os registros são da mesma ferida. A cobertura da ROI depende do enquadramento de cada foto.'
               : 'Selecione registros do mesmo paciente e da mesma região para comparar a evolução.'}</p>
@@ -208,7 +208,7 @@ function CompareCard({ title, evaluation, area, ownerId }: { title: string; eval
         <Badge tone="slate">{formatDate(evaluation.date)}</Badge>
         <Badge tone={evaluation.painLevel >= 7 ? 'red' : evaluation.painLevel >= 4 ? 'amber' : 'green'}>Dor {evaluation.painLevel}/10</Badge>
       </div>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-950">
+      <div className={image ? 'relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-950' : 'surface'}>
         {image ? (
           <>
             <img src={image.downloadURL} alt="" className="h-full w-full object-contain" />

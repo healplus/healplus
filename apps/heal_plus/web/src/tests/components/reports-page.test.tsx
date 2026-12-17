@@ -80,7 +80,24 @@ describe('ReportsPage', () => {
     const evaluationSelect = (await screen.findByLabelText(/avalia/i)) as HTMLSelectElement;
 
     await waitFor(() => expect(evaluationSelect.value).toBe('eval-1'));
-    expect(screen.getByText('2026-05-01 - Região Sacral')).toBeInTheDocument();
+    expect(screen.getByText('01/05/2026 · Região Sacral')).toBeInTheDocument();
     expect(screen.getByText('Prévia Região Sacral')).toBeInTheDocument();
+  });
+
+  it('mostra a próxima ação sem campos de exportação quando não há avaliações', async () => {
+    mocks.listEvaluations.mockResolvedValue([]);
+    const { ReportsPage } = await import('../../features/reports/ReportsPage');
+    render(<ReportsPage />, { wrapper: MemoryRouter });
+    expect(await screen.findByText('Nenhum relatório disponível')).toBeInTheDocument();
+    expect(screen.getByRole('link',{name:'Nova avaliação'})).toHaveAttribute('href','/evaluations/new');
+    expect(screen.queryByText('Baixar PDF')).not.toBeInTheDocument();
+  });
+
+  it('distingue falha de carregamento do estado vazio', async () => {
+    mocks.listEvaluations.mockRejectedValue(new Error('private-test-detail'));
+    const { ReportsPage } = await import('../../features/reports/ReportsPage');
+    render(<ReportsPage />, { wrapper: MemoryRouter });
+    expect(await screen.findByRole('button',{name:'Tentar novamente'})).toBeInTheDocument();
+    expect(screen.queryByText('private-test-detail')).not.toBeInTheDocument();
   });
 });

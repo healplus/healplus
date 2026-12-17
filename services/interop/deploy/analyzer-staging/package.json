@@ -1,0 +1,8 @@
+{
+  "name": "heal-analyzer-staging",
+  "private": true,
+  "scripts": {"start": "node build-openapi.mjs && node server.mjs"},
+  "dependencies": {
+    "swagger-ui-dist": "5.36.0"
+  }
+}

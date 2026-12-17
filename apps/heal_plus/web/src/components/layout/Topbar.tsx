@@ -10,12 +10,12 @@ interface TopbarProps {
 export function Topbar({ onMenuClick }: TopbarProps) {
   const { user, profile } = useAuth();
   const displayName = profile?.displayName || user?.displayName || user?.email || '';
-  const photoURL = profile?.photoURL || user?.photoURL;
+  const photoURL = profile?.settings?.showProfilePhoto === false ? null : profile?.photoURL || user?.photoURL;
 
   return (
     <header
       aria-label="Cabeçalho móvel"
-      className="fixed inset-x-0 top-0 z-40 flex min-h-16 shrink-0 items-center gap-3 border-b border-heal-line bg-white/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] shadow-sm backdrop-blur-xl sm:px-6 lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95"
+      className="heal-top fixed inset-x-0 top-0 z-40 flex min-h-16 shrink-0 items-center gap-3 border-b border-heal-line bg-white/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] shadow-sm backdrop-blur-xl sm:px-6 lg:hidden dark:border-zinc-800 dark:bg-zinc-950/95"
     >
       <button
         type="button"
@@ -26,7 +26,7 @@ export function Topbar({ onMenuClick }: TopbarProps) {
         <Menu className="h-6 w-6" strokeWidth={1.8} aria-hidden="true" />
       </button>
 
-      <span className="min-w-0 flex-1" aria-hidden="true" />
+      <Link to="/dashboard" className="mr-auto"><img src="/images/Logo_final_modobranco.png" width="100" alt="Heal+" /></Link>
 
       <Link
         to="/notifications"

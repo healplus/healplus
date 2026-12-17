@@ -1,3 +1,5 @@
+import { formatPhone } from '../../lib/contactFormat';
+import { formatDate } from '../../lib/date';
 import { Archive, ArchiveRestore, Edit, UserRound } from 'lucide-react';
 import { Link } from 'react-router';
 
@@ -13,7 +15,7 @@ interface PatientCardProps {
 
 export function PatientCard({ patient, onEdit, onArchive }: PatientCardProps) {
   return (
-    <article className="rounded-card border border-heal-line bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-heal-blue/40 hover:shadow-soft dark:border-zinc-800 dark:bg-zinc-900 flex flex-col justify-between h-full">
+    <article className="surface flex flex-col justify-between h-full">
       <div>
         <Link to={`/patients/${patient.id}`} className="flex items-start gap-3 min-w-0">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-heal-softBlue text-heal-blue dark:bg-blue-950/40">
@@ -25,16 +27,16 @@ export function PatientCard({ patient, onEdit, onArchive }: PatientCardProps) {
               <Badge tone={patient.archived ? 'slate' : 'green'}>{patient.archived ? 'Arquivado' : 'Ativo'}</Badge>
             </div>
             <p className="mt-1.5 text-xs text-heal-muted dark:text-zinc-400 truncate" title={patient.phone}>
-              <strong>Tel:</strong> {patient.phone || 'Sem telefone'}
+              <strong>Tel:</strong> {formatPhone(patient.phone) || 'Sem telefone'}
             </p>
-            <p className="mt-0.5 text-xs text-heal-muted dark:text-zinc-400 truncate" title={patient.email}>
-              <strong>Email:</strong> {patient.email || 'Sem e-mail'}
+            <p className="mt-0.5 text-xs text-heal-muted dark:text-zinc-400 truncate" title={formatDate(patient.birthDate)}>
+              Nascimento · {formatDate(patient.birthDate)}
             </p>
           </div>
         </Link>
       </div>
 
-      <div className="mt-4 pt-3 border-t border-heal-line/60 dark:border-zinc-800/60 flex items-center justify-end gap-2">
+      <div className="mt-4 pt-3 border-t border-heal-line/60 dark:border-zinc-800/60 flex flex-wrap items-center justify-end gap-2">
         <Button 
           type="button" 
           variant="secondary" 

@@ -1,3 +1,4 @@
+import { formatPhone } from '../../lib/contactFormat';
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router';
 import { useForm } from 'react-hook-form';
@@ -83,7 +84,7 @@ export function SettingsPage() {
       email: profile?.email || user?.email || '',
       professionalArea: profile?.professionalArea || '',
       clinicName: profile?.clinicName || '',
-      phone: profile?.phone || ''
+      phone: formatPhone(profile?.phone || '')
     });
   }, [profile, reset, user]);
 
@@ -182,7 +183,7 @@ export function SettingsPage() {
     {
       id: 'sua-conta',
       title: 'Sua conta',
-      description: 'Edite seu nome, e-mail visual, área de atuação, clínica, telefone e foto.',
+      description: 'Nome, contato, foto e dados profissionais.',
       icon: UserRound,
       keywords: ['sua conta', 'perfil', 'nome', 'email', 'telefone', 'foto', 'clinica', 'atuacao', 'profissional', 'avatar']
     },
@@ -217,10 +218,10 @@ export function SettingsPage() {
   );
 
   return (
-    <div className="flex flex-col md:flex-row min-h-screen w-full bg-white dark:bg-[#0c0c0e] antialiased">
+    <div className="settings-layout">
       {/* Central Settings List Column */}
       <div
-        className={`w-full md:w-[320px] lg:w-[350px] border-r border-heal-line/75 dark:border-zinc-800/80 flex-shrink-0 flex flex-col bg-slate-50/10 dark:bg-zinc-950/10 ${
+        className={`w-full md:w-[295px] xl:w-[330px] border-r border-heal-line/75 dark:border-zinc-800/80 flex-shrink-0 flex flex-col bg-slate-50/10 dark:bg-zinc-950/10 ${
           mobileShowDetails ? 'hidden md:flex' : 'flex'
         }`}
       >
@@ -230,7 +231,7 @@ export function SettingsPage() {
               Configurações
             </h1>
             <p className="text-heal-muted dark:text-zinc-500 text-[10px] uppercase font-bold tracking-wider mt-0.5">
-              Preferências e conta do profissional
+              Conta e preferências
             </p>
           </div>
         </div>
@@ -241,7 +242,7 @@ export function SettingsPage() {
             <Search className="w-4 h-4 text-heal-muted mr-2 flex-shrink-0" />
             <input
               type="text"
-              placeholder="Buscar configuração"
+              aria-label="Buscar configuração" placeholder="Buscar configuração"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-transparent text-xs text-heal-ink dark:text-white focus:outline-none placeholder-heal-muted/70"
@@ -249,7 +250,7 @@ export function SettingsPage() {
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery('')}
+                aria-label="Limpar busca" onClick={() => setSearchQuery('')}
                 className="text-heal-muted hover:text-heal-ink dark:hover:text-white cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
@@ -270,7 +271,7 @@ export function SettingsPage() {
               const isSelected = activeTab === tab.id;
               return (
                 <button
-                  key={tab.id}
+                  key={tab.id} aria-pressed={isSelected}
                   type="button"
                   onClick={() => {
                     setActiveTab(tab.id);
@@ -288,7 +289,7 @@ export function SettingsPage() {
                     />
                     <div className="space-y-0.5">
                       <span className="text-xs font-bold tracking-wide block">{tab.title}</span>
-                      <span className="text-[10px] text-heal-muted dark:text-zinc-500 font-semibold block md:hidden lg:block leading-tight">
+                      <span className="text-[13px] text-heal-muted dark:text-zinc-400 font-normal block mt-1 leading-tight">
                         {tab.description}
                       </span>
                     </div>
@@ -315,7 +316,7 @@ export function SettingsPage() {
         <div className="p-4 border-b border-heal-line/75 dark:border-zinc-800/80 flex items-center gap-3 sticky top-0 z-10 bg-white dark:bg-[#0c0c0e]">
           <button
             type="button"
-            onClick={() => setMobileShowDetails(false)}
+            aria-label="Voltar para configurações" onClick={() => setMobileShowDetails(false)}
             className="md:hidden p-1.5 hover:bg-slate-50 dark:hover:bg-zinc-900/50 rounded-xl text-heal-muted dark:text-zinc-400 hover:text-heal-ink dark:hover:text-white transition-colors cursor-pointer"
           >
             <ArrowLeft className="w-5 h-5" />
@@ -339,7 +340,7 @@ export function SettingsPage() {
                   Informações Clínicas & Perfil
                 </h3>
                 <p className="text-xs text-heal-muted dark:text-zinc-500 leading-relaxed">
-                  Atualize seus dados profissionais e de contato que ficarão visíveis para seus pacientes e colegas.
+                  Atualize seu perfil e os dados de contato da sua conta.
                 </p>
               </div>
 
@@ -403,7 +404,7 @@ export function SettingsPage() {
                   />
 
                   <Input
-                    label="E-mail visual"
+                    label="E-mail de contato"
                     type="email"
                     error={errors.email?.message}
                     icon={<Mail className="w-4 h-4 text-heal-muted" />}
@@ -425,7 +426,7 @@ export function SettingsPage() {
                   />
 
                   <Input
-                    label="Telefone"
+                    label="Telefone" type="tel" inputMode="tel" placeholder="(11) 91234-5678" maxLength={30}
                     error={errors.phone?.message}
                     icon={<Phone className="w-4 h-4 text-heal-muted" />}
                     {...register('phone')}

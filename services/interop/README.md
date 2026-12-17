@@ -73,6 +73,8 @@ Diferenças intencionais em relação ao Flask:
 - O acesso ao paciente no chat é conferido no Supabase (`patients`, não arquivado, sob RLS), e não mais na cópia SQLite legada.
 - `X-Request-ID` só é ecoado quando tem formato seguro. Fora disso, é gerado um UUID.
 
+Para executar os modelos experimentais com o frontend, consulte o [guia de staging do Heal Analyzer](deploy/analyzer-staging/README.md).
+
 ### Analisador de feridas em Java
 
 `heal-wound-analyzer` reproduz o `ClinicalWoundAnalyzer` que o worker Python usa hoje (sem ROI manual). É uma heurística determinística de cor e textura, não um modelo treinado. O resultado é apoio à decisão para profissionais de saúde e não substitui a avaliação clínica.

@@ -170,55 +170,17 @@ async function login(page: Page, user: SyntheticUser): Promise<void> {
   await expect(page).toHaveURL(/\/dashboard$/);
 }
 
-async function connectSyntheticGoogleProvider(page: Page): Promise<void> {
-  await page.goto('/chat');
-  await page.getByLabel('Chave de API').fill('synthetic-provider-key');
-  await page.getByRole('button', { name: 'Salvar e usar' }).click();
-  await expect(page.getByLabel('Mensagem para o assistente')).toBeEnabled();
-}
-
 test('abre a tela de login', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByRole('button', { name: /^Entrar$/ })).toBeVisible();
 });
 
-test('não envia contexto clínico após cancelamento do consentimento', async ({ page }) => {
-  const user = await ensureSyntheticUser('e2e-consent@healplus.invalid');
-  await stubSupabase(page, user, { includeOwnedPatient: true });
-  let providerBody = '';
-  let providerRequests = 0;
-  await page.route('https://generativelanguage.googleapis.com/**', async route => {
-    providerRequests += 1;
-    providerBody = route.request().postData() ?? '';
-    await route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        candidates: [{ content: { parts: [{ text: 'Orientação geral segura.' }] } }]
-      })
-    });
-  });
+test('o chat desativado redireciona para o painel', async ({ page }) => {
+  const user = await ensureSyntheticUser('e2e-route@healplus.invalid');
+  await stubSupabase(page, user);
   await login(page, user);
-  await connectSyntheticGoogleProvider(page);
-
-  const prompt = 'Forneça uma orientação geral.';
-  await page.getByLabel('Mensagem para o assistente').fill(prompt);
-  await page.getByLabel('Enviar mensagem').click();
-  await expect(page.getByRole('heading', { name: 'Compartilhar dados com a IA?' })).toBeVisible();
-  await expect(page.getByText('Destino: https://generativelanguage.googleapis.com/v1beta')).toBeVisible();
-  await expect(page.getByText(/Identidade e contexto do paciente não serão enviados/i)).toBeVisible();
-  await page.getByRole('button', { name: 'Manter sem enviar' }).click();
-
-  expect(providerRequests).toBe(0);
-  await expect(page.getByLabel('Mensagem para o assistente')).toHaveValue(prompt);
-
-  await page.getByLabel('Enviar mensagem').click();
-  await page.getByRole('button', { name: 'Autorizar e enviar uma vez' }).click();
-
-  await expect(page.getByText('Orientação geral segura.')).toBeVisible();
-  expect(providerRequests).toBe(1);
-  expect(providerBody).toContain(prompt);
-  expect(providerBody).not.toContain('Paciente Sintético A');
+  await page.goto('/chat');
+  await expect(page).toHaveURL(/\/dashboard$/);
 });
 
 test('stepper é acessível por tecnologia assistiva e respeita movimento reduzido', async ({ page }) => {
@@ -292,35 +254,6 @@ test('identificador de outro usuário é negado sem revelar a existência do rec
       url.includes(`user_id=eq.${encodeURIComponent(user.localId)}`)
     )
   ).toBeTruthy();
-});
-
-test('falha do provedor preserva a mensagem e não ecoa segredo ou dado clínico', async ({ page }) => {
-  const user = await ensureSyntheticUser('e2e-provider-failure@healplus.invalid');
-  await stubSupabase(page, user, { includeOwnedPatient: true });
-  await page.route('https://generativelanguage.googleapis.com/**', async route => {
-    await route.fulfill({
-      status: 503,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        error: {
-          message: 'synthetic-provider-key Paciente Sintético A internal prompt'
-        }
-      })
-    });
-  });
-  await login(page, user);
-  await connectSyntheticGoogleProvider(page);
-
-  const prompt = 'Rascunho sintético para tentar novamente';
-  await page.getByLabel('Mensagem para o assistente').fill(prompt);
-  await page.getByLabel('Enviar mensagem').click();
-  await page.getByRole('button', { name: 'Autorizar e enviar uma vez' }).click();
-
-  await expect(page.getByText(prompt)).toBeVisible();
-  await expect(page.getByText(/provedor não conseguiu concluir/i)).toBeVisible();
-  await expect(page.getByText('synthetic-provider-key')).toHaveCount(0);
-  const pageText = await page.locator('body').innerText();
-  expect(pageText).not.toContain('internal prompt');
 });
 
 test('detecção automática no celular sem marcação oferece recuperação manual quando a API se abstém', async ({ page }) => {

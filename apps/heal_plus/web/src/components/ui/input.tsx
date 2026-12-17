@@ -1,3 +1,4 @@
+import { formatPhone } from '../../lib/contactFormat';
 import React, { forwardRef } from 'react';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -48,6 +49,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               h-11 ${endAdornment ? 'pr-11' : 'pr-3.5'}
             `}
             {...props}
+            onChange={event => {
+              const field = event.currentTarget;
+              if (props.type === 'tel' && field.selectionStart === field.value.length) {
+                field.value = formatPhone(field.value);
+              }
+              props.onChange?.(event);
+            }}
           />
           {endAdornment ? (
             <div className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-heal-muted">

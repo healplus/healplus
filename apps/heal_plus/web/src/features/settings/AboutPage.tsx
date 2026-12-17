@@ -3,12 +3,12 @@ import { PageHeader } from '../../components/ui/PageHeader';
 
 export function AboutPage() {
   return (
-    <div className="flex flex-col xl:flex-row min-h-screen min-w-0 bg-white dark:bg-[#0c0c0e]">
+    <div className="workspace-page account-page">
       {/* Coluna Central */}
-      <div className="flex-grow max-w-2xl w-full border-r border-heal-line dark:border-zinc-800/60 min-h-screen flex flex-col min-w-0">
+      <div className="page-content">
         <PageHeader showBack title="Sobre o Heal+" description={`Versão ${APP_VERSION}`} />
 
-        <div className="p-4 sm:p-6 space-y-4">
+        <div className="surface space-y-4">
           <p className="text-xs leading-relaxed text-slate-600 dark:text-zinc-400 select-none">
             Versão web acadêmica do Heal+, reconstruída em React, TypeScript, Vite e Supabase para demonstrar testes de autenticação,
             regras, persistência, upload, ROI e relatórios.

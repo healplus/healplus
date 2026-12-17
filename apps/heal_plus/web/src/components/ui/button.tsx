@@ -43,7 +43,7 @@ export function Button({
   ...props
 }: ButtonProps) {
   return (
-    <button
+    <button data-action={variant}
       aria-busy={isLoading || undefined}
       className={`
         inline-flex items-center justify-center font-semibold

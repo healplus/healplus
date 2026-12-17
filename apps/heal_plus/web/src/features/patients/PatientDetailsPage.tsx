@@ -1,3 +1,4 @@
+import { formatPhone } from '../../lib/contactFormat';
 import {
   AlertTriangle,
   CalendarPlus,
@@ -129,10 +130,10 @@ export function PatientDetailsPage() {
   if (!patient) return <EmptyState title="Paciente não encontrado" description="Verifique se o paciente existe para o usuário logado." />;
 
   const patientDashboardHeader = (
-    <div className="w-full border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0c0c0e] p-5">
+    <div className="surface w-full">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-heal-blue to-purple-600 text-white flex items-center justify-center shadow-md select-none shrink-0">
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-heal-softBlue text-heal-blue flex items-center justify-center shadow-md select-none shrink-0">
             <UserRound className="h-6 w-6 sm:h-7 sm:w-7" />
           </div>
           <div>
@@ -167,7 +168,7 @@ export function PatientDetailsPage() {
         <div>
           <span className="text-[10px] text-zinc-400 dark:text-zinc-500 font-black uppercase tracking-wider block mb-1">Contato</span>
           <p className="text-zinc-800 dark:text-zinc-200 text-sm font-bold flex items-center gap-1">
-            <Phone className="h-3.5 w-3.5 opacity-75 shrink-0" /> {patient.phone}
+            <Phone className="h-3.5 w-3.5 opacity-75 shrink-0" /> {formatPhone(patient.phone)}
           </p>
           {patient.email && (
             <p className="text-zinc-650 dark:text-zinc-300 font-medium flex items-center gap-1 mt-1 truncate">
@@ -192,13 +193,13 @@ export function PatientDetailsPage() {
   );
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen min-w-0 bg-white dark:bg-[#0c0c0e]">
+    <div className="workspace-page record-page">
       {/* Coluna Central (Timeline de Avaliações) */}
-      <div className="flex-grow max-w-2xl w-full border-r border-zinc-200 dark:border-zinc-800 min-h-screen flex flex-col min-w-0">
+      <div className="page-content">
         
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 bg-white/80 dark:bg-[#0c0c0e]/80 backdrop-blur-md border-b border-zinc-200 dark:border-zinc-800 px-4 py-2.5 flex items-center gap-4">
-          <PageHeader showBack title={patient.name} description="Prontuário Clínico & Evolução" />
+        <div className="flex flex-wrap justify-between gap-4">
+          <PageHeader showBack title={patient.name} description="Prontuário e evolução" />
         </div>
 
         {notice ? (
@@ -333,7 +334,7 @@ export function PatientDetailsPage() {
                       />
 
                       {/* Attachment image with ROI */}
-                      <div className="relative aspect-[16/9] w-full max-w-xl overflow-hidden rounded-xl bg-zinc-950 border border-zinc-200 dark:border-zinc-800 mt-3">
+                      <div className={evaluation.images[0] ? 'relative aspect-[16/9] w-full max-w-xl overflow-hidden rounded-xl bg-zinc-950 mt-3' : 'surface mt-3'}>
                         {evaluation.images[0] ? (
                           <>
                             <img src={evaluation.images[0].downloadURL} alt="" className="h-full w-full object-contain" />
@@ -565,7 +566,7 @@ export function PatientDetailsPage() {
       </div>
 
       {/* Coluna Direita (Widgets Clínicos) */}
-      <aside className="hidden md:block w-80 shrink-0 p-4 space-y-4 min-h-screen">
+      <aside className="hidden md:block w-80 shrink-0 space-y-4">
         
         {/* Ações Rápidas Box */}
         <div className="bg-zinc-50 dark:bg-zinc-900/40 rounded-2xl border border-zinc-100 dark:border-zinc-800 p-4 space-y-3">

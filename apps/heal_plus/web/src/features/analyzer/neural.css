@@ -1,0 +1,54 @@
+.neural,.clinical-home{width:min(100%,1100px);margin-inline:auto;padding:clamp(18px,3vw,44px);font:400 14px/1.55 'Heal Inter',sans-serif;color:var(--copy)}
+.neural header,.neural :is(button,.layers,li,.opacity){display:flex;align-items:center;gap:10px}
+.neural header{margin-bottom:24px;flex-wrap:wrap}
+.neural h1,.neural h2{font:700 clamp(23px,3vw,32px)/1.3 'Heal Round',sans-serif;letter-spacing:-.035em}
+.neural h2{font-size:19px}
+.neural header a{margin-left:auto}
+.neural :is(button,a,summary){font-weight:600;color:var(--action);cursor:pointer}
+.neural button{min-height:44px;justify-content:center;padding:8px 12px;border-radius:13px}
+.neural button:hover:not(:disabled){background:var(--tint)}
+.neural button:disabled{opacity:.52;cursor:default}
+.neural .primary{background:var(--brand);color:#062b3f;padding-inline:22px}
+.neural .primary:hover:not(:disabled){background:#40b6ed}
+.neural .neural-layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(300px,1fr);gap:clamp(22px,3vw,46px);align-items:start}
+.neural :is(.analysis-info,.image-source){display:flex;flex-direction:column;gap:16px;min-width:0}
+.neural .analysis-info{padding:8px 0}
+.neural .image-source{align-items:center;justify-content:center;background:var(--paper);border:1px dashed var(--field);min-height:390px;border-radius:22px;text-align:center;padding:20px;gap:8px}
+.neural .image-source svg{color:var(--action);margin-bottom:10px}
+.neural .image-source .primary{margin-top:14px}
+.neural :is(p,ol,.opacity){color:var(--subtle)}
+.neural li{min-height:37px;font-variant-numeric:tabular-nums}
+.neural ol li span{display:grid;place-items:center;width:26px;height:26px;border:1px solid var(--field);border-radius:50%;font-size:13px}
+.neural li:is([data-active=true],[data-done=true]) span{background:var(--brand);color:#062b3f;border:0}
+.neural [data-active=true]{font-weight:600;color:var(--copy)}
+.neural [role=status]:empty{display:none}
+.neural [role=status]{color:var(--action);font-weight:600}
+.neural [role=alert]{color:var(--copy);font-weight:600}
+.neural .limitations{font-size:13px;padding-top:14px;border-top:1px solid var(--edge)}
+.neural .permission{display:flex;gap:10px;cursor:pointer}
+.neural input{accent-color:var(--action)}
+.neural input[type=checkbox]{flex:0 0 19px;height:19px;margin-top:2px}
+.neural .scan-frame{position:relative;background:var(--paper);overflow:hidden;border-radius:18px;border:1px solid var(--edge)}
+.neural .scan-frame img{width:100%;height:clamp(230px,47vh,530px);object-fit:contain}
+.neural .scan-frame .overlay{position:absolute;inset:0}
+.neural .layers{gap:2px;margin-bottom:12px;font-size:13px}
+.neural .layers button{padding-inline:10px}
+.neural .layers button:last-child{margin-left:auto}
+.neural [aria-pressed=true]{background:var(--tint)}
+.neural .opacity{padding-top:14px;font-variant-numeric:tabular-nums}
+.neural .opacity input{width:100%;min-width:60px}
+.neural li i{width:12px;height:12px;border-radius:3px}
+.neural li strong{margin-left:auto}
+.neural code{font-size:12px;overflow-wrap:anywhere}
+.neural details p{margin-block:10px}
+@media(max-width:1023px){.neural .collapse-rail{display:none}.neural{padding-block:0}}
+@media(max-width:760px){
+.neural .neural-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+.neural header{margin-bottom:15px}
+.neural header a{font-size:13px}
+.neural .image-source{min-height:260px;padding:18px 10px}
+.neural .scan-frame img{height:clamp(185px,65vw,360px)}
+.neural .analysis-info{gap:12px}
+.neural .layers button{padding-inline:7px}
+.neural ol li{min-height:35px}
+}

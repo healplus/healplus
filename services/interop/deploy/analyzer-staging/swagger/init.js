@@ -1,0 +1,1 @@
+SwaggerUIBundle({url:'/openapi.json',dom_id:'#swagger',validatorUrl:null,deepLinking:true,persistAuthorization:false,withCredentials:false,defaultModelsExpandDepth:1,defaultModelExpandDepth:3,displayRequestDuration:true,filter:true,queryConfigEnabled:false});

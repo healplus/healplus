@@ -145,9 +145,9 @@ export function TimersStructuredSection({
           <Select label="Etiologia" options={FORM_OPTIONS.woundEtiologies} error={errors.woundEtiology?.message} {...register('woundEtiology')} />
         </div>
         <div className="mt-4 grid gap-4 md:grid-cols-4">
-          <Input label="Largura (cm)" inputMode="decimal" value={draft.width} onChange={event => setDraftField('width', event.target.value)} />
-          <Input label="Comprimento (cm)" inputMode="decimal" value={draft.length} onChange={event => setDraftField('length', event.target.value)} />
-          <Input label="Profundidade (cm)" inputMode="decimal" value={draft.depth} onChange={event => setDraftField('depth', event.target.value)} />
+          <Input label="Largura (cm)" inputMode="decimal" placeholder="0,0" value={draft.width} onChange={event => setDraftField('width', event.target.value)} />
+          <Input label="Comprimento (cm)" inputMode="decimal" placeholder="0,0" value={draft.length} onChange={event => setDraftField('length', event.target.value)} />
+          <Input label="Profundidade (cm)" inputMode="decimal" placeholder="0,0" value={draft.depth} onChange={event => setDraftField('depth', event.target.value)} />
           <Input label="Tempo de evolução" value={draft.evolutionTime} onChange={event => setDraftField('evolutionTime', event.target.value)} />
         </div>
 
@@ -264,7 +264,7 @@ export function TimersStructuredSection({
           }}
         />
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <Input label="Data de retorno" type="date" value={draft.followUpDate} onChange={event => setDraftField('followUpDate', event.target.value)} />
+          <Input label="Data de retorno" type="date" lang="pt-BR" value={draft.followUpDate} onChange={event => setDraftField('followUpDate', event.target.value)} />
           <Input label="Profissional responsável" value={draft.responsibleProfessional} onChange={event => setDraftField('responsibleProfessional', event.target.value)} />
           <Input label="COREN/CRM" value={draft.registry} onChange={event => setDraftField('registry', event.target.value)} />
         </div>

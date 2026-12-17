@@ -1,5 +1,5 @@
 import { X } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 interface ModalProps {
   open: boolean;
@@ -18,17 +18,40 @@ const sizeClasses = {
 };
 
 export function Modal({ open, title, onClose, children, size = 'md', maxWidth }: ModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const node = dialog.current;
+    if (!open || !node) return;
+    if (typeof node.showModal !== 'function') {
+      node.open = true;
+      return () => {
+        node.open = false;
+      };
+    }
+    node.showModal();
+    return () => node.close();
+  }, [open]);
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <button type="button" className="fixed inset-0 bg-slate-950/45 backdrop-blur-sm" aria-label="Fechar modal" onClick={onClose} />
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="heal-dialog fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-transparent text-inherit"
+    >
+      <button
+        type="button"
+        className="fixed inset-0 bg-slate-950/45 backdrop-blur-sm"
+        aria-label="Fechar modal"
+        onClick={onClose}
+      />
       <div className="flex min-h-full items-center justify-center p-4">
         <section
           className={`relative w-full ${maxWidth || sizeClasses[size]} overflow-hidden rounded-[1.25rem] border border-heal-line bg-white shadow-soft dark:border-zinc-800 dark:bg-zinc-900`}
-          role="dialog"
-          aria-modal="true"
-          aria-label={title}
         >
           {title ? (
             <div className="flex items-center justify-between border-b border-heal-line px-6 py-4 dark:border-zinc-800">
@@ -46,6 +69,6 @@ export function Modal({ open, title, onClose, children, size = 'md', maxWidth }:
           <div className="p-6">{children}</div>
         </section>
       </div>
-    </div>
+    </dialog>
   );
 }

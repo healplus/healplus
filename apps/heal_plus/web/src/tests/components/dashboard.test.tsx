@@ -43,7 +43,7 @@ describe('DashboardPage', () => {
     const { DashboardPage } = await import('../../features/dashboard/DashboardPage');
     render(<DashboardPage />, { wrapper: MemoryRouter });
 
-    expect(await screen.findByText('Pronto para acompanhar?')).toBeInTheDocument();
+    expect(await screen.findByText('Nova avaliação')).toBeInTheDocument();
     expect(screen.queryByText('Próximos atendimentos')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Assistente/i })).not.toBeInTheDocument();
     expect(screen.queryByText('Tania Silva')).not.toBeInTheDocument();
@@ -54,10 +54,10 @@ describe('DashboardPage', () => {
     const { DashboardPage } = await import('../../features/dashboard/DashboardPage');
     render(<DashboardPage />, { wrapper: MemoryRouter });
 
-    expect(await screen.findByText('Pronto para acompanhar?')).toBeInTheDocument();
+    expect(await screen.findByText('Nova avaliação')).toBeInTheDocument();
     expect(screen.getAllByText('Pacientes ativos')).not.toHaveLength(0);
     expect(screen.getAllByText('Próximos atendimentos')).not.toHaveLength(0);
     expect(screen.getAllByText('Avaliações')).not.toHaveLength(0);
-    expect(screen.getByRole('link', { name: /Assistente/i })).toHaveAttribute('href', '/chat');
+    expect(screen.queryByRole('link', { name: /Assistente/i })).not.toBeInTheDocument();
   }, 10_000);
 });

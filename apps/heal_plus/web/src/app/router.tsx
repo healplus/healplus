@@ -5,11 +5,9 @@ import { ProtectedRoute } from '../components/layout/ProtectedRoute';
 import { AgendaPage } from '../features/agenda/AgendaPage';
 import { ForgotPasswordPage } from '../features/auth/ForgotPasswordPage';
 import { LoginPage } from '../features/auth/LoginPage';
-import { OnboardingPage } from '../features/auth/OnboardingPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
 import { AuthCallbackPage } from '../features/auth/AuthCallbackPage';
 import { AnalyzerPage, StandaloneAnalyzerPage } from '../features/analyzer/AnalyzerPage';
-import { ChatPage } from '../features/chat/ChatPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { EvaluationPage } from '../features/evaluations/EvaluationPage';
 import HomePage from '../features/home/HomePage';
@@ -44,13 +42,11 @@ export const router = createBrowserRouter([
         {
           element: <ProtectedRoute />,
           children: [
-            { path: '/onboarding', element: <OnboardingPage /> },
             ...(!localAnalyzerMode ? [{ path: '/analyzer', element: <AnalyzerPage /> }] : []),
             {
               element: <AppShell />,
               children: [
                 { path: '/dashboard', element: <DashboardPage /> },
-                { path: '/chat', element: <ChatPage /> },
                 { path: '/patients', element: <PatientsPage /> },
                 { path: '/patients/:patientId', element: <PatientDetailsPage /> },
                 { path: '/evaluations/new', element: <EvaluationPage /> },

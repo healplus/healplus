@@ -39,7 +39,7 @@ export function RegisterPage() {
     setError('');
     try {
       await registerWithEmail(values);
-      navigate('/onboarding');
+      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(friendlyAuthError(err));
     }

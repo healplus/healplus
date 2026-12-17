@@ -17,7 +17,7 @@ export function EmptyState({
   className = '',
 }: EmptyStateProps) {
   return (
-    <div className={`flex flex-col items-center justify-center px-6 py-16 text-center motion-safe:animate-fade-in ${className}`} role="status">
+    <div className={`empty-panel flex flex-col items-center justify-center px-6 py-16 text-center motion-safe:animate-fade-in ${className}`} role="status">
       <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-heal-softBlue dark:bg-blue-950/30 mb-5">
         {icon || <FolderOpen aria-hidden="true" className="h-7 w-7 text-heal-blue" />}
       </div>

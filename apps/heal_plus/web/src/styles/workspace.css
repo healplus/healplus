@@ -1,0 +1,650 @@
+@font-face {
+  font-family: 'Heal Round';
+  src: url('/fonts/Comfortaa_700Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Heal Inter';
+  src: url('/fonts/Inter_400Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Heal Inter';
+  src: url('/fonts/Inter_600SemiBold.ttf') format('truetype');
+  font-weight: 600 900;
+  font-display: swap;
+}
+
+.heal-space {
+  --brand: #50c3f7;
+  --paper: #fff;
+  --canvas: #f6f8fa;
+  --edge: #dfe6eb;
+  --subtle: #506270;
+  --action: #04638e;
+  --copy: #142936;
+  --tint: #e5f6ff;
+  --field: #b8c7d0;
+  --color-primary: var(--brand);
+  --color-primary-dark: #40b6ed;
+  --color-muted: var(--subtle);
+  --color-border: var(--edge);
+  font-family: 'Heal Inter', system-ui, sans-serif;
+  color: var(--copy);
+  background: var(--canvas);
+}
+.dark .heal-space {
+  --canvas: #101317;
+  --paper: #191e23;
+  --edge: #303940;
+  --subtle: #b6c4cc;
+  --action: #70ccf6;
+  --copy: #f2f6f9;
+  --tint: #14384a;
+  --field: #566775;
+}
+.heal-space :is(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 3px;
+}
+.heal-space :where(a, button) {
+  touch-action: manipulation;
+}
+.heal-space .text-heal-blue {
+  color: var(--action);
+}
+.heal-space .bg-heal-blue:not([role='switch']) {
+  background-color: var(--brand);
+  color: #072e41;
+}
+.heal-space .bg-heal-blue:not(:disabled):hover {
+  background-color: #40b6ed;
+}
+.heal-space .font-black,
+.heal-space .font-extrabold {
+  font-weight: 600;
+}
+.heal-space .clinical-home {
+  --ink: var(--copy);
+  --soft: var(--subtle);
+  --accent: var(--action);
+  --wash: var(--tint);
+}
+.heal-space .clinical-home .grouped,
+.heal-space .clinical-home .docs {
+  background: var(--paper);
+}
+.heal-space .clinical-home h1,
+.heal-space .clinical-home h2,
+.heal-space .page-heading h1,
+.heal-space .heal-dialog section > div > h2,
+.settings-layout h1,
+.heal-space .empty-panel h3,
+.report-title {
+  font-family: 'Heal Round', sans-serif;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+.heal-space [data-action] {
+  min-height: 44px;
+  border-radius: 14px;
+  font-size: 14px;
+  padding-inline: 17px;
+  box-shadow: none;
+  line-height: 1.3;
+  height: auto;
+  padding-block: 10px;
+}
+.heal-space [data-action='primary'],
+.workspace-link {
+  background: var(--brand);
+  color: #082e42;
+}
+.workspace-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 14px;
+  padding: 12px 18px;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 44px;
+}
+.heal-space [data-action='secondary'],
+.heal-space [data-action='outline'] {
+  background: var(--paper);
+  color: var(--copy);
+  border: 1px solid var(--field);
+}
+.heal-space [data-action]:not(:disabled):hover,
+.workspace-link:hover {
+  filter: brightness(0.955);
+}
+.heal-space [data-surface='card'],
+.surface,
+.heal-space .empty-panel {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 21px;
+  box-shadow: none;
+  min-width: 0;
+}
+.surface {
+  padding: clamp(16px, 2.2vw, 26px);
+}
+.workspace-page,
+.settings-layout {
+  width: min(100%, 1100px);
+  padding: clamp(20px, 3.5vw, 48px) clamp(18px, 3.6vw, 52px);
+  margin-inline: auto;
+  color: var(--copy);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.workspace-page {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+.page-content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.account-page {
+  max-width: 900px;
+}
+.heal-space .page-heading {
+  display: flex;
+  position: static;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 0;
+  margin: 0 0 6px;
+  border: none;
+  background: none;
+  backdrop-filter: none;
+  z-index: auto;
+}
+.page-heading > div:first-child {
+  flex: 1 1 260px;
+  gap: 10px;
+}
+.page-heading > div:first-child > button {
+  flex: none;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--paper);
+  min-width: 42px;
+  min-height: 42px;
+}
+.heal-space .page-heading h1,
+.settings-layout h1 {
+  font-size: clamp(25px, 2.5vw, 32px);
+  line-height: 1.27;
+  color: var(--copy);
+  overflow-wrap: anywhere;
+}
+.heal-space .page-heading h1 + p,
+.settings-layout h1 + p {
+  color: var(--subtle);
+  font-size: 14px;
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+  font-weight: 400;
+  margin-top: 5px;
+}
+.heal-space .empty-panel {
+  padding: clamp(34px, 6vw, 74px) 22px;
+}
+.heal-space .empty-panel > div:first-child {
+  background: var(--tint);
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--action);
+  margin-bottom: 18px;
+}
+.heal-space .empty-panel h3 {
+  font-size: 20px;
+  line-height: 1.35;
+  margin-bottom: 8px;
+}
+.heal-space .empty-panel > p {
+  color: var(--subtle);
+  max-width: 390px;
+  margin: 0;
+}
+.heal-space .empty-panel > div:last-child {
+  margin-top: 22px;
+}
+.heal-space .segments {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 5px;
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 18px;
+}
+.heal-space .segments button {
+  border-radius: 13px;
+  padding: 10px 6px;
+  min-height: 42px;
+  color: var(--subtle);
+  flex: 1;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.heal-space .segments button[aria-pressed='true'] {
+  color: #062f48;
+  background: var(--brand);
+}
+.heal-space .segments button > div.absolute {
+  display: none;
+}
+.heal-space .segments button:hover:not([aria-pressed='true']) {
+  background: var(--canvas);
+}
+.heal-space .heal-dialog section {
+  background: var(--paper);
+  border-color: var(--edge);
+  border-radius: 24px;
+}
+.heal-space .heal-dialog section h2 {
+  line-height: 1.4;
+}
+.heal-space .heal-dialog section form > div:last-child {
+  flex-wrap: wrap;
+}
+.heal-space
+  :is(input, textarea, select):not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='file'],
+    [type='range'],
+    [type='hidden'],
+    [type='color']
+  ).border {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--field);
+  border-radius: 14px;
+  font:
+    400 15px/1.4 'Heal Inter',
+    sans-serif;
+  background-color: var(--paper);
+  color: var(--copy);
+  min-height: 48px;
+  box-shadow: none;
+}
+.heal-space textarea.border {
+  min-height: 96px;
+}
+.heal-space :is(input, select, textarea)[aria-invalid='true'].border {
+  border-color: #c43434;
+}
+.heal-space :is(input, textarea)::placeholder {
+  color: var(--subtle);
+  opacity: 0.86;
+}
+.heal-space form :is(input, select, textarea) {
+  accent-color: var(--action);
+}
+.heal-space :is(form, .surface, .page-content) label {
+  color: var(--copy);
+}
+.heal-space .grid > * {
+  min-width: 0;
+}
+.heal-space :is(.account-page, .report-paper, .record-page, .settings-layout) {
+  overflow-wrap: anywhere;
+}
+.heal-space .account-page .surface .text-xs,
+.settings-layout .text-xs {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.heal-space .account-page .surface .text-xs.uppercase {
+  font-size: 12px;
+}
+.heal-space .account-page .surface > form,
+.heal-space .settings-layout form {
+  display: grid;
+  gap: 18px;
+}
+.heal-space .account-page .surface > form > *,
+.heal-space .settings-layout form > * {
+  margin-block: 0;
+}
+.settings-layout {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.settings-layout > div:first-child {
+  background: var(--paper);
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  overflow: hidden;
+  max-width: 100%;
+}
+.settings-layout > div:first-child > div:first-child {
+  position: static;
+  padding: 22px 18px;
+  background: var(--paper);
+}
+.settings-layout h1 {
+  font-size: 24px;
+}
+.settings-layout > div:last-child {
+  background: var(--paper);
+  border-radius: 20px;
+  border: 1px solid var(--edge);
+  overflow: hidden;
+}
+.settings-layout > div:last-child > div:first-child {
+  background: var(--paper);
+  padding: 20px;
+  position: static;
+}
+.settings-layout > div:last-child > div:last-child {
+  max-width: none;
+}
+.settings-layout [aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--action);
+}
+.settings-layout [aria-pressed='true'] div.absolute {
+  display: none;
+}
+.heal-space .report-paper {
+  border-top: 5px solid var(--brand);
+  padding: clamp(15px, 3vw, 32px);
+}
+.report-controls {
+  display: grid;
+  gap: 18px;
+}
+.report-controls .report-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--edge);
+  padding-top: 18px;
+}
+.report-actions label {
+  margin-right: auto;
+}
+.report-controls summary {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--action);
+  cursor: pointer;
+}
+.report-controls details[open] summary {
+  margin-bottom: 14px;
+}
+.heal-space .calendar-page aside {
+  width: 310px;
+  flex: none;
+  padding-top: 96px;
+}
+@media (max-width: 1199px) {
+  .calendar-page {
+    flex-direction: column;
+    gap: 18px;
+  }
+  .calendar-page .page-content,
+  .heal-space .calendar-page aside {
+    width: 100%;
+    padding-top: 0;
+  }
+  .calendar-page aside > div {
+    max-width: 520px;
+    margin: auto;
+  }
+}
+@media (max-width: 767px) {
+  .settings-layout {
+    display: block;
+  }
+  .settings-layout > div:first-child {
+    width: 100%;
+  }
+  .workspace-page,
+  .settings-layout {
+    padding: 22px 16px;
+  }
+  .page-content {
+    gap: 16px;
+  }
+  .heal-space .page-heading {
+    gap: 14px;
+  }
+  .page-heading .heading-actions,
+  .heading-actions > [data-action] {
+    width: 100%;
+  }
+  .heal-space :is(input, textarea, select).border:not([type='checkbox'], [type='radio']) {
+    font-size: 16px;
+  }
+  .heal-space .heal-dialog section > div.p-6 {
+    padding: 18px;
+  }
+  .heal-space .heal-dialog section form > div:last-child [data-action] {
+    flex: 1;
+    padding-inline: 10px;
+  }
+  .heal-space .segments button {
+    font-size: 12px;
+  }
+  .report-actions [data-action] {
+    flex: 1;
+  }
+  .report-actions label {
+    width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heal-space * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+.patient-tools {
+  display: grid;
+  align-items: center;
+  gap: 14px;
+  grid-template-columns: 1fr minmax(280px, 42%);
+}
+.report-nav {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  border: 1px solid var(--edge);
+  background: var(--paper);
+  border-radius: 19px;
+  padding: 5px;
+  max-width: 520px;
+}
+.report-nav a {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 14px;
+  min-height: 44px;
+  border-radius: 14px;
+  color: var(--subtle);
+}
+.report-nav a[aria-current='page'] {
+  background: var(--brand);
+  color: #062e43;
+}
+.heal-space .account-page .surface > label,
+.heal-space .account-page .surface > div > label {
+  padding: 16px 12px;
+  min-height: 54px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  margin-block: 0;
+}
+.heal-space .account-page .surface label + label {
+  border-top: 1px solid var(--edge);
+}
+.heal-space .profile-summary h2 {
+  font-size: 19px;
+}
+.heal-space .account-page .profile-summary p {
+  font-weight: 400;
+}
+.heal-space .account-page .profile-summary .min-w-0 {
+  overflow-wrap: anywhere;
+}
+.heal-space .record-page .page-heading {
+  min-width: 0;
+}
+.heal-space .record-page aside {
+  max-width: 100%;
+}
+.heal-space .analyzer-panel {
+  background: var(--canvas);
+}
+.heal-space .calendar-page .page-content > .flex-grow {
+  padding: 0;
+}
+.heal-space .calendar-page aside [data-surface] {
+  padding: 16px;
+}
+.heal-space .calendar-page aside [aria-pressed='true'] {
+  background: var(--brand);
+  color: #062b3f;
+}
+@media (max-width: 1199px) {
+  .record-page {
+    flex-direction: column;
+  }
+  .record-page .page-content {
+    width: 100%;
+  }
+}
+@media (max-width: 800px) {
+  .patient-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 480px) {
+  .report-nav a {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .report-nav svg {
+    width: 16px;
+  }
+}
+@media print {
+  .report-nav,
+  .mobile-capsule {
+    display: none;
+  }
+}
+
+.heal-space .analyzer-scroll {
+  background: var(--canvas);
+  padding: 18px 0 42px;
+}
+.analyzer-panel .page-heading {
+  margin: 10px 24px 0;
+}
+.heal-space .evaluation-stages {
+  background: var(--paper);
+  border-radius: 20px;
+  box-shadow: none;
+}
+.heal-space .evaluation-stages li[aria-current] {
+  background: var(--tint);
+  color: var(--action);
+}
+.heal-space .segments button[aria-pressed='true'] {
+  font-weight: 600;
+}
+.heal-space .surface input[type='date'],
+.heal-space input[type='time'] {
+  text-align: left;
+}
+@media (max-width: 1023px) {
+  .heal-space .analyzer-scroll {
+    padding: calc(88px + env(safe-area-inset-top)) 0 calc(106px + env(safe-area-inset-bottom));
+  }
+  .analyzer-panel .page-heading {
+    margin: 0 16px;
+  }
+  .analyzer-panel .page-heading button[title*='barra lateral'] {
+    display: none;
+  }
+}
+@media (max-width: 767px) {
+  .heal-space .evaluation-stages {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 6px;
+  }
+  .heal-space .evaluation-stages li {
+    border-radius: 14px;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 0;
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.3;
+  }
+  .heal-space .evaluation-stages li .truncate {
+    white-space: normal;
+  }
+  .heal-space .page-content :is(input[type='date'], input[type='time']) {
+    padding-inline: 9px;
+  }
+  .heal-space .surface [data-action] {
+    padding-inline: 10px;
+  }
+}
+
+.heal-dialog::backdrop {
+  background: transparent;
+}
+.heal-space .heal-dialog section > div > button {
+  min-width: 40px;
+  min-height: 40px;
+}
+.heal-space .heal-dialog form {
+  min-width: 0;
+}
+.heal-space .heal-dialog input[type='date'],
+.heal-space .heal-dialog input[type='time'] {
+  padding-inline: 9px;
+}
+.heal-space .account-page label:has(input:focus-visible) {
+  outline: 2px solid var(--action);
+}
+@media (max-width: 375px) {
+  .heal-space .heal-dialog form .grid-cols-2 {
+    grid-template-columns: 1fr;
+  }
+  .heal-space .report-actions [data-action] {
+    font-size: 13px;
+    min-width: 115px;
+  }
+}
