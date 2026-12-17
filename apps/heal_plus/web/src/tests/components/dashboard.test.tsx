@@ -1,3 +1,4 @@
+import { DashboardPage } from '../../features/dashboard/DashboardPage';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -40,7 +41,6 @@ describe('DashboardPage', () => {
 
   it('mostra somente o fluxo principal no modo de demonstração', async () => {
     vi.stubEnv('VITE_PRESENTATION_MODE', 'true');
-    const { DashboardPage } = await import('../../features/dashboard/DashboardPage');
     render(<DashboardPage />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText('Nova avaliação')).toBeInTheDocument();
@@ -51,7 +51,6 @@ describe('DashboardPage', () => {
   }, 10_000);
 
   it('renderiza cards com dados carregados', async () => {
-    const { DashboardPage } = await import('../../features/dashboard/DashboardPage');
     render(<DashboardPage />, { wrapper: MemoryRouter });
 
     expect(await screen.findByText('Nova avaliação')).toBeInTheDocument();
