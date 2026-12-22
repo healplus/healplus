@@ -1,5 +1,5 @@
 -- Development bootstrap: one Postgres, two isolated databases. The FHIR store holds clinical data
--- and the outbox; the gateway database holds only the audit trail and the event inbox.
+-- and the outbox. The gateway database holds audit, inbox and webhook delivery metadata.
 -- Passwords are set by the compose entrypoint from environment variables, never stored here.
 CREATE ROLE heal_fhir LOGIN;
 CREATE ROLE heal_gateway LOGIN;

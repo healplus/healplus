@@ -43,7 +43,7 @@ class SmartScopeTest {
     SmartAccess access =
         new SmartAccess("sub", "client", "human", "smart-app",
             SmartScope.parse(List.of("patient/Observation.r", "user/Observation.r")), Optional.of("p1"),
-            Optional.of("Practitioner/1"), false);
+            Optional.of("Practitioner/1"), false, "https://idp.test");
 
     assertThat(access.grantFor("Observation", Interaction.READ)).contains(Context.USER);
     assertThat(access.grantFor("Observation", Interaction.CREATE)).isEmpty();

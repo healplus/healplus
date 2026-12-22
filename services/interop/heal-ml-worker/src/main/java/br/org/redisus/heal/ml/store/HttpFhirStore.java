@@ -69,7 +69,8 @@ public final class HttpFhirStore implements FhirStore {
     String encoded = query.entrySet().stream()
         .map(e -> e.getKey() + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
         .collect(Collectors.joining("&"));
-    HttpResponse<String> response = send(request(URI.create(base + "/Task?" + encoded)).GET().build());
+    HttpResponse<String> response = send(request(URI.create(base + "/Task?" + encoded))
+        .header("Cache-Control", "no-cache").GET().build());
     requireStatus(response, 200);
     Bundle bundle = parser.parseResource(Bundle.class, response.body());
     List<Task> tasks = new ArrayList<>();

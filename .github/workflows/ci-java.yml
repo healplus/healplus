@@ -31,6 +31,15 @@ jobs:
       - name: Build and test
         run: mvn -B -ntp verify
 
+      - name: Set up Node for the simulated Takere clients
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Test Takere notifications against the HAPI FHIR stack
+        timeout-minutes: 15
+        run: node deploy/takere-sim/run.mjs --skip-build
+
       - name: Build images
         run: |
           docker build --target fhir-server -t heal/fhir-server:ci .

@@ -1,6 +1,6 @@
 # Heal+ interoperability gateway. Every secret and host comes from the environment; this file holds
 # only safe defaults. The gateway is the single external entry point and keeps no clinical copy:
-# its own database stores the audit trail and the event inbox only.
+# its own database stores audit entries, event ids, subscription bindings and delivery status.
 server:
   port: ${PORT:8080}
   forward-headers-strategy: framework

@@ -1,5 +1,6 @@
 package br.org.redisus.heal.ml.worker;
 
+import br.org.redisus.heal.fhir.core.AnalysisScope;
 import br.org.redisus.heal.fhir.core.HealFhir;
 import br.org.redisus.heal.ml.analysis.WoundAnalyzer;
 import br.org.redisus.heal.ml.quality.QualityAssessment;
@@ -145,6 +146,11 @@ public class MlWorker {
       }
       String mediaId = mediaId(input);
       Media media = store.read(Media.class, mediaId).resource();
+      if (!AnalysisScope.sameScope(task, media)
+          || !task.getFor().hasReference()
+          || !task.getFor().getReference().equals(media.getSubject().getReference())) {
+        throw TaskFailure.failed("image_scope_mismatch");
+      }
       Extension digestExtension = media.getExtensionByUrl(HealFhir.SHA256_EXTENSION);
       String digest = digestExtension == null ? null : digestExtension.getValue().primitiveValue();
       if (digest == null || !SHA256.matcher(digest).matches()) {

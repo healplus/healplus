@@ -1,5 +1,6 @@
 package br.org.redisus.heal.ml.worker;
 
+import br.org.redisus.heal.fhir.core.AnalysisScope;
 import br.org.redisus.heal.fhir.core.HealFhir;
 import br.org.redisus.heal.ml.analysis.WoundAnalyzer;
 import br.org.redisus.heal.platform.storage.StoredObject;
@@ -109,6 +110,7 @@ final class ResultBundleBuilder {
         .setRole(Provenance.ProvenanceEntityRole.SOURCE)
         .setWhat(new Reference("Task/" + task.getIdElement().getIdPart()));
     add(bundle, urn(), provenance, "Provenance");
+    bundle.getEntry().forEach(entry -> AnalysisScope.propagate(task, entry.getResource()));
 
     String taskId = task.getIdElement().getIdPart();
     Task completed = TaskStates.withStatus(task, Task.TaskStatus.COMPLETED, null, null);

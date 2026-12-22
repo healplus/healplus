@@ -1,5 +1,6 @@
 package br.org.redisus.heal.gateway.fhir;
 
+import br.org.redisus.heal.fhir.core.AnalysisScope;
 import br.org.redisus.heal.fhir.core.HealFhir;
 import br.org.redisus.heal.platform.audit.AuditTrail;
 import br.org.redisus.heal.gateway.audit.RequestAudit;
@@ -132,6 +133,7 @@ public class FhirGatewayController {
     Context context = policy.requireScope(access, type, Interaction.SEARCH);
     trail.meta("mode", context.name().toLowerCase(java.util.Locale.ROOT));
     MultiValueMap<String, String> query = sanitizeSearch(parameters);
+    policy.restrictAnalysisSearch(access, type, query);
     AccessPolicy.Decisions decisions = new AccessPolicy.Decisions();
     if (compartment.isPatientData(type)) {
       String patientId = boundPatient(type, query);
@@ -210,6 +212,9 @@ public class FhirGatewayController {
       InternalFhirClient.Response current = store.get(type + "/" + id, null, correlationId);
       if (current.ok()) {
         IBaseResource existing = requests.parseStoreResponse(current.body());
+        if (existing instanceof Resource previous && AnalysisScope.present(previous)) {
+          throw FhirProblem.forbidden("protected_analysis", "Análises não podem ser substituídas pela rota genérica.");
+        }
         for (String patientId : compartment.owners(existing)) {
           policy.authorizePatient(access, context, patientId, interaction, consentRequired, correlationId, decisions);
         }
@@ -339,7 +344,8 @@ public class FhirGatewayController {
   /** Origin is set by the gateway; callers cannot claim automated output or professional review. */
   static void stampOrigin(Resource resource, SmartAccess access) {
     List<Coding> tags = resource.getMeta().getTag();
-    boolean forged = tags.stream().anyMatch(tag -> HealFhir.REVIEW_STATUS_SYSTEM.equals(tag.getSystem())
+    boolean forged = AnalysisScope.present(resource)
+        || tags.stream().anyMatch(tag -> HealFhir.REVIEW_STATUS_SYSTEM.equals(tag.getSystem())
         || (HealFhir.RESULT_ORIGIN_SYSTEM.equals(tag.getSystem()) && HealFhir.ORIGIN_ML.equals(tag.getCode())));
     if (forged) {
       throw FhirProblem.unprocessable("origin_forged",

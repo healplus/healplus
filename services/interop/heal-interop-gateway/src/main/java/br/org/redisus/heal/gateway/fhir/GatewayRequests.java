@@ -16,6 +16,7 @@ import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.hl7.fhir.r4.model.Resource;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -59,6 +60,20 @@ public class GatewayRequests {
       throw FhirProblem.badRequest("invalid_id", "Identificador FHIR inválido.");
     }
     return id;
+  }
+
+  public static void requireFhirJson(HttpServletRequest request) {
+    String encoding = request.getHeader(HttpHeaders.CONTENT_ENCODING);
+    try {
+      if ((encoding == null || "identity".equalsIgnoreCase(encoding))
+          && InternalFhirClient.FHIR_JSON.equalsTypeAndSubtype(MediaType.parseMediaType(request.getContentType()))) {
+        return;
+      }
+    } catch (IllegalArgumentException ignored) {
+      // Do not include untrusted headers in the OperationOutcome.
+    }
+    throw new FhirProblem(415, org.hl7.fhir.r4.model.OperationOutcome.IssueType.NOTSUPPORTED,
+        "unsupported_content_type", "Use application/fhir+json sem compressão HTTP.");
   }
 
   public static byte[] readBody(HttpServletRequest request, int maxBytes) {

@@ -1,0 +1,66 @@
+# Overlay for docker-compose.interop.yml. All runtime traffic stays inside this disposable project.
+services:
+  fhir-server:
+    image: hapiproject/hapi:v9.0.0-1
+    build: !reset null
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx1600m -XX:ActiveProcessorCount=3"
+    volumes:
+      - ./services/interop/heal-fhir-server-extensions/target/heal-fhir-server-extensions-0.1.0-SNAPSHOT.jar:/app/extra-classes/heal-fhir-server-extensions.jar:ro
+      - ./services/interop/heal-fhir-core/target/classes/heal-ig/heal-plus-ig.tgz:/app/ig/heal-plus-ig.tgz:ro
+      - ./services/interop/fhir-server/application.yaml:/app/config/application.yaml:ro
+  gateway:
+    image: eclipse-temurin:21-jre-noble
+    build: !reset null
+    networks: !override [internal]
+    ports: !reset []
+    entrypoint: [java, -Xmx900m, -XX:ActiveProcessorCount=2, -jar, /app.jar]
+    depends_on:
+      kafka: { condition: service_started }
+    volumes:
+      - ./services/interop/target/${COMPOSE_PROJECT_NAME:?}/gateway.jar:/app.jar:ro
+    environment:
+      HEAL_GATEWAY_PUBLIC_BASE_URL: http://gateway:8080/fhir
+      HEAL_GATEWAY_ISSUERS_0_ISSUER: http://simulator:3000
+      HEAL_GATEWAY_ISSUERS_0_AUDIENCE: heal-fhir
+      HEAL_GATEWAY_ISSUERS_0_KIND: smart
+      HEAL_TAKERE_SIMULATION: "true"
+      HEAL_TAKERE_PARTNERS_0_ISSUER: http://simulator:3000
+      HEAL_TAKERE_PARTNERS_0_CLIENTID: takere-a
+      HEAL_TAKERE_PARTNERS_0_REQUESTER: takere-001
+      HEAL_TAKERE_PARTNERS_0_OWNER: healplus-001
+      HEAL_TAKERE_PARTNERS_0_ENDPOINT: http://simulator:3000/hooks/a
+      HEAL_TAKERE_PARTNERS_0_SECRET: ${SIM_SECRET_A:?}
+      HEAL_TAKERE_PARTNERS_1_ISSUER: http://simulator:3000
+      HEAL_TAKERE_PARTNERS_1_CLIENTID: takere-b
+      HEAL_TAKERE_PARTNERS_1_REQUESTER: takere-002
+      HEAL_TAKERE_PARTNERS_1_OWNER: healplus-001
+      HEAL_TAKERE_PARTNERS_1_ENDPOINT: http://simulator:3000/hooks/b
+      HEAL_TAKERE_PARTNERS_1_SECRET: ${SIM_SECRET_B:?}
+  ml-worker:
+    image: eclipse-temurin:21-jre-noble
+    build: !reset null
+    entrypoint: [java, -Xmx640m, -XX:ActiveProcessorCount=2, -jar, /app.jar]
+    # The ephemeral SeaweedFS fixture has no key service. Match the local gateway for synthetic masks.
+    command: ["--heal.ml-worker.storage.server-side-encryption=false"]
+    volumes:
+      - ./services/interop/target/${COMPOSE_PROJECT_NAME:?}/worker.jar:/app.jar:ro
+  internal-jobs:
+    image: eclipse-temurin:21-jre-noble
+    build: !reset null
+    entrypoint: [java, -Xmx512m, -XX:ActiveProcessorCount=2, -jar, /app.jar]
+    volumes:
+      - ./services/interop/target/${COMPOSE_PROJECT_NAME:?}/jobs.jar:/app.jar:ro
+  simulator:
+    image: node:24-alpine
+    networks: [internal]
+    environment:
+      SIM_SECRET_A: ${SIM_SECRET_A:?}
+      SIM_SECRET_B: ${SIM_SECRET_B:?}
+      SIM_GATEWAY_TOKEN: ${HEAL_GATEWAY_SERVICE_TOKEN:?}
+    volumes:
+      - ./services/interop/deploy/takere-sim/simulator.mjs:/sim/simulator.mjs:ro
+      - ./services/interop/deploy/takere-sim/synthetic-wound.jpg:/sim/good.jpg:ro
+      - ./services/interop/heal-ml-worker/src/test/resources/quality-parity/blurred.jpg:/sim/bad.jpg:ro
+    command: [node, /sim/simulator.mjs]
+    depends_on: [gateway, ml-worker, internal-jobs, object-storage-init, kafka]

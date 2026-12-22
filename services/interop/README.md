@@ -34,6 +34,10 @@ docker run --rm -v "${PWD}:/src" -v heal-m2:/root/.m2 -v /var/run/docker.sock:/v
 
 Os testes de integração usam Testcontainers (Postgres). Sem Docker, eles são ignorados (`disabledWithoutDocker`) e os demais testes continuam rodando.
 
+Para testar o fluxo da [Takere simulada](deploy/takere-sim/README.md) com dados fictícios, execute
+`node services/interop/deploy/takere-sim/run.mjs` na raiz do repositório. O ensaio verifica a
+recepção no HAPI, a análise, os webhooks assinados, o isolamento entre organizações e a revogação de consentimento.
+
 Para subir a plataforma completa, a partir da raiz do repositório:
 
 ```powershell
@@ -118,7 +122,7 @@ Nenhum segredo fica no repositório. A chave de pseudonimização (`HEAL_EXPORT_
 |---|---|---|
 | C-05 Gateway e servidor FHIR | Implementado e testado (unitário, integração com Postgres, smoke no HAPI 9 real) | `heal-interop-gateway`, `fhir-server`, `heal-fhir-server-extensions` |
 | C-06 Fotos e máscaras em object storage | Implementado. `Media` guarda apenas URN, tamanho e hashes; os bytes são verificados por SHA-256 na leitura | `heal-platform-support`, `intake`, `media`, worker de ML |
-| C-08 Eventos de negócio | Outbox na mesma transação do recurso, relay idempotente, consumidor com deduplicação | `TransactionalOutboxInterceptor`, `OutboxRelay`, `ClinicalEventConsumer` |
+| C-08 Eventos de negócio | Outbox transacional, relay, deduplicação e notificações assinadas de tarefas para a Takere simulada | `TransactionalOutboxInterceptor`, `OutboxRelay`, `ClinicalEventConsumer`, `TakereDelivery` |
 | C-09 Auditoria append-only | Postgres com triggers que bloqueiam UPDATE/DELETE/TRUNCATE e cadeia SHA-256 verificável | `AuditTrail`, `V1__audit_trail.sql` |
 | C-01/C-02 Prontuários (AGHU, e-SUS APS) | A porta FHIR R4 está pronta (SMART `system/*`, Consent, IG). **Falta** homologação com cada parceiro e o mapeamento dos perfis que eles realmente usam | gateway |
 | C-03/C-04 Apps SMART | `.well-known/smart-configuration`, escopos v1/v2, contexto de paciente e de usuário. **Falta** o servidor de autorização institucional (emissor, registro de clientes e tela de consentimento) | `security`, `smart` |

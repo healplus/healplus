@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import br.org.redisus.heal.fhir.core.AnalysisScope;
 import br.org.redisus.heal.fhir.core.HealFhir;
 import br.org.redisus.heal.fhir.core.ResultStatusPolicy;
 import br.org.redisus.heal.fhir.core.ServiceRole;
@@ -124,6 +125,40 @@ class MlWorkerTest {
         .extracting(o -> o.getType().getCodingFirstRep().getCode())
         .containsExactlyInAnyOrder(HealFhir.TASK_OUTPUT_REPORT, HealFhir.TASK_OUTPUT_MASK);
     assertThat(store.readTypes).doesNotContain("Patient");
+  }
+
+  @Test
+  void carriesOrganizationScopeIntoEveryDerivedResource() {
+    scopeTask();
+    store.mutateMedia(media -> AnalysisScope.tag(media, "takere-a", "heal"));
+
+    worker(image -> analysis(), image -> QualityAssessment.Status.ACCEPTED).runOnce();
+
+    assertThat(store.transactions.getFirst().getEntry()).hasSize(5).allSatisfy(entry -> {
+      assertThat(AnalysisScope.matches(entry.getResource(), "takere-a", "heal")).isTrue();
+      assertThat(AnalysisScope.matches(entry.getResource(), "takere-b", "heal")).isFalse();
+    });
+  }
+
+  @Test
+  void mediaFromAnotherOrganizationCannotBeUsedToProduceResults() {
+    scopeTask();
+    store.mutateMedia(media -> AnalysisScope.tag(media, "takere-b", "heal"));
+
+    worker(image -> analysis(), image -> QualityAssessment.Status.ACCEPTED).runOnce();
+
+    assertThat(store.transactions).isEmpty();
+    assertThat(store.task().getStatus()).isEqualTo(Task.TaskStatus.FAILED);
+    assertThat(store.task().getStatusReason().getText()).isEqualTo("image_scope_mismatch");
+  }
+
+  private void scopeTask() {
+    store.mutateTask(task -> {
+      task.setRequester(new Reference("Organization/takere-a"));
+      task.setOwner(new Reference("Organization/heal"));
+      AnalysisScope.tag(task, "takere-a", "heal");
+      return task;
+    });
   }
 
   @Test

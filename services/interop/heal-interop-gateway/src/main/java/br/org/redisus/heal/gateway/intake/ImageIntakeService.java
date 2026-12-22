@@ -1,9 +1,11 @@
 package br.org.redisus.heal.gateway.intake;
 
+import br.org.redisus.heal.fhir.core.AnalysisScope;
 import br.org.redisus.heal.fhir.core.HealFhir;
 import br.org.redisus.heal.gateway.config.GatewayProperties;
 import br.org.redisus.heal.gateway.fhir.FhirProblem;
 import br.org.redisus.heal.gateway.fhir.InternalFhirClient;
+import br.org.redisus.heal.gateway.takere.TakereSettings.Partner;
 import br.org.redisus.heal.gateway.validation.FhirValidationService;
 import br.org.redisus.heal.platform.storage.ObjectStorage;
 import br.org.redisus.heal.platform.storage.StoredObject;
@@ -88,17 +90,20 @@ public class ImageIntakeService {
     return Optional.empty();
   }
 
-  public Accepted submit(IntakeBatch batch, String origin, String idempotencyValue, String requestHash, String correlationId) {
+  public Accepted submit(
+      IntakeBatch batch, String origin, String idempotencyValue, String requestHash, String correlationId,
+      Optional<Partner> partner) {
     List<StoredObject> stored = new ArrayList<>();
     try {
       Bundle transaction = new Bundle().setType(Bundle.BundleType.TRANSACTION);
-      Task task = newTask(batch, idempotencyValue, requestHash);
+      Task task = newTask(batch, idempotencyValue, requestHash, partner);
       for (IntakeBatch.IncomingImage image : batch.images()) {
         JpegInspector.Dimensions dimensions =
             JpegInspector.inspect(image.content(), limits.maxImageBytes(), limits.maxImagePixels());
         StoredObject object = storage.put("images", image.content(), "image/jpeg");
         stored.add(object);
         Media media = storedMedia(image.metadata(), batch, object, image.content(), dimensions, origin);
+        AnalysisScope.propagate(task, media);
         validation.requireValid(media);
         String fullUrl = "urn:uuid:" + UUID.randomUUID();
         transaction.addEntry().setFullUrl(fullUrl).setResource(media)
@@ -141,7 +146,7 @@ public class ImageIntakeService {
     }
   }
 
-  private Task newTask(IntakeBatch batch, String idempotencyValue, String requestHash) {
+  static Task newTask(IntakeBatch batch, String idempotencyValue, String requestHash, Optional<Partner> partner) {
     Task task = new Task();
     task.getMeta().addProfile(HealFhir.PROFILE_IMAGE_ANALYSIS_TASK);
     task.addIdentifier(new Identifier().setSystem(IDEMPOTENCY_SYSTEM).setValue(idempotencyValue));
@@ -150,6 +155,12 @@ public class ImageIntakeService {
     task.setIntent(Task.TaskIntent.ORDER);
     task.setCode(new CodeableConcept(new Coding(HealFhir.TASK_CODE_SYSTEM, HealFhir.TASK_CODE_IMAGE_ANALYSIS, null)));
     task.setFor(new Reference("Patient/" + batch.patientId()));
+    // Never reuse Task.requester/owner or security labels supplied in an incoming bundle.
+    partner.ifPresent(identity -> {
+      task.setRequester(new Reference("Organization/" + identity.requester()));
+      task.setOwner(new Reference("Organization/" + identity.owner()));
+      AnalysisScope.tag(task, identity.requester(), identity.owner());
+    });
     batch.encounterId().ifPresent(id -> task.setEncounter(new Reference("Encounter/" + id)));
     Date now = new Date();
     task.setAuthoredOn(now);

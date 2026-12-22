@@ -42,7 +42,11 @@ public class InternalFhirClient {
   }
 
   public Response get(String path, MultiValueMap<String, String> query, String correlationId) {
-    return exchange(HttpMethod.GET, uri(path, query), null, Map.of(), correlationId);
+    // HAPI reuses recent searches, even immediately after consent revocation or task submission.
+    boolean current = "Consent".equals(path) || "Task".equals(path) || "CareTeam".equals(path)
+        || "Patient".equals(path);
+    return exchange(HttpMethod.GET, uri(path, query), null,
+        current ? Map.of(HttpHeaders.CACHE_CONTROL, "no-cache") : Map.of(), correlationId);
   }
 
   public Response send(HttpMethod method, String path, byte[] body, Map<String, String> headers, String correlationId) {
