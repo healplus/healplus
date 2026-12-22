@@ -15,6 +15,7 @@ import java.util.Optional;
  * @param patientContext SMART launch patient, required for patient-level scopes
  * @param fhirUser {@code Practitioner/<id>} or similar, required for user-level scopes
  * @param firstParty token issued to the Heal+ web application
+ * @param issuer validated token issuer, part of the institutional identity
  */
 public record SmartAccess(
     String subject,
@@ -24,7 +25,8 @@ public record SmartAccess(
     List<SmartScope> scopes,
     Optional<String> patientContext,
     Optional<String> fhirUser,
-    boolean firstParty) {
+    boolean firstParty,
+    String issuer) {
 
   /** Broadest context in which the interaction is granted: system, then user, then patient. */
   public Optional<Context> grantFor(String resourceType, Interaction interaction) {

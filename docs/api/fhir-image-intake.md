@@ -15,6 +15,12 @@ clínica do app web: esta continua em `/api/v1/wound-analyses`, com
 | `GET /fhir/DiagnosticReport/{id}` e `GET /fhir/Observation/{id}` | Leitura autorizada dos resultados preliminares referenciados pela tarefa e pelo relatório |
 | `GET /fhir/Media/{id}/$content` | Download autorizado do original ou da máscara, com verificação de integridade |
 
+Para receber avisos de mudança de estado, consulte o [contrato da Takere simulada](../../services/interop/deploy/takere-sim/README.md).
+Quando habilitado, o gateway oferece `POST /fhir/Subscription` e `GET` e `DELETE` em
+`/fhir/Subscription/{id}` para os parceiros cadastrados. O webhook assinado comunica
+`completed`, `rejected` ou `failed`. A consulta autenticada à tarefa continua disponível
+independentemente da assinatura.
+
 Use o token autorizado no gateway, com permissão para criar `Media` e `Task`,
 e o cabeçalho `X-Patient-Consent: true` em cada envio. O cabeçalho não substitui
 o `Consent` ativo para coleta. Envie JSON FHIR (`application/fhir+json`) com

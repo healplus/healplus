@@ -22,6 +22,7 @@ import java.util.regex.Pattern;
 import org.hl7.fhir.instance.model.api.IBaseResource;
 import org.hl7.fhir.r4.model.Encounter;
 import org.hl7.fhir.r4.model.Resource;
+import org.hl7.fhir.r4.model.Task;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -83,8 +84,10 @@ public class IntakeController {
     }
     Context context = policy.requireScope(access, "Media", Interaction.CREATE);
     policy.requireScope(access, "Task", Interaction.CREATE);
+    var partner = policy.analysisPartner(access);
     trail.meta("mode", context.name().toLowerCase(java.util.Locale.ROOT));
 
+    GatewayRequests.requireFhirJson(http);
     byte[] body = GatewayRequests.readBody(http, properties.intake().maxRequestBytes());
     Resource payload = requests.parseStrict(body);
     IntakeBatch batch = new IntakeParser(properties.intake().maxImages()).parse(payload);
@@ -93,6 +96,11 @@ public class IntakeController {
     AccessPolicy.Decisions decisions = new AccessPolicy.Decisions();
     requirePatientExists(batch.patientId(), correlationId);
     policy.authorizePatient(access, context, batch.patientId(), Interaction.CREATE, true, correlationId, decisions);
+    // A repeated submission can return a completed task and links to its clinical outputs.
+    if (partner.isPresent()) {
+      Context read = policy.requireScope(access, "Task", Interaction.READ);
+      policy.authorizePatient(access, read, batch.patientId(), Interaction.READ, true, correlationId, decisions);
+    }
     // Images always need a recorded consent, also for the first-party Heal+ application.
     Decision decision = consents.decide(batch.patientId(), access.clientId(), Action.COLLECT, correlationId);
     if (decision != Decision.PERMIT) {
@@ -103,14 +111,15 @@ public class IntakeController {
     batch.encounterId().ifPresent(id -> requireEncounterOfPatient(id, batch.patientId(), correlationId));
 
     String requestHash = ImageIntakeService.sha256Hex(java.util.HexFormat.of().formatHex(body));
+    String namespace = partner.map(p -> access.issuer() + "|" + p.requester() + "|" + p.owner() + "|").orElse("");
     String idempotency =
-        ImageIntakeService.sha256Hex(access.clientId() + "|" + access.subject() + "|"
+        ImageIntakeService.sha256Hex(namespace + access.clientId() + "|" + access.subject() + "|"
             + (key == null ? java.util.UUID.randomUUID().toString() : key));
     ImageIntakeService.Accepted accepted =
         (key == null ? java.util.Optional.<ImageIntakeService.Accepted>empty()
             : intake.replay(idempotency, requestHash, correlationId))
             .orElseGet(() -> intake.submit(batch, access.firstParty() ? HealFhir.ORIGIN_CLINICIAN
-                : HealFhir.ORIGIN_EXTERNAL_EHR, idempotency, requestHash, correlationId));
+                : HealFhir.ORIGIN_EXTERNAL_EHR, idempotency, requestHash, correlationId, partner));
 
     trail.target("Task", accepted.taskId()).caseId(accepted.taskId())
         .meta("status", accepted.replayed() ? "replayed" : "queued")
@@ -120,6 +129,11 @@ public class IntakeController {
       throw FhirProblem.upstream();
     }
     IBaseResource stored = requests.parseStoreResponse(task.body());
+    if (!(stored instanceof Task analysis)
+        || !("Patient/" + batch.patientId()).equals(analysis.getFor().getReference())) {
+      throw FhirProblem.upstream();
+    }
+    policy.authorizeAnalysis(access, analysis);
     HttpHeaders headers = new HttpHeaders();
     headers.set(HttpHeaders.CONTENT_LOCATION,
         rewriter.publicUrl(store.base().toString().replaceAll("/$", "") + "/Task/" + accepted.taskId()));

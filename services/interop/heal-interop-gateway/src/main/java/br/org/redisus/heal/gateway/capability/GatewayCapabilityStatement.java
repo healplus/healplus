@@ -2,6 +2,7 @@ package br.org.redisus.heal.gateway.capability;
 
 import br.org.redisus.heal.fhir.core.HealFhir;
 import br.org.redisus.heal.gateway.config.GatewayProperties;
+import br.org.redisus.heal.gateway.takere.TakereSettings;
 import ca.uhn.fhir.context.FhirContext;
 import java.util.Date;
 import java.util.TreeSet;
@@ -31,10 +32,12 @@ public final class GatewayCapabilityStatement {
   static final String OAUTH_URIS = "http://fhir-registry.smarthealthit.org/StructureDefinition/oauth-uris";
 
   private final GatewayProperties properties;
+  private final boolean subscriptionsEnabled;
   private final String json;
 
-  public GatewayCapabilityStatement(GatewayProperties properties, FhirContext context) {
+  public GatewayCapabilityStatement(GatewayProperties properties, FhirContext context, TakereSettings takere) {
     this.properties = properties;
+    this.subscriptionsEnabled = properties.events().enabled() && !takere.partners().isEmpty();
     this.json = context.newJsonParser().encodeResourceToString(build());
   }
 
@@ -98,6 +101,15 @@ public final class GatewayCapabilityStatement {
             .setName("submit-image-analysis")
             .setDefinition(HealFhir.CANONICAL_BASE + "/OperationDefinition/Task-submit-image-analysis");
       }
+    }
+    if (subscriptionsEnabled) {
+      var subscription = rest.addResource().setType("Subscription");
+      subscription.setDocumentation(
+          "Apenas sistemas autorizados. Avisos sem conteúdo clínico para o destino rest-hook cadastrado."
+              + " O filtro deve identificar o solicitante e o executor da Task.");
+      subscription.addInteraction().setCode(TypeRestfulInteraction.CREATE);
+      subscription.addInteraction().setCode(TypeRestfulInteraction.READ);
+      subscription.addInteraction().setCode(TypeRestfulInteraction.DELETE);
     }
     return statement;
   }

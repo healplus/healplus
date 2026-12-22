@@ -36,10 +36,10 @@ public class SmartAccessResolver {
             .filter(candidate -> candidate.issuer().equals(issuer))
             .findFirst()
             .orElseThrow(() -> new AccessDeniedProblem("untrusted_issuer", "Emissor do token não reconhecido."));
-    return "first-party".equals(trusted.kind()) ? firstParty(jwt, trusted) : smart(jwt);
+    return "first-party".equals(trusted.kind()) ? firstParty(jwt, trusted) : smart(jwt, issuer);
   }
 
-  private SmartAccess smart(Jwt jwt) {
+  private SmartAccess smart(Jwt jwt, String issuer) {
     List<SmartScope> scopes = SmartScope.parse(scopeClaim(jwt));
     String clientId = Optional.ofNullable(jwt.getClaimAsString("client_id"))
         .or(() -> Optional.ofNullable(jwt.getClaimAsString("azp")))
@@ -55,7 +55,8 @@ public class SmartAccessResolver {
         scopes,
         patient,
         fhirUser,
-        false);
+        false,
+        issuer);
   }
 
   private SmartAccess firstParty(Jwt jwt, TrustedIssuer trusted) {
@@ -84,7 +85,8 @@ public class SmartAccessResolver {
         List.copyOf(scopes),
         Optional.empty(),
         fhirUser,
-        true);
+        true,
+        trusted.issuer());
   }
 
   private static Collection<String> scopeClaim(Jwt jwt) {

@@ -44,6 +44,10 @@ public class ConsentService {
       throw FhirProblem.upstream();
     }
     Bundle bundle = context.newJsonParser().parseResource(Bundle.class, new String(response.body(), java.nio.charset.StandardCharsets.UTF_8));
+    if (bundle.getLink("next") != null || (bundle.hasTotal() && bundle.getTotal() > bundle.getEntry().size())) {
+      // A later page might contain an overriding denial.
+      return Decision.DENY;
+    }
     List<Consent> consents =
         bundle.getEntry().stream()
             .map(Bundle.BundleEntryComponent::getResource)
